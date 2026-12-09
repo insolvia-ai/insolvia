@@ -53,7 +53,7 @@ Each package has a thin `scripts/dev-setup.sh` (bootstrap) + `dev-up.sh` (run):
 |---|---|
 | App (Expo/RN web SPA) | `apps/insolvia_app/scripts/dev-setup.sh` → `dev-up.sh` (`expo start --web`, pinned to **:3000** — Cognito registers that exact origin) |
 | Marketing site | `apps/insolvia_marketing/scripts/dev-setup.sh` → `dev-up.sh` (RR7 SSR dev server) |
-| API | `services/api/scripts/dev-setup.sh` → `dev-up.sh` (compose: Postgres + local S3 + API, no AWS) → `dev-test.sh` (ruff+mypy+pytest, the UNIT tier, matches CI) → `dev-test-integration.sh` (the INTEGRATION tier: the running API over HTTP, signed in as `seeds/dev.json`'s person — needs `dev-up.sh` and `dev-aws-seed.sh`) |
+| API | `services/api/scripts/dev-setup.sh` (shared tools + venv, no AWS) → `scripts/dev-aws-seed.sh` once (the shared dev Cognito pool) → `dev-up.sh` (compose: Postgres + local S3 + API, no AWS) → `dev-test.sh` (ruff+mypy+pytest, the UNIT tier, matches CI) → `dev-test-integration.sh` (the INTEGRATION tier: the running API over HTTP, signed in as `seeds/dev.json`'s person — needs `dev-up.sh` and `dev-aws-seed.sh`) |
 | Mailer | **In insolvia-services now** — `../insolvia-services/services/mailer/scripts/dev-setup.sh` → `dev-up.sh` (compose + Mailpit) → `dev-test.sh`, run in that checkout |
 
 `packages/insolvia_api_client` deliberately has no scripts — the root workspace
@@ -91,7 +91,7 @@ Not needed for local work any more (#624). These touch real AWS, so read
 
 | Want to… | Run |
 |---|---|
-| Provision this machine's isolated dev resources (`infra/envs/dev`: keys, queues, the vault role) and wire `services/api/.env`. Sign-in is the ONE shared dev pool (`insolvia-dev-users`, insolvia-services', ADR 0026, read through SSM): setup stops naming the missing parameter if that pool was never applied (`scripts/apply-dev-auth.sh` in insolvia-services, once). On a machine set up before the move, the plan destroys the old per-machine pool — expected; run `dev-aws-seed.sh` after | `scripts/dev-aws-setup.sh` (`--check` verifies) |
+| Provision this machine's isolated dev resources (`infra/envs/dev`: keys, queues, the vault role) and wire `services/api/.env`. Sign-in is the ONE shared dev pool (`insolvia-dev-users`, insolvia-services', ADR 0026, read through SSM): setup stops naming the missing parameter if that pool was never applied (`scripts/apply-dev-auth.sh` in insolvia-services, once). On a machine set up before the move, the plan destroys the old per-machine pool — expected; run `dev-aws-seed.sh` after | `scripts/dev-aws-setup.sh` (`--check` verifies) — **paused with AWS, optional**, and no `dev-setup.sh` runs it |
 | Publish a committed seed-fixture version (`seeds/fixtures/<v>/`) into the account's shared fixture bucket, idempotently — once, after its PR merges; or **capture** a new version out of this machine's dev stack (refuses any other source) | `scripts/dev-fixture.sh publish v1 [--check]` · `scripts/dev-fixture.sh capture v2 <case-id> <handle>` |
 | `terraform destroy` this machine's dev resources + unwind `.env` | `scripts/dev-aws-destroy.sh` |
 | Destroy a **previous** machine-id's orphaned dev resources (leftovers a lost/regenerated `~/.config/insolvia/machine-id` strands, which destroy can't reach) | `scripts/dev-aws-destroy-orphan.sh <short-id>` |

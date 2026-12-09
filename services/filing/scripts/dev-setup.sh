@@ -1,23 +1,20 @@
 #!/usr/bin/env bash
 #
-# Filing worker developer bootstrap: shared tools, a Python 3.12 venv with
-# runtime + dev dependencies (the same set filing-pr.yml installs), then this
-# machine's per-developer AWS resources.
+# Filing worker developer bootstrap: shared tools, then a Python 3.12 venv
+# with runtime + dev dependencies (the same set filing-pr.yml installs). It
+# touches no AWS and runs no Terraform: the unit tier (dev-test.sh) needs
+# none — the fake CM/ECF runs in-process on loopback.
 #
-# The AWS layer is not optional for filing-worker development: the worker
-# reads the SAME per-machine case table, bucket and vault the API writes, and
-# consumes the real per-machine filing queue (ADR 0024, "Three environments");
-# there is no local emulator. The final step chains into
-# scripts/dev-aws-setup.sh, which provisions them (infra/envs/dev) and wires
-# services/filing/.env at them. The unit tier needs none of it — the fake
-# CM/ECF runs in-process on loopback.
+# dev-up.sh and dev-filing-proof.sh still drive this machine's per-machine
+# dev queue and role, which scripts/dev-aws-setup.sh provisions and wires
+# into services/filing/.env. That stack is paused with AWS
+# (docs/runbooks/aws-paused.md); run dev-aws-setup.sh yourself when it is back.
 #
-# IDEMPOTENT: an existing venv is reused, pip re-resolves the pins to a
-# no-op, and dev-aws-setup.sh's Terraform apply converges.
+# IDEMPOTENT: an existing venv is reused, and pip re-resolves the pins to a
+# no-op.
 #
 # Usage:
-#   ./services/filing/scripts/dev-setup.sh            # uses the default AWS profile
-#   ./services/filing/scripts/dev-setup.sh --yes
+#   ./services/filing/scripts/dev-setup.sh
 #   ./services/filing/scripts/dev-setup.sh --check    # report only
 #
 set -euo pipefail
@@ -27,18 +24,12 @@ FILING_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 
 CHECK_ONLY=0
-AUTO_APPROVE=0
-AWS_PROFILE_VALUE="${AWS_PROFILE:-default}"
-AWS_REGION_VALUE="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --check) CHECK_ONLY=1 ;;
-    --profile) [[ $# -ge 2 ]] || { printf '%s\n' '--profile requires a value.' >&2; exit 1; }; AWS_PROFILE_VALUE="$2"; shift ;;
-    --region) [[ $# -ge 2 ]] || { printf '%s\n' '--region requires a value.' >&2; exit 1; }; AWS_REGION_VALUE="$2"; shift ;;
-    --yes|-y) AUTO_APPROVE=1 ;;
     --help|-h)
-      printf 'Usage: %s [--profile NAME] [--region REGION] [--yes] [--check]\n' "$0"
-      printf 'Runs shared tool setup, the filing venv, then per-machine AWS setup.\n'
+      printf 'Usage: %s [--check]\n' "$0"
+      printf 'Runs shared tool setup and the filing venv. Touches no AWS.\n'
       exit 0
       ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; exit 1 ;;
@@ -90,14 +81,6 @@ else
   (cd "$FILING_DIR" && "$VENV/bin/pip" install --quiet -r requirements.txt -r requirements-dev.txt)
 fi
 
-# Chained unconditionally: the per-machine AWS resources are the local dev
-# database, vault and filing queue, not an add-on.
-aws_args=(--profile "$AWS_PROFILE_VALUE" --region "$AWS_REGION_VALUE")
-[[ "$CHECK_ONLY" -eq 1 ]] && aws_args+=(--check)
-[[ "$AUTO_APPROVE" -eq 1 ]] && aws_args+=(--yes)
-log "$([[ "$CHECK_ONLY" -eq 1 ]] && printf 'checking' || printf 'setting up') per-machine AWS development resources..."
-"$REPO_ROOT/scripts/dev-aws-setup.sh" "${aws_args[@]}"
-
 ok "Filing worker is ready."
-log "    ./services/filing/scripts/dev-up.sh     # the fake CM/ECF + the worker polling YOUR dev filing queue"
+log "    ./services/filing/scripts/dev-up.sh     # the fake CM/ECF + the worker (needs the paused per-machine AWS stack)"
 log "    ./services/filing/scripts/dev-test.sh   # ruff + mypy + pytest, same as CI"
