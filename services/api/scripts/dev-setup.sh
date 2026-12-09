@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 #
-# API service developer bootstrap: shared tools, a Python 3.12 venv with
-# runtime + dev dependencies (pytest, ruff — the same set api-pr.yml
-# installs), then this machine's per-developer AWS resources.
+# API service developer bootstrap: shared tools, then a Python 3.12 venv with
+# runtime + dev dependencies (pytest, ruff, mypy — the same set api-pr.yml
+# installs). It touches no AWS and runs no Terraform.
 #
-# The AWS layer is not optional for API development — it IS the dev database
-# (no local emulator). The final step chains unconditionally
-# into scripts/dev-aws-setup.sh, which provisions the per-machine waitlist
-# table + Cognito pool (infra/envs/dev) and wires services/api/.env at them.
-# (The in-memory store remains the fallback when WAITLIST_TABLE_NAME is unset
-# — that is the test seam unit tests and the bare development server use, not
-# the dev path.)
+# Local development needs no AWS session (#624, ADR 0030): dev-up.sh runs the
+# API's compose stack — Postgres, a local S3 server and the API — on Docker
+# alone. The one AWS step is the shared dev Cognito pool, and that is
+# scripts/dev-aws-seed.sh's job (once per user, with an AWS login), not this
+# script's. The per-machine stack (scripts/dev-aws-setup.sh, infra/envs/dev)
+# is optional and paused with AWS (docs/runbooks/aws-paused.md).
 #
 # The venv lives at services/api/.venv (gitignored via the root .gitignore).
 # Python 3.12 matches pyproject's requires-python and the Lambda base image
@@ -18,12 +17,10 @@
 # Homebrew's python@3.12 if missing.
 #
 # IDEMPOTENT: the shared base checks every tool before install, an existing
-# venv is reused, pip re-resolves the pinned requirements to a no-op, and
-# dev-aws-setup.sh's Terraform apply converges.
+# venv is reused, and pip re-resolves the pinned requirements to a no-op.
 #
 # Usage:
-#   ./services/api/scripts/dev-setup.sh            # uses the default AWS profile
-#   ./services/api/scripts/dev-setup.sh --yes
+#   ./services/api/scripts/dev-setup.sh
 #   ./services/api/scripts/dev-setup.sh --check    # report only
 #
 set -euo pipefail
@@ -33,18 +30,12 @@ API_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 
 CHECK_ONLY=0
-AUTO_APPROVE=0
-AWS_PROFILE_VALUE="${AWS_PROFILE:-default}"
-AWS_REGION_VALUE="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --check) CHECK_ONLY=1 ;;
-    --profile) [[ $# -ge 2 ]] || { printf '%s\n' '--profile requires a value.' >&2; exit 1; }; AWS_PROFILE_VALUE="$2"; shift ;;
-    --region) [[ $# -ge 2 ]] || { printf '%s\n' '--region requires a value.' >&2; exit 1; }; AWS_REGION_VALUE="$2"; shift ;;
-    --yes|-y) AUTO_APPROVE=1 ;;
     --help|-h)
-      printf 'Usage: %s [--profile NAME] [--region REGION] [--yes] [--check]\n' "$0"
-      printf 'Runs shared tool setup, the API venv, then per-machine AWS setup.\n'
+      printf 'Usage: %s [--check]\n' "$0"
+      printf 'Runs shared tool setup and the API venv. Touches no AWS.\n'
       exit 0
       ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; exit 1 ;;
@@ -96,14 +87,7 @@ else
   (cd "$API_DIR" && "$VENV/bin/pip" install --quiet -r requirements.txt -r requirements-dev.txt)
 fi
 
-# Chained unconditionally: the per-machine AWS resources are the local dev
-# database, not an add-on.
-aws_args=(--profile "$AWS_PROFILE_VALUE" --region "$AWS_REGION_VALUE")
-[[ "$CHECK_ONLY" -eq 1 ]] && aws_args+=(--check)
-[[ "$AUTO_APPROVE" -eq 1 ]] && aws_args+=(--yes)
-log "$([[ "$CHECK_ONLY" -eq 1 ]] && printf 'checking' || printf 'setting up') per-machine AWS development resources..."
-"$REPO_ROOT/scripts/dev-aws-setup.sh" "${aws_args[@]}"
-
 ok "API service is ready."
-log "    ./services/api/scripts/dev-up.sh     # compose stack against YOUR real dev table"
-log "    ./services/api/scripts/dev-test.sh   # ruff + pytest, same as CI"
+log "    ./services/api/scripts/dev-up.sh     # compose stack: Postgres + local S3 + API, no AWS"
+log "    ./services/api/scripts/dev-test.sh   # ruff + mypy + pytest, same as CI"
+log "    ./scripts/dev-aws-seed.sh            # once per user, needs an AWS login: the shared dev Cognito pool + your account"
