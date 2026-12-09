@@ -10,8 +10,8 @@ the host is the one you meant to ship.
 > reference, not outstanding work.
 
 **Running a deploy is not covered here** — that is the `insolvia-deploy`
-skill. Hosts are decision **D2** in
-[`../plan.md`](../plan.md), hosting topology and the promote-don't-rebuild model
+skill. Hosts are decision **D2**, listed in
+[`architecture.md` § Surfaces](../reference/architecture.md#surfaces-and-their-hosts), hosting topology and the promote-don't-rebuild model
 are in [`../reference/architecture.md`](../reference/architecture.md), apply
 order is in [`../reference/terraform.md`](../reference/terraform.md).
 

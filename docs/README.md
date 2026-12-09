@@ -7,10 +7,8 @@ adding to this directory are in [`CLAUDE.md`](CLAUDE.md).
 Documents are filed by **how they are read**: durable explanation, executable
 procedure, decision, or business artifact.
 
-## [`plan.md`](plan.md) — the living plan
-
-What shipped, the decisions in force, and the open work. The one document here
-that is rewritten as work lands.
+The plan for the work ahead is the wayfinder map,
+[#467](https://github.com/insolvia-ai/insolvia/issues/467), on the issue tracker.
 
 ## [`reference/`](reference/) — how the system works
 
@@ -50,13 +48,13 @@ cutover).
 
 Durable decisions that stay expensive to re-litigate. See
 [`adr/README.md`](adr/README.md) for the register and the numbering rule.
-Shorter-lived planning decisions live as `D<n>` entries in [`plan.md`](plan.md).
+Decisions too small for an ADR are its `D<n>` rows.
 
 ## [`research/`](research/) — dated audits and investigations
 
 Point-in-time findings, each named with its date and citing the owner of
 every fact it reports. They own nothing: what they find is fixed in its owner
-(usually `plan.md` or an ADR), and the file stays as the record of what was
+(usually an ADR, a reference doc or the map), and the file stays as the record of what was
 found when.
 
 | Doc | What |

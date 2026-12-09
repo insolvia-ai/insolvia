@@ -4,7 +4,7 @@
   (a second application principal) and [ADR 0024](0024-electronic-filing-path.md)
   (a third party's credential held server-side); both notes are at the end.
 - **Date:** 2026-07-22
-- **Relates to:** decision D6 in `docs/plan.md`; issue #67
+- **Relates to:** decision D6 in the [ADR index](README.md#decisions-too-small-for-an-adr); issue #67
 
 ## Decision
 

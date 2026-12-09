@@ -120,6 +120,21 @@ Everything so prefixed is compiled into a public static asset. Per
 [ADR 0001](../adr/0001-client-stays-dumb-trust-boundary.md) the client holds no
 credentials anyway, so there is nothing that wants to be there.
 
+## Surfaces and their hosts
+
+**AWS is paused** ([`aws-paused.md`](../runbooks/aws-paused.md)): none of these
+hosts serves today. This is what staging and prod are built to, from `infra/`.
+Hosts follow decision D2 ([ADR index](../adr/README.md#decisions-too-small-for-an-adr)):
+flat `staging-*` names, because one ACM wildcard covers exactly one label.
+
+| Surface | Production | Staging | Owner of the detail |
+|---|---|---|---|
+| Marketing (React Router v7 SSR) | `www.insolvia.ai` (apex 301s here) | `staging-www.insolvia.ai` | [`apps/insolvia_marketing/CLAUDE.md`](../../apps/insolvia_marketing/CLAUDE.md) |
+| Web app (Expo SPA, S3 + CloudFront) | `app.insolvia.ai` | `staging-app.insolvia.ai` | [`apps/insolvia_app/CLAUDE.md`](../../apps/insolvia_app/CLAUDE.md) |
+| API (Python on Lambda, PostgreSQL) | `api.insolvia.ai` | `staging-api.insolvia.ai` | [`services/api/CLAUDE.md`](../../services/api/CLAUDE.md) |
+| Mailer (insolvia-services) | `mailer-api.insolvia.ai` | `staging-mailer-api.insolvia.ai` | insolvia-services' [`email.md`](https://github.com/insolvia-ai/insolvia-services/blob/main/docs/reference/email.md) |
+| Auth (Cognito, insolvia-services) | `auth.insolvia.ai`, not yet configured | `staging-auth.insolvia.ai` | [ADR 0026](../adr/0026-auth-is-a-shared-service.md) |
+
 ## Web hosting topology
 
 `expo export -p web` produces a **static** SPA (`web.output: "single"`), so

@@ -12,7 +12,7 @@
 - **Relates to:** revises the *Marketing stays put* section of
   [ADR 0004](0004-react-native-replaces-flutter.md) (that section only — the
   stack decision, the free-tier rule and the no-component-library measurements
-  all stand); second revision of decision D4 in `docs/plan.md`;
+  all stand); second revision of decision D4 (now in the [ADR index](README.md#decisions-too-small-for-an-adr));
   `docs/reference/package-publishing.md` owns the operational rules. *(A draft numbered
   0006, "theming over design system", existed only on the abandoned
   `claude/marketing-theming-05` branch and never merged — a superseded
@@ -65,7 +65,7 @@ discipline.
 
 ADR 0004 left the repo with two design systems over one `tokens.json`: a
 web-only React package for marketing and the app's own unpublished React
-Native components. D4 in `plan.md` called the cost honestly — *"two
+Native components. D4 in the then-living `docs/plan.md` called the cost honestly — *"two
 implementations of one design, kept in sync by discipline. Visual drift between
 parallel component libraries is the classic failure mode of dual-platform
 design systems"* — and contained it by scope caps rather than by mechanism.

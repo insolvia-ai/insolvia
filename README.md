@@ -61,7 +61,7 @@ run in compose. Nothing here needs Xcode: there are no native builds in the repo
 
 The app targets **web**, and that is the only artifact CI produces. There are no
 macOS or Windows builds (see decision D9 in
-[`docs/plan.md`](docs/plan.md)) and nothing committed under `ios/` or
+the [ADR index](docs/adr/README.md#decisions-too-small-for-an-adr)) and nothing committed under `ios/` or
 `android/` — `npx expo prebuild` generates those from `app.json` if and when we
 want them.
 

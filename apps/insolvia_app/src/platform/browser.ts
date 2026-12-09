@@ -2,7 +2,7 @@
  * Every browser global the app touches, each behind a guard.
  *
  * **Why this file exists at all.** Web is the only shipping target (decision D9
- * in `docs/plan.md`, [ADR 0004]), so the app is written directly against
+ * in `docs/adr/README.md`, [ADR 0004]), so the app is written directly against
  * `location`, `localStorage` and `sessionStorage` rather than against a
  * cross-platform abstraction. But this is a React Native app: the same modules
  * are loaded by jest-expo's native test environment, and would be loaded by a

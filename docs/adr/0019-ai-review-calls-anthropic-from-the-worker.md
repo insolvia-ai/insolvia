@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-09-04
 - **Relates to:** decides what
-  [docs/plan.md](../plan.md) §"Why extraction is its own milestone" says 9.7
+  `docs/plan.md` (since retired) §"Why extraction is its own milestone" said 9.7
   carries for 8.7 — where the model call runs, and the no-training /
   zero-retention configuration. Rides the pipeline shape of
   [ADR 0018](0018-sqs-queue-and-worker-lambda-over-step-functions.md) and

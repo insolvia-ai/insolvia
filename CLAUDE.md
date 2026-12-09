@@ -10,7 +10,7 @@ Router v7 + Vite (`apps/insolvia_marketing`), the services are Python on Lambda.
 `ios/`/`android/` — `expo prebuild` generates those on demand. **Expo free tier
 only**: no EAS Build/Submit/Update/Hosting, no Expo account, and a CI guard that
 fails the build on an `eas.json`. Decision **D9** in
-[`docs/plan.md`](docs/plan.md) and
+the [ADR index](docs/adr/README.md#decisions-too-small-for-an-adr) and
 [ADR 0004](docs/adr/0004-react-native-replaces-flutter.md) own this — read 0004
 before proposing NativeWind, Tailwind-in-the-app, or a UI library.
 
@@ -57,7 +57,7 @@ e2e/        Playwright against deployed environments: flows (signed in; dev, sta
 infra/      Terraform: staging · prod · dev (shared, ci-trust, account-access are in insolvia-services)
 brand/      colors.json · fonts.json · radii.json — Insolvia's palette, typefaces and corners, the ONE place each is written down
 tool/       brand-palette.ts · render-brand-theme.ts · render-brand-marks.ts
-docs/       plan.md · reference/ · runbooks/ · adr/ · business/
+docs/       reference/ · runbooks/ · adr/ · business/
 ```
 
 **The design system is not in this repo.** `@insolvia-ai/design-system` and

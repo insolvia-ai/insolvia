@@ -1,9 +1,8 @@
 # Architecture Decision Records
 
 Durable decisions with their rationale — the ones that stay expensive to
-re-litigate and quietly erode if nobody wrote down *why*. Shorter-lived planning
-decisions live as `D<n>` entries in [`../plan.md`](../plan.md); an ADR is
-where a decision graduates when it outlives the plan.
+re-litigate and quietly erode if nobody wrote down *why*. Decisions too small
+for an ADR are the `D<n>` rows at the end of this file.
 
 | ADR | Decision | Status |
 |---|---|---|
@@ -35,6 +34,26 @@ where a decision graduates when it outlives the plan.
 | [0026](0026-auth-is-a-shared-service.md) | **Auth is a shared service**: the Cognito pools, hosted domains and app clients move to insolvia-services under unchanged addresses (`module.auth`), by a verified state move, and are read here through an **SSM contract** (`/insolvia/<env>/auth/*`, humbugg's pattern) — no code crosses, no checkout needed. Development gets **one shared pool** in place of one per machine. Amended the same day: the sign-in page's **style** moves too; this repo keeps its roles' **invite grants**. A planned create/destroy/replace of a pool or client is a hard stop everywhere. Name lookups, per-machine pools (moved, copied or git-ref'd) and a CI-applied dev pool are weighed and rejected. | Accepted — amended 2026-10-12 (branding) |
 | [0027](0027-a-cases-chapter-is-history.md) | **A case's chapter is history, not an attribute.** One Insolvia case is one court case: a **conversion** is a dated event on it (same number, same petition date), never a new case — a new case is a **refiling** (Copy case). One **lifecycle history of events** per case (status, conversion, Chapter 13 confirmation and its denial) replaces the `STATUS#` rows; the case keeps its current status and chapter; periods are derived. The petition packet belongs to the **petition chapter**. Chapters 11 and 12 are refused at creation until built; a conversion into them is recorded. Court-notice events arrive as candidates. Lands before first real data. | Accepted 2026-10-25 (#488) — amended 2026-10-27 (confirmations name a plan version) — not built |
 | [0030](0030-postgres-replaces-dynamodb.md) | **PostgreSQL replaces DynamoDB; the backend stays Python.** One Postgres 17 database per environment (Docker locally, Aurora Serverless v2 in a VPC on AWS), psycopg 3 and plain SQL behind the unchanged store ports, numbered SQL migrations, a table per entity with `jsonb` bodies and tenancy as a column, KMS envelopes kept byte for byte, append-only logs and the vault enforced by grants. No data migration: store by store through ordinary PRs, before the first-real-data builds. 0028/0029 (the dropped .NET rewrite) are not reused. | Accepted 2026-11-16 — built 2026-11-17 (hosting not applied) |
+
+## Decisions too small for an ADR
+
+One line each; the pointer owns the reasoning. Moved here from the retired
+`docs/plan.md` with their numbers kept, because ADRs, workflows and code cite
+them by number. D8 ("desktop built but not promoted") died with desktop;
+[ADR 0004](0004-react-native-replaces-flutter.md) keeps why.
+
+| # | Decision | Where the reasoning lives |
+|---|---|---|
+| D1 | Domain is **insolvia.ai** | settled; everything is built on it |
+| D2 | Flat `staging-*` subdomains, every surface staged (marketing included) | [`architecture.md` § Surfaces](../reference/architecture.md#surfaces-and-their-hosts); one ACM wildcard covers exactly one label |
+| D3 | Marketing is **React Router v7 SSR**: Flutter web could not be crawled, and the replacement stack must stay dramatically lighter than any app runtime | `apps/insolvia_marketing/lighthouserc.json` (the enforced budget) |
+| D4 | **One owned cross-platform design system**, platform-split leaves, over one token source | [ADR 0006](0006-owned-cross-platform-design-system.md) |
+| D5 | **The API is required for MVP**: GLBA-scope data (SSNs, financials) keeps the trust boundary server-side | [ADR 0001](0001-client-stays-dumb-trust-boundary.md) |
+| D6 | Backend is **Python + Flask + Mangum on Lambda**, its data in PostgreSQL | house pattern, shipped; the database is [ADR 0030](0030-postgres-replaces-dynamodb.md) |
+| D7 | Human email and product email are **separate providers** (Workspace in, SES out) | insolvia-services' [`email.md`](https://github.com/insolvia-ai/insolvia-services/blob/main/docs/reference/email.md) |
+| D9 | **React Native on Expo replaced Flutter**; Expo free tier only, CI-enforced; **desktop deleted**, mobile held open by `expo prebuild` | [ADR 0004](0004-react-native-replaces-flutter.md) |
+| D10 | **A case belongs to a FIRM, not to a user.** Membership, roles and permissions live in our own store, not in Cognito claims | [ADR 0009](0009-a-case-belongs-to-a-firm.md) |
+| D11 | **No direct PMS integration: Insolvia is an MCP server.** The attorney's AI harness moves data between their practice-management system and us; agent writes land as candidates under confirm-before-entry | [ADR 0013](0013-mcp-server-replaces-direct-pms-integration.md) |
 
 New ones are `NNNN-kebab-title.md`, numbered in sequence, opening with
 **Status / Date / Relates to** and then **Decision → Context → Consequences**.
