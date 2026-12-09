@@ -9,7 +9,7 @@ shape), one approved filing per message.
 ./services/filing/scripts/dev-setup.sh          # venv + this machine's dev AWS
 ./services/filing/scripts/dev-test.sh           # ruff + mypy + pytest, exactly as CI
 ./services/filing/scripts/dev-up.sh             # the fake CM/ECF + the worker polling YOUR dev queue
-./services/filing/scripts/dev-filing-proof.sh   # the whole flow on real dev AWS, as the worker's role
+./services/filing/scripts/dev-filing-proof.sh   # the whole flow on the local stack, as the `filing` database role
 ```
 
 ## What a job does
