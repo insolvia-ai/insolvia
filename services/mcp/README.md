@@ -49,17 +49,18 @@ src/insolvia_mcp/
 ## Developing
 
 ```bash
-./services/mcp/scripts/dev-setup.sh   # venv (it still chains into dev-aws-setup.sh)
+./services/mcp/scripts/dev-setup.sh   # venv (no AWS)
 ./services/mcp/scripts/dev-up.sh      # serve http://127.0.0.1:8788/mcp
 ./services/mcp/scripts/dev-test.sh    # ruff + mypy + pytest, same as CI
 ```
 
-`dev-up.sh` reads `services/mcp/.env`. **It has not moved to the no-AWS
-stack yet:** its scripts still assume the paused per-machine AWS stack, and
-`scripts/dev-aws-seed.sh` does not write this file. The stores read
-`DATABASE_URL` (ADR 0030), so pointing it at the API compose stack's Postgres
-plus the dev pool's ids is the manual path until it does. Without the file
-the server starts with auth failing closed (every call 401s).
+`dev-up.sh` runs against the Postgres the API's compose stack starts
+(`./scripts/dev-up.sh` or `./services/api/scripts/dev-up.sh`) and reads
+`services/mcp/.env`, which `./scripts/dev-aws-seed.sh` writes beside the
+API's: the dev pool's issuer URL, the MCP harness client ids and
+`DATABASE_URL`. That script needs one AWS login, to read the pool's public
+ids; nothing else here touches AWS. Without the file the server starts with
+auth failing closed (every call 401s).
 
 ### Connecting an MCP inspector locally
 

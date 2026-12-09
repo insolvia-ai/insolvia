@@ -42,12 +42,13 @@ The official MCP Python SDK + Mangum on Lambda (ADR 0016). Human docs:
   categories; never arguments, payloads, tokens, or claims (GLBA). Case and
   document reads through this surface land in the SAME access log the API
   writes.
-- **Local dev has not moved to the no-AWS stack yet.** The stores read
-  `DATABASE_URL` (ADR 0030), so the server can run against the API compose
-  stack's Postgres, but `scripts/dev-setup.sh` and `dev-up.sh` still assume
-  the paused per-machine AWS stack, and `scripts/dev-aws-seed.sh` does not
-  write `services/mcp/.env`. Without that file the server still starts with
-  auth failing closed (every call 401s).
+- **Local dev runs with no AWS session but Cognito**, like the API: the
+  stores are the API compose stack's Postgres (`DATABASE_URL`, ADR 0030) and
+  sign-in is the shared dev pool. `scripts/dev-aws-seed.sh` writes
+  `services/mcp/.env` (issuer, MCP harness client ids, `DATABASE_URL`).
+  Without that file the server still starts with auth failing closed (every
+  call 401s). Root `scripts/dev-up.sh` does not start it; run
+  `services/mcp/scripts/dev-up.sh` beside it.
 - **The MCP protocol seam is pinned** in `tests/unit/test_protocol.py` the way
   the api-client contract test pins the REST surface: real JSON-RPC bodies,
   real headers, real RS256 tokens. A wire-visible change is SUPPOSED to break
