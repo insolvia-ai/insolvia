@@ -1,8 +1,8 @@
 # services/filing — agent rules
 
 The filing worker (ADR 0024 PR 7). Human docs: [`README.md`](README.md). Gate:
-`scripts/dev-test.sh` (ruff + mypy + pytest, exactly as CI); the real-AWS
-proof: `scripts/dev-filing-proof.sh`.
+`scripts/dev-test.sh` (ruff + mypy + pytest, exactly as CI); the local
+proof (no AWS, each half on its own database role): `scripts/dev-filing-proof.sh`.
 
 - **Nothing here may contact a real court, PACER, or any host but the fake.**
   `core/fence.py`'s allowlist is the ONLY way a host becomes reachable, and it

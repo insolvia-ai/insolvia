@@ -6,7 +6,9 @@ What only this tier can show: that the API's own principal may GenerateDataKey
 under the vault key with the vault's encryption context (on staging, the
 Lambda's role through the key policy's AllowApiSeal; on dev, the developer
 through the root delegation) and may write, query and delete rows in the
-dedicated table. That the same principal is REFUSED Decrypt is proved by
+dedicated table. That the same principal is REFUSED Decrypt is the key
+policy's, pinned by infra/modules/filing_credentials' `terraform test`; that
+the `api` database role cannot read the envelope is proved locally by
 services/api/scripts/dev-filing-vault-proof.sh — there is, deliberately, no
 route that could even try.
 

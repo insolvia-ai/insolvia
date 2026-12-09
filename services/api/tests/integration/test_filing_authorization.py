@@ -10,9 +10,9 @@ one the REAL POOL put in a real token — including the property the whole
 design leans on, that a refresh keeps it (`test_a_refresh_keeps_auth_time`).
 
 That the WORKER's next open fails after a withdrawal is not observable over
-HTTP — there is, deliberately, no route that opens a credential. The dev
-proof (services/api/scripts/dev-filing-vault-proof.sh) shows it under the
-worker's real role.
+HTTP — there is, deliberately, no route that opens a credential. The local
+proof (services/api/scripts/dev-filing-vault-proof.sh) shows it as the
+`filing` database role.
 
 WHAT IT CANNOT DO: type a password into the managed login page, so the
 app's `prompt=login` round trip is not exercised here. `fresh_sign_in` is
