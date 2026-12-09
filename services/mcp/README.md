@@ -38,27 +38,28 @@ store on every call.
 
 ```
 src/insolvia_mcp/
-├── core/          config · candidates (the proposal domain) · tools (the
-│                  eight tools' logic and gates) · the candidate-store port
+├── core/          config · tools (the eight tools' logic and gates); the
+│                  candidate domain is insolvia_core.candidates
 ├── api/           the MCP SDK wiring: server + tool registration, token
 │                  verification, the result/error envelope
-├── adapters/      aws + memory candidate stores (the case stores come from
-│                  insolvia_core.adapters)
+├── adapters/      empty shells; every store comes from insolvia_core.adapters
 └── entrypoints/   mcp_lambda (Mangum) · development_server (uvicorn)
 ```
 
 ## Developing
 
 ```bash
-./services/mcp/scripts/dev-setup.sh   # venv + this machine's dev AWS resources
+./services/mcp/scripts/dev-setup.sh   # venv (it still chains into dev-aws-setup.sh)
 ./services/mcp/scripts/dev-up.sh      # serve http://127.0.0.1:8788/mcp
 ./services/mcp/scripts/dev-test.sh    # ruff + mypy + pytest, same as CI
 ```
 
-`dev-up.sh` reads `services/mcp/.env` (written by `scripts/dev-aws-setup.sh`)
-and runs against this machine's **real** per-developer tables and Cognito
-pool — the same no-emulator rule as the API. Without the file it serves
-in-memory stores with auth failing closed (every call 401s).
+`dev-up.sh` reads `services/mcp/.env`. **It has not moved to the no-AWS
+stack yet:** its scripts still assume the paused per-machine AWS stack, and
+`scripts/dev-aws-seed.sh` does not write this file. The stores read
+`DATABASE_URL` (ADR 0030), so pointing it at the API compose stack's Postgres
+plus the dev pool's ids is the manual path until it does. Without the file
+the server starts with auth failing closed (every call 401s).
 
 ### Connecting an MCP inspector locally
 

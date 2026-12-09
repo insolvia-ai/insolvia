@@ -50,19 +50,16 @@ and case documents go to its local S3 server; sign-in uses the one shared
 dev pool from insolvia-services:
 
 ```sh
-./scripts/dev-setup.sh                      # venv + per-machine AWS resources
+./scripts/dev-setup.sh                      # venv (it still chains into dev-aws-setup.sh; skip that while AWS is paused)
 ./scripts/dev-up.sh                         # compose stack on :8080
 curl http://127.0.0.1:8080/health
 ```
 
-`dev-up.sh` refuses to start until `dev-aws-setup.sh` has written
-`services/api/.env`. It never puts AWS keys in the container's environment:
-it keeps short-lived credentials from your AWS profile refreshed in a file
-under `~/.cache/insolvia/aws-container/api`, which the container reads through
-a `credential_process` config, so a run longer than one credential lifetime
-(a long `dev-test-integration.sh`, say) keeps working. Why it is not a
-`~/.aws` mount: **Credentials in a container** in `scripts/README.md` at the
-repo root.
+`dev-up.sh` needs no AWS session (#624). The one AWS service is the shared
+dev Cognito pool, and verifying its tokens needs only the pool's public ids in
+`services/api/.env`, which `scripts/dev-aws-seed.sh` writes once (the one step
+that needs an AWS login). Without them the API still starts and every
+protected route answers 401.
 
 The bare dev server needs the local Postgres (`DATABASE_URL`) and nothing
 else — with `CASE_TABLE_NAME` unset the case stores fall back to in-memory.

@@ -26,8 +26,9 @@ The plan for the work ahead is the wayfinder map,
 | Runbook | What | State |
 |---|---|---|
 | [`december-1-forms-cycle.md`](runbooks/december-1-forms-cycle.md) | The annual Official Forms amendment cycle: watch, re-diff, register, release, verify — with a per-cycle log. | Live; walked against the Dec 1 2026 cycle; run every cycle |
-| [`app-deploy-verification.md`](runbooks/app-deploy-verification.md) | Six checks proving a host serves the app, and the right build. | Both envs verified; re-run per deploy |
-| [`staging-e2e-setup.md`](runbooks/staging-e2e-setup.md) | One-time setup for the post-deploy suites against staging: the seed role's grants (a human `ci-trust` apply, in insolvia-services), the shared password, and publishing the seed fixture. | **Open** — re-run step 1 for the case grants ([ADR 0021](adr/0021-test-tiers-and-seed-fixtures.md)) |
+| [`aws-paused.md`](runbooks/aws-paused.md) | What AWS still holds since the 2026-11-05 pause, how the system runs locally with no AWS but the dev Cognito pool, what not to run, and how to bring AWS back. | **Live**: read first |
+| [`app-deploy-verification.md`](runbooks/app-deploy-verification.md) | Six checks proving a host serves the app, and the right build. | Dormant while AWS is paused |
+| [`staging-e2e-setup.md`](runbooks/staging-e2e-setup.md) | One-time setup for the post-deploy suites against staging: the seed role's grants (a human `ci-trust` apply, in insolvia-services), the shared password, and publishing the seed fixture. | Dormant while AWS is paused; step 1's case-table grants need replacing for Postgres |
 
 ### Moved to insolvia-services
 

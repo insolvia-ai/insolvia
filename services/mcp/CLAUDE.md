@@ -16,7 +16,7 @@ The official MCP Python SDK + Mangum on Lambda (ADR 0016). Human docs:
   — this service composes its stores and parse functions, and MUST NOT copy a
   shape or re-derive an access rule locally.
 - **There is no code path that writes a case record.** Agent writes land as
-  candidates (`insolvia_core.candidates`, `CANDIDATE#` rows) and become case
+  candidates (`insolvia_core.candidates`, candidate rows in Postgres) and become case
   data only in the review flow (8.9) — confirm-before-entry holds
   structurally, not as a check. Do not add a case-record write "just for
   tests"; the absence is the invariant.
@@ -42,10 +42,12 @@ The official MCP Python SDK + Mangum on Lambda (ADR 0016). Human docs:
   categories; never arguments, payloads, tokens, or claims (GLBA). Case and
   document reads through this surface land in the SAME access log the API
   writes.
-- **Local dev runs against this machine's real AWS dev tables** — no
-  emulator; `infra/envs/dev` is the dev database, `scripts/dev-aws-setup.sh`
-  writes `services/mcp/.env`. The bare server (no .env) is in-memory with
-  auth failing closed.
+- **Local dev has not moved to the no-AWS stack yet.** The stores read
+  `DATABASE_URL` (ADR 0030), so the server can run against the API compose
+  stack's Postgres, but `scripts/dev-setup.sh` and `dev-up.sh` still assume
+  the paused per-machine AWS stack, and `scripts/dev-aws-seed.sh` does not
+  write `services/mcp/.env`. Without that file the server still starts with
+  auth failing closed (every call 401s).
 - **The MCP protocol seam is pinned** in `tests/unit/test_protocol.py` the way
   the api-client contract test pins the REST surface: real JSON-RPC bodies,
   real headers, real RS256 tokens. A wire-visible change is SUPPOSED to break

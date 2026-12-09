@@ -1,5 +1,9 @@
 # infra — agent rules
 
+> **AWS is paused** ([`docs/runbooks/aws-paused.md`](../docs/runbooks/aws-paused.md)):
+> nothing here is applied, and the deploy workflows are disabled. The rules
+> below hold for when it comes back; do not apply anything meanwhile.
+
 This repo's AWS infrastructure: the `staging`, `prod` and per-machine `dev`
 roots and the modules they call. Human overview: [`README.md`](README.md). Deep
 model: [`docs/reference/terraform.md`](../docs/reference/terraform.md). Applies

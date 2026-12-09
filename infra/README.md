@@ -1,5 +1,8 @@
 # infra
 
+> **AWS is paused** ([`docs/runbooks/aws-paused.md`](../docs/runbooks/aws-paused.md)):
+> no staging or prod; nothing here is applied until AWS comes back.
+
 Terraform for this repo's AWS infrastructure — the product's environments. See
 [`../docs/reference/terraform.md`](../docs/reference/terraform.md) for the
 model.
