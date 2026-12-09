@@ -21,7 +21,7 @@ File issues only into the user's own repo. Never file into `mattpocock/skills` (
 ## This repo
 
 - **The repo is public, and so are its issues.** Never put customer or case data, real mailbox addresses, or credentials in a title, body or comment.
-- **Planned work is a ticket on the wayfinder map** ([#467](https://github.com/insolvia-ai/insolvia/issues/467)), with a plain `<area>: <phrase>` title. `docs/plan.md` is deprecated; its numbering no longer applies to new issues.
+- **Planned work is a ticket on the wayfinder map** ([#467](https://github.com/insolvia-ai/insolvia/issues/467)), with a plain `<area>: <phrase>` title.
 
 ## Pull requests as a triage surface
 

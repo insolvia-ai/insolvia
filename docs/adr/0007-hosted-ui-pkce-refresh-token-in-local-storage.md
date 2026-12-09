@@ -4,7 +4,7 @@
 - **Date:** 2026-08-01
 - **Relates to:** issue #75 (7.1, the `Product · Auth` milestone); sits inside
   [ADR 0001](0001-client-stays-dumb-trust-boundary.md)'s trust boundary; scoped
-  to web by decision D9 in `docs/plan.md` /
+  to web by decision D9 in the [ADR index](README.md#decisions-too-small-for-an-adr) /
   [ADR 0004](0004-react-native-replaces-flutter.md).
   [`docs/reference/terraform.md`](../reference/terraform.md)'s *Auth* section
   owns the Cognito module's configuration and

@@ -13,6 +13,11 @@ description: >-
 
 # Deploying Insolvia
 
+> **AWS is paused** ([`docs/runbooks/aws-paused.md`](../../../docs/runbooks/aws-paused.md)):
+> the deploy workflows are disabled, so merging to `main` deploys nothing. Do
+> not re-enable them or apply anything. Everything below is how it works once
+> AWS comes back.
+
 **Deploys run in GitHub Actions, triggered by git — not from anyone's CLI.**
 The only credential that touches staging/prod AWS is the CI OIDC deploy role.
 
@@ -92,7 +97,8 @@ offline with no credentials).
 ## The only local applies that are legitimate
 
 - **Your own per-machine dev env** — `scripts/dev-aws-*` against `infra/envs/dev`
-  (that's your dev database; see the `insolvia-scripts` skill).
+  (optional, and unapplied while AWS is paused; the dev database is Docker
+  Postgres from `scripts/dev-up.sh`; see the `insolvia-scripts` skill).
 - **The `ci-trust` anchor** — insolvia-services' `scripts/apply-ci-trust.sh`,
   run from that checkout, human-gated because CI cannot apply its own
   permissions (see `insolvia-deploy-role-permissions`).

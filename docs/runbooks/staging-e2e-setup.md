@@ -1,6 +1,11 @@
 # Staging E2E — one-time setup
 
-**State:** open — actionable now. **Step 1 must be re-run** for the seed role's
+> **Dormant while AWS is paused** ([`aws-paused.md`](aws-paused.md)): there is
+> no staging. Before it runs again, step 1's case-table grants
+> (`StagingCaseTableRows`) need replacing, because the case table is gone
+> (ADR 0030): the seeder writes Postgres rows now.
+
+**State (before the pause):** open. **Step 1 must be re-run** for the seed role's
 case-table and document-bucket grants ([ADR 0021](../adr/0021-test-tiers-and-seed-fixtures.md)),
 and step 3 (publishing the seed fixture) is new. Three steps by hand, once;
 after that the pipeline provisions its own test data on every staging deploy.

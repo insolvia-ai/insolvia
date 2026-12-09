@@ -22,7 +22,7 @@ Gate: `scripts/dev-test.sh` (ruff + mypy + pytest, exactly as CI).
   the routes module's docstring owns why the rule does not transfer. Every
   read that takes one still resolves firm-scoped.
 - **Every mutation writes an audit row** (`core/audit.py`) naming the staff
-  caller — #178's hard requirement. The table grant is PutItem only; the
+  caller — #178's hard requirement. The `admin_audit_log` grant is INSERT only; the
   provenance a portal DISPLAYS comes from the firm item's `createdBy`
   fields, never from reading this log.
 - **The seeder lives here** (`entrypoints/seed.py`) — provisioning tooling

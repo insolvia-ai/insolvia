@@ -18,10 +18,10 @@ description: >-
 # Testing in Insolvia
 
 Four runners, six units, ~400 tests. **The shape differs by area on purpose** —
-[ADR 0008](../../docs/adr/0008-testing-shape-follows-the-code-it-tests.md) owns
+[ADR 0008](../../../docs/adr/0008-testing-shape-follows-the-code-it-tests.md) owns
 that decision and the reasoning. **Every test belongs to one of four tiers,
 and the tier is a directory** —
-[ADR 0021](../../docs/adr/0021-test-tiers-and-seed-fixtures.md) owns which tier
+[ADR 0021](../../../docs/adr/0021-test-tiers-and-seed-fixtures.md) owns which tier
 runs against which environment. This file owns *how* to write one.
 
 | Tier | Where | Runner | Command | Runs against |

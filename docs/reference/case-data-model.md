@@ -150,7 +150,7 @@ The case's status is its lifecycle as data (issue 14.3 / #355), owned by
 
 > **Decided, not yet built — [ADR 0027](../adr/0027-a-cases-chapter-is-history.md).**
 > A case's chapter becomes history: a conversion is a dated event on the same
-> case (never a new case), the `STATUS#` rows below become one lifecycle
+> case (never a new case), the status-change rows below (`case_status_changes`) become one lifecycle
 > history of events (status moves, conversions, Chapter 13 confirmation and
 > its denial), the petition packet belongs to the petition chapter, and
 > Chapters 11 and 12 are refused at creation until built. This section is
@@ -359,13 +359,13 @@ Built as issue 13.12 ([#382](https://github.com/insolvia-ai/insolvia/issues/382)
 argument. The shape it settled on:
 
 - **The debtor carries a reference, never the number**: `tax_id: {kind,
-  last_four, ref}`. The number is its own **sealed item**, `SK=TAXID#<ref>`,
+  last_four, ref}`. The number is its own **sealed row** in `tax_ids`, keyed by `<ref>`,
   envelope-encrypted under the environment's case KMS key — a fresh data key
   per sealed value, the key returned KMS-wrapped and stored beside the
   ciphertext — with an encryption context binding the **firm and the
   reference** (`{purpose, firm_id, tax_id_ref}`), never the case.
-- **The ref, not the location, is the contract.** The item sits in the case's
-  partition today; ADR 0022 (a client is not a case) needs a client's later
+- **The ref, not the location, is the contract.** The row is stored against
+  the case today; ADR 0022 (a client is not a case) needs a client's later
   matter to point at the *same* sealed identifier rather than copy it, so the
   ref is an opaque generated id a later case can re-use, and the
   firm-plus-ref context is what lets one ref serve two cases of one client
@@ -998,7 +998,7 @@ firm_user {                        // keyed (firm_id, subject) — no id of its 
   signature_block: { bar_number, bar_state, firm_name, address, phone, email }   // #360
 }
 
-case_assignment {                  // an item in the CASE's partition
+case_assignment {                  // a case_assignments row, keyed by case
   case_id, subject, case_created_at, assigned_at, assigned_by
 }
 ```

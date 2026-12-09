@@ -5,13 +5,13 @@ serves the *right build*, on a given host. Run them after any app deploy you
 care about — a green workflow proves the pipeline ran, not that the bundle on
 the host is the one you meant to ship.
 
-> **Status: both environments verified.** `staging-app.insolvia.ai` and
-> `app.insolvia.ai` have passed all six. This is now a re-verification
-> reference, not outstanding work.
+> **Status: dormant while AWS is paused** ([`aws-paused.md`](aws-paused.md)):
+> neither host serves today. Both passed all six before the pause; run it
+> again when AWS comes back.
 
 **Running a deploy is not covered here** — that is the `insolvia-deploy`
-skill. Hosts are decision **D2** in
-[`../plan.md`](../plan.md), hosting topology and the promote-don't-rebuild model
+skill. Hosts are decision **D2**, listed in
+[`architecture.md` § Surfaces](../reference/architecture.md#surfaces-and-their-hosts), hosting topology and the promote-don't-rebuild model
 are in [`../reference/architecture.md`](../reference/architecture.md), apply
 order is in [`../reference/terraform.md`](../reference/terraform.md).
 

@@ -7,10 +7,8 @@ adding to this directory are in [`CLAUDE.md`](CLAUDE.md).
 Documents are filed by **how they are read**: durable explanation, executable
 procedure, decision, or business artifact.
 
-## [`plan.md`](plan.md) — the living plan
-
-What shipped, the decisions in force, and the open work. The one document here
-that is rewritten as work lands.
+The plan for the work ahead is the wayfinder map,
+[#467](https://github.com/insolvia-ai/insolvia/issues/467), on the issue tracker.
 
 ## [`reference/`](reference/) — how the system works
 
@@ -28,8 +26,9 @@ that is rewritten as work lands.
 | Runbook | What | State |
 |---|---|---|
 | [`december-1-forms-cycle.md`](runbooks/december-1-forms-cycle.md) | The annual Official Forms amendment cycle: watch, re-diff, register, release, verify — with a per-cycle log. | Live; walked against the Dec 1 2026 cycle; run every cycle |
-| [`app-deploy-verification.md`](runbooks/app-deploy-verification.md) | Six checks proving a host serves the app, and the right build. | Both envs verified; re-run per deploy |
-| [`staging-e2e-setup.md`](runbooks/staging-e2e-setup.md) | One-time setup for the post-deploy suites against staging: the seed role's grants (a human `ci-trust` apply, in insolvia-services), the shared password, and publishing the seed fixture. | **Open** — re-run step 1 for the case grants ([ADR 0021](adr/0021-test-tiers-and-seed-fixtures.md)) |
+| [`aws-paused.md`](runbooks/aws-paused.md) | What AWS still holds since the 2026-11-05 pause, how the system runs locally with no AWS but the dev Cognito pool, what not to run, and how to bring AWS back. | **Live**: read first |
+| [`app-deploy-verification.md`](runbooks/app-deploy-verification.md) | Six checks proving a host serves the app, and the right build. | Dormant while AWS is paused |
+| [`staging-e2e-setup.md`](runbooks/staging-e2e-setup.md) | One-time setup for the post-deploy suites against staging: the seed role's grants (a human `ci-trust` apply, in insolvia-services), the shared password, and publishing the seed fixture. | Dormant while AWS is paused; step 1's case-table grants need replacing for Postgres |
 
 ### Moved to insolvia-services
 
@@ -50,13 +49,13 @@ cutover).
 
 Durable decisions that stay expensive to re-litigate. See
 [`adr/README.md`](adr/README.md) for the register and the numbering rule.
-Shorter-lived planning decisions live as `D<n>` entries in [`plan.md`](plan.md).
+Decisions too small for an ADR are its `D<n>` rows.
 
 ## [`research/`](research/) — dated audits and investigations
 
 Point-in-time findings, each named with its date and citing the owner of
 every fact it reports. They own nothing: what they find is fixed in its owner
-(usually `plan.md` or an ADR), and the file stays as the record of what was
+(usually an ADR, a reference doc or the map), and the file stays as the record of what was
 found when.
 
 | Doc | What |

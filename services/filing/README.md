@@ -18,8 +18,8 @@ The message is the API's — `{kind, version, approval_id, filing_id, case_id}`,
 ids only (`services/api` `core/filing_approval.filing_job_message`). The worker
 re-reads everything else, and either goes on or stops:
 
-1. **Claim** a `FILING#<filing_id>` record in the case partition — a
-   conditional write, so one filing is only ever in flight once.
+1. **Claim** a `filings` row for `<filing_id>` — an
+   `INSERT … ON CONFLICT DO NOTHING`, so one filing is only ever in flight once.
 2. **Consume** the approval with the API's own `consume_approval`, over the
    digest recomputed from the stores by the API's own `basis_for_case`.
 3. The **kill switch**, the **driver** for the court (none is verified yet:

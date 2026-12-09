@@ -10,7 +10,7 @@ Router v7 + Vite (`apps/insolvia_marketing`), the services are Python on Lambda.
 `ios/`/`android/` — `expo prebuild` generates those on demand. **Expo free tier
 only**: no EAS Build/Submit/Update/Hosting, no Expo account, and a CI guard that
 fails the build on an `eas.json`. Decision **D9** in
-[`docs/plan.md`](docs/plan.md) and
+the [ADR index](docs/adr/README.md#decisions-too-small-for-an-adr) and
 [ADR 0004](docs/adr/0004-react-native-replaces-flutter.md) own this — read 0004
 before proposing NativeWind, Tailwind-in-the-app, or a UI library.
 
@@ -36,8 +36,10 @@ not here.
   *(The `main` ruleset on GitHub enforces this.)*
 - **Three environments, every time: local, staging, prod.** A change is not
   finished when staging and prod are wired — say what it does on a developer's
-  machine, and do that too. `infra/envs/dev` is a real environment
-  (per-machine, applied by `scripts/dev-aws-*`), not a nicety.
+  machine, and do that too. **While AWS is paused** (the note at the top),
+  local is the only one that runs: build and verify there, and keep staging
+  and prod correct in Terraform. The per-machine `infra/envs/dev` stack is
+  optional and stays unapplied.
 - **Everything must be testable locally**, unless there is a reason good enough
   to write down. If a thing genuinely cannot be — it needs the OIDC deploy
   role, a real CloudFront distribution, an SES production identity — say so
@@ -57,7 +59,7 @@ e2e/        Playwright against deployed environments: flows (signed in; dev, sta
 infra/      Terraform: staging · prod · dev (shared, ci-trust, account-access are in insolvia-services)
 brand/      colors.json · fonts.json · radii.json — Insolvia's palette, typefaces and corners, the ONE place each is written down
 tool/       brand-palette.ts · render-brand-theme.ts · render-brand-marks.ts
-docs/       plan.md · reference/ · runbooks/ · adr/ · business/
+docs/       reference/ · runbooks/ · adr/ · business/
 ```
 
 **The design system is not in this repo.** `@insolvia-ai/design-system` and
@@ -115,7 +117,7 @@ before you touch anything:
 | wiring the packages into a **new** consumer (401/404 on the `@insolvia-ai` scope, Tailwind seeing `node_modules`, dark mode) | `design-system-setup` skill — both consumers here are already wired; this is for when one breaks |
 | **changing a shared component (Button, Field, …) or a design token** | **Not in this repo** — [`insolvia-ai/design-system`](https://github.com/insolvia-ai/design-system). Change it there, publish, then bump the dependency here · [ADR 0010](docs/adr/0010-design-system-moves-to-its-own-repository.md) · [ADR 0006](docs/adr/0006-owned-cross-platform-design-system.md) |
 | **touching the firm or case domain, token verification, or their stores** — item shapes, permissions, `FirmStore`, the case stores, JWKS | [`packages/insolvia_core/CLAUDE.md`](packages/insolvia_core/CLAUDE.md) — shared by the Python services; the item shapes have one owner · [ADR 0012](docs/adr/0012-shared-python-domain-package.md) · [ADR 0016](docs/adr/0016-mcp-server-is-its-own-service.md) |
-| **taking a new design-system / tokens version** (bumping the dependency) | `insolvia-design-system-bump` skill — bump every consumer's manifest and lockfile (app, admin portal, marketing), and regenerate the Cognito branding |
+| **taking a new design-system / tokens version** (bumping the dependency) | `insolvia-design-system-bump` skill — bump every consumer's manifest and lockfile (app, admin portal, marketing), and the brand outputs (`npm run tokens`); the sign-in page's style is insolvia-services' |
 | changing the app-local components (`apps/insolvia_app/src/components/`) | [`apps/insolvia_app/CLAUDE.md`](apps/insolvia_app/CLAUDE.md) · [ADR 0005](docs/adr/0005-expo-app-layout.md) — no version bump, not published; shared Button/Field come from the package, row above |
 | **changing a corner radius** | [`brand/radii.json`](brand/radii.json) — the third brand file. It deliberately REVERSES the base theme's "square IS the new design": on the warm-neutral palette a 0-radius card reads as a wireframe, because no colour is separating it from the page |
 | **changing a brand typeface**, or adding a weight | [`brand/fonts.json`](brand/fonts.json) — the companion to `colors.json`, for the same reason: the design system's base theme states no display face on purpose. Naming a family does not load it — the app self-hosts the faces in `apps/insolvia_app/public/fonts` via [`scripts/fetch-brand-fonts.sh`](scripts/fetch-brand-fonts.sh), and marketing/admin receive the names but not yet the faces |

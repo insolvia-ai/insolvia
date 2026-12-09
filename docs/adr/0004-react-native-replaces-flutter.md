@@ -3,7 +3,7 @@
 - **Status:** Accepted — the *Marketing stays put* section's two-design-systems
   ending is revised by [ADR 0006](0006-owned-cross-platform-design-system.md)
 - **Date:** 2026-07-29
-- **Relates to:** decision D9 in `docs/plan.md` (which supersedes D8);
+- **Relates to:** decision D9 in the [ADR index](README.md#decisions-too-small-for-an-adr) (which supersedes D8);
   supersedes [ADR 0002](0002-desktop-auto-update-deferred.md); superseded
   layout rules in [ADR 0003](0003-flutter-app-layout.md) → [0005](0005-expo-app-layout.md);
   *Marketing stays put* revised by
@@ -78,8 +78,8 @@ own release cadence, not a `--platform` flag.
 But the optionality D8 was buying does not disappear, it moves: under Expo the
 cheap held-open target is **mobile**, and it is held open by `prebuild`, which
 needs nothing committed and no CI job. So we keep the option by having chosen
-React Native, not by running desktop builds. D9 in `plan.md` records this
-in full, and this ADR supersedes ADR 0002, whose subject — a desktop
+React Native, not by running desktop builds. D9 (now in the ADR index) recorded this
+in full in the since-retired `docs/plan.md`, and this ADR supersedes ADR 0002, whose subject — a desktop
 auto-updater — no longer has a desktop to update.
 
 ## The spike record

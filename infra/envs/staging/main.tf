@@ -256,7 +256,7 @@ resource "aws_ssm_parameter" "auth_portal_client_id" {
 # ── Marketing site: staging-www.insolvia.ai ─────────────────────
 # The marketing site DOES have a staging environment (issue #45 revisited —
 # the original "production + PR previews only" decision D2 is reversed; see
-# docs/plan.md). What changed: the site is the public face of the SES
+# D2 in docs/adr/README.md). What changed: the site is the public face of the SES
 # production-access request (issue #80 / 6.8), which reviews a live privacy
 # policy and a working unsubscribe path. Those pages have to be exercisable
 # somewhere before prod serves them, and PR previews — the thing D2 leaned on
