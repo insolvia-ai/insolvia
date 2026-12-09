@@ -46,13 +46,13 @@ def load_config(environ: Mapping[str, str] | None = None) -> AppConfig:
     """Build the configuration from the environment.
 
     INSOLVIA_ENV (local|staging|production) defaults to "local".
-    DATABASE_URL (ADR 0030: the firm and case stores and the access log) and
-    CASE_TABLE_NAME are the SAME the API composes — this service is a
-    second surface over the same stores (ADR 0016), so the values are the
-    same SSM parameters re-derived by the deploy workflow. Unset means
-    the in-memory stores, which only unit tests and the bare development
-    server use; local dev names this machine's real per-developer tables
-    (scripts/dev-aws-setup.sh), exactly as services/api does — no emulator.
+    DATABASE_URL (ADR 0030) is the Postgres holding the firm and case stores
+    and the access log — the SAME database the API composes, because this
+    service is a second surface over the same stores (ADR 0016). Locally it
+    is the API compose stack's Postgres (services/mcp/.env, written by
+    scripts/dev-aws-seed.sh); a test passing its own mapping may omit it.
+    CASE_TABLE_NAME is a leftover of the DynamoDB era that only the Lambda
+    entrypoint still requires; nothing reads its value.
 
     AUTH_ISSUER_URL and AUTH_CLIENT_IDS are the Cognito pool's OIDC issuer
     and the comma-separated allowlist of MCP app client ids an access token
