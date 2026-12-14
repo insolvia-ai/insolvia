@@ -1,14 +1,17 @@
-"""The local filing worker: long-polls this machine's dev filing queue and
-runs each job on the laptop — ADR 0018's local story, for ADR 0024's worker.
+"""The local filing worker: long-polls a filing queue and runs each job on
+the laptop — ADR 0018's local story, for ADR 0024's worker.
 
     ./services/filing/scripts/dev-up.sh       (the fake CM/ECF and this poller)
 
-AS THE WORKER'S ROLE, NOT AS YOU. With FILING_WORKER_ROLE_ARN set (dev-aws-
-setup writes it into services/filing/.env), the poller assumes
-insolvia-dev-<id>-filing-role before it composes anything — so a laptop run
-is held to the role's real, narrow grants and to the vault key's policy,
-which refuses Decrypt to everyone else (ADR 0024, guardrail 3). infra/envs/dev
-is the only environment whose role trusts a developer to assume it.
+THE QUEUE IS SQS'S API EITHER WAY. dev-up.sh points it at the local SQS
+server in services/api's compose stack (ElasticMQ, through
+AWS_ENDPOINT_URL_SQS) with no AWS session, and connects as the `filing`
+database role — so a laptop run holds the worker's real database grants.
+
+With FILING_WORKER_ROLE_ARN set (the optional infra/envs/dev stack, whose
+.env dev-aws-setup writes), the poller assumes insolvia-dev-<id>-filing-role
+before it composes anything, so the vault key's policy holds the run to the
+role's grants (ADR 0024, guardrail 3).
 
 The consume-dispatch-delete contract at batch size 1, like the Lambda
 mapping: a run that returns deletes its message; one that raises leaves it

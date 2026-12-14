@@ -124,7 +124,8 @@ else:
 #   stack's MinIO, presigning for the browser's address — or a real bucket
 #   with no endpoint; unset, the memory store mints URLs nothing can fetch.
 # - SQS: JOB_QUEUE_URL names a real queue (worker_poller.py consumes it);
-#   unset, the in-process queue runs jobs in this process.
+#   unset, the in-process queue runs jobs in this process. FILING_QUEUE_URL
+#   is the compose stack's local SQS server (AWS_ENDPOINT_URL_SQS).
 case_store: CaseStore = PostgresCaseStore(config.database_url)
 debtor_store: DebtorStore = PostgresDebtorStore(config.database_url)
 case_entity_store: CaseEntityStore = PostgresCaseEntityStore(config.database_url)
@@ -205,8 +206,9 @@ else:
     )
 
 # The filing queue's consumer is services/filing, its own service with its
-# own fake court; unset, the memory queue records an approval's job and
-# sends nothing (no local filing poller yet).
+# own fake court (its scripts/dev-up.sh polls the compose stack's local SQS
+# server); unset, the memory queue records an approval's job and sends
+# nothing.
 filing_queue: FilingQueue
 if config.filing_queue_url:
     filing_queue = SqsFilingQueue(config.filing_queue_url)

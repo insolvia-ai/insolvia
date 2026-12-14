@@ -18,9 +18,9 @@ class SqsFilingQueue:
     (tests/unit/test_filing_approval.py reads every call site). The API
     role's grant on the queue is SendMessage alone.
 
-    Locally this is real too: FILING_QUEUE_URL in services/api/.env names
-    this machine's dev queue, where the job waits — nothing consumes it
-    until services/filing (PR 7).
+    Locally this is real too: the compose stack points FILING_QUEUE_URL and
+    AWS_ENDPOINT_URL_SQS at its SQS-compatible server, where services/
+    filing's poller takes the job.
     """
 
     def __init__(self, queue_url: str) -> None:

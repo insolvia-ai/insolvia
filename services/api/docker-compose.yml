@@ -2,9 +2,10 @@
 # `curl http://127.0.0.1:8080/health`.
 #
 # No AWS but Cognito (#624, ADR 0030 row 5). Everything the API stores is in
-# this stack: Postgres for every table, and an S3-compatible server for the
-# case documents. Jobs (packets, extraction) run on the API's own in-process
-# queue, and tax ids and filing credentials seal under the development-only
+# this stack: Postgres for every table, an S3-compatible server for the
+# case documents, and an SQS-compatible server for the filing queue, which
+# services/filing's poller consumes (./services/filing/scripts/dev-up.sh).
+# Jobs (packets, extraction) run on the API's own in-process queue, and tax ids and filing credentials seal under the development-only
 # key, which the API refuses to compose outside INSOLVIA_ENV=local. The one
 # AWS service left is the shared dev Cognito pool: services/api/.env's
 # AUTH_* values (scripts/dev-aws-seed.sh writes them, once, from SSM) point
@@ -56,6 +57,18 @@ services:
     volumes:
       - s3-data:/data
 
+  # The filing queue's stand-in: ElasticMQ speaks the SQS API, so the API's
+  # SqsFilingQueue and the filing poller run unchanged against it — the
+  # deployed code path, pointed at AWS_ENDPOINT_URL_SQS. Its queues are
+  # elasticmq.conf's, created on start. In memory: a restart empties it,
+  # and an approval's job outlives its approval by an hour at most anyway.
+  sqs:
+    image: softwaremill/elasticmq-native:1.6.14
+    ports:
+      - "127.0.0.1:9324:9324"
+    volumes:
+      - ./elasticmq.conf:/opt/elasticmq.conf:ro
+
   # Creates the bucket and the CORS rule the browser's direct upload needs
   # (a deployed bucket's CORS is infra/modules/case_documents'). Idempotent.
   s3-bucket:
@@ -98,6 +111,8 @@ services:
         condition: service_completed_successfully
       s3-bucket:
         condition: service_completed_successfully
+      sqs:
+        condition: service_started
     build:
       # The repo root, not this directory: the image installs the shared
       # packages/insolvia_core by relative path (see the Dockerfile header).
@@ -113,8 +128,12 @@ services:
       CASE_DOCUMENT_BUCKET: insolvia-local-case-documents
       CASE_DOCUMENT_ENDPOINT_URL: http://s3:9000
       CASE_DOCUMENT_PUBLIC_ENDPOINT_URL: http://localhost:9000
-      # The local S3 server's throwaways. Nothing else in this container calls
-      # AWS: there are no other credentials to collide with.
+      # An approval's job goes to the local SQS server's filing queue, where
+      # services/filing's poller takes it.
+      FILING_QUEUE_URL: http://sqs:9324/000000000000/insolvia-local-filing
+      AWS_ENDPOINT_URL_SQS: http://sqs:9324
+      # The local S3 and SQS servers' throwaways. Nothing else in this
+      # container calls AWS: there are no other credentials to collide with.
       AWS_ACCESS_KEY_ID: insolvia
       AWS_SECRET_ACCESS_KEY: insolvia-local
       AWS_DEFAULT_REGION: us-east-1

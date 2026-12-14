@@ -5,10 +5,8 @@
 # touches no AWS and runs no Terraform: the unit tier (dev-test.sh) needs
 # none — the fake CM/ECF runs in-process on loopback.
 #
-# dev-up.sh and dev-filing-proof.sh still drive this machine's per-machine
-# dev queue and role, which scripts/dev-aws-setup.sh provisions and wires
-# into services/filing/.env. That stack is paused with AWS
-# (docs/runbooks/aws-paused.md); run dev-aws-setup.sh yourself when it is back.
+# dev-up.sh and dev-filing-proof.sh need no AWS either: they run on the API
+# stack's local Postgres, S3 and SQS servers (services/api/scripts/dev-up.sh).
 #
 # IDEMPOTENT: an existing venv is reused, and pip re-resolves the pins to a
 # no-op.

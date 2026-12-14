@@ -8,7 +8,8 @@ shape), one approved filing per message.
 ```bash
 ./services/filing/scripts/dev-setup.sh          # shared tools + venv, no AWS
 ./services/filing/scripts/dev-test.sh           # ruff + mypy + pytest, exactly as CI
-./services/filing/scripts/dev-up.sh             # the fake CM/ECF + the worker polling YOUR dev queue
+./services/api/scripts/dev-up.sh                # first: Postgres, S3 and SQS stand-ins, the API
+./services/filing/scripts/dev-up.sh             # the fake CM/ECF + the worker polling the local SQS server
 ./services/filing/scripts/dev-filing-proof.sh   # the whole flow on the local stack, as the `filing` database role
 ```
 
@@ -159,17 +160,18 @@ Its AWS grants, all told: the vault key (Decrypt under the vault purpose —
 `infra/modules/filing_worker`'s: the case key through S3 only, Decrypt of a sealed tax id under the tax-id encryption context alone
 (`TaxIdOpen` — the Case Upload file, below), GetObject on
 `cases/*/packets/*`, PutObject on `cases/*/filings/*`, and GetParameter on the
-kill switch. Locally the poller assumes the same role, so
-a laptop run is held to exactly these. Its database role, `filing`, is the
+kill switch. Locally there is no AWS session (ADR 0030): the keys are
+the development-only ones and the queue and bucket are the API stack's
+stand-ins, so these grants have no local equivalent. Its database role, `filing`, is the
 only one that may read a credential's envelope (migration 0003, proven by
 `insolvia_core`'s `test_postgres_grants.py`); a deployed role logs in as it
-once hosting lands (#625).
+once hosting lands (#625), and `dev-up.sh` connects as it locally.
 
 ## Three environments
 
 | | local | staging | production |
 |---|---|---|---|
-| Runs as | the poller, assuming the worker role | the Lambda | the Lambda |
+| Runs as | the poller, as the `filing` database role, on the local SQS server (ElasticMQ) | the Lambda | the Lambda |
 | Court it may reach | the fake, on loopback | none (PR 10 adds training DBs) | none (PR 10) |
 | Kill switch | `FILING_SUBMISSIONS_ENABLED` | SSM, created off | SSM, created off |
 | What a real job does | files against the fake | hands back (`court_not_verified`) | hands back |
