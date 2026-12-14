@@ -14,9 +14,9 @@
 #
 # THE COGNITO HALF NEEDS AN AWS LOGIN, ONCE PER USER. It reads the pool's
 # public ids from SSM (/insolvia/dev/auth/*), writes them into
-# services/api/.env and apps/insolvia_app/.env, creates the fixture's people
-# in the pool if they are missing, and records each person's Cognito `sub` in
-# ~/.config/insolvia/dev-subjects.json. Log in first (the insolvia-aws-auth
+# services/api/.env, services/mcp/.env and apps/insolvia_app/.env, creates
+# the fixture's people in the pool if they are missing, and records each
+# person's Cognito `sub` in ~/.config/insolvia/dev-subjects.json. Log in first (the insolvia-aws-auth
 # skill has the mechanics); after that run, nothing here touches AWS again
 # unless the fixture names someone new or you pass --refresh.
 #
@@ -110,6 +110,7 @@ CASE_TABLE="insolvia-dev-$MACHINE_SHORT_ID-cases"
 DOCUMENT_BUCKET="insolvia-local-case-documents"
 API_ENV="$API_DIR/.env"
 APP_ENV="$APP_DIR/.env"
+MCP_ENV="$REPO_ROOT/services/mcp/.env"
 
 # ── The accounts ────────────────────────────────────────────────
 # FROM THE FIXTURE, not from an env var or a default that has to be kept in
@@ -254,6 +255,7 @@ cognito_half_done() {
   local email
   grep -q '^AUTH_ISSUER_URL=.' "$API_ENV" 2>/dev/null || return 1
   grep -q '^EXPO_PUBLIC_COGNITO_CLIENT_ID=.' "$APP_ENV" 2>/dev/null || return 1
+  grep -q '^AUTH_CLIENT_IDS=.' "$MCP_ENV" 2>/dev/null || return 1
   for email in "${ACCOUNT_EMAILS[@]}"; do has_subject "$email" || return 1; done
 }
 
@@ -286,7 +288,17 @@ cognito_half() {
   upsert_env "$APP_ENV" EXPO_PUBLIC_COGNITO_DOMAIN "$(contract domain)"
   upsert_env "$APP_ENV" EXPO_PUBLIC_COGNITO_CLIENT_ID "$(contract client-id)"
   upsert_env "$APP_ENV" EXPO_PUBLIC_COGNITO_PORTAL_CLIENT_ID "$(contract portal-client-id)"
-  ok "Wrote the pool's ids into services/api/.env and apps/insolvia_app/.env"
+  # The MCP server verifies its own harness clients, never the app's (ADR 0016).
+  # mcp-client-ids is a JSON map harness -> client id; AUTH_CLIENT_IDS is the
+  # comma-joined values, in harness order (as infra/modules/auth_contract does).
+  local mcp_client_ids
+  mcp_client_ids="$(contract mcp-client-ids | jq -r '[to_entries | sort_by(.key)[].value] | join(",")')"
+  [[ -n "$mcp_client_ids" ]] || die "No $SHARED_CONTRACT_PATH/mcp-client-ids in SSM."
+  upsert_env "$MCP_ENV" INSOLVIA_ENV "local"
+  upsert_env "$MCP_ENV" AUTH_ISSUER_URL "$(contract issuer-url)"
+  upsert_env "$MCP_ENV" AUTH_CLIENT_IDS "$mcp_client_ids"
+  upsert_env "$MCP_ENV" DATABASE_URL "postgresql://insolvia:insolvia@127.0.0.1:5432/insolvia"
+  ok "Wrote the pool's ids into services/api/.env, services/mcp/.env and apps/insolvia_app/.env"
 
   local email subjects='{}' sub
   for email in "${ACCOUNT_EMAILS[@]}"; do
