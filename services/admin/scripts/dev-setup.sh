@@ -4,11 +4,9 @@
 # dependencies — the same set admin-pr.yml installs. Python 3.12 matches
 # pyproject's requires-python and the Lambda base image.
 #
-# Deliberately does NOT chain into scripts/dev-aws-setup.sh the way the API's
-# dev-setup does: the admin service's suite and bare dev server run entirely
-# in-memory, and the per-machine AWS layer it will eventually talk to (the
-# dev admin audit table, services/admin/.env wiring) arrives with the
-# service's infra (#213). Run the API's dev-setup for the AWS layer today.
+# It touches no AWS, like every dev-setup here: the admin service's suite and
+# bare dev server run without it, and the optional per-machine stack
+# (scripts/dev-aws-setup.sh) is paused with AWS (docs/runbooks/aws-paused.md).
 #
 # IDEMPOTENT: an existing venv is reused; pip re-resolves pins to a no-op.
 #

@@ -50,7 +50,8 @@ and case documents go to its local S3 server; sign-in uses the one shared
 dev pool from insolvia-services:
 
 ```sh
-./scripts/dev-setup.sh                      # venv (it still chains into dev-aws-setup.sh; skip that while AWS is paused)
+./scripts/dev-setup.sh                      # shared tools + venv, no AWS
+../../scripts/dev-aws-seed.sh               # once per user, AWS login: shared dev pool ids + your account
 ./scripts/dev-up.sh                         # compose stack on :8080
 curl http://127.0.0.1:8080/health
 ```
