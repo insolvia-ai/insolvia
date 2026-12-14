@@ -1,86 +1,71 @@
 #!/usr/bin/env bash
 #
-# Prove the filing-credential vault's guardrail on THIS MACHINE's real dev
-# AWS (ADR 0024 PR 4's done-when), with fake values only:
+# Prove the filing-credential vault's guardrail on THIS MACHINE's local stack
+# (ADR 0024 PR 4's done-when, ported to ADR 0030's Postgres), with fake values
+# only and no AWS session:
 #
+#   ./services/api/scripts/dev-up.sh            # Postgres (or just its container)
 #   ./services/api/scripts/dev-filing-vault-proof.sh
 #
-#   1. ENROL SEALS — as the developer, who plays the API in dev (there is no
-#      API Lambda here): GenerateDataKey under the vault key, item written to
-#      insolvia-dev-<id>-filing-credentials.
-#   2. THE API'S PRINCIPAL IS REFUSED DECRYPT BY THE KEY POLICY — the same
-#      developer, an account admin, asks KMS to open it and gets
-#      AccessDeniedException "with an explicit deny in a resource-based
-#      policy": the key policy's DenyDecryptToAllButFilingWorker, not a
-#      missing IAM grant.
-#   3. THE WORKER'S ROLE OPENS — the script assumes insolvia-dev-<id>-
-#      filing-role (its trust names the developer IN DEV ONLY; the module
-#      refuses that outside dev-*) and runs insolvia_core's open path under
-#      the role's own credentials: Decrypt, then the access-log append.
-#   4. THE WRONG CONTEXT FAILS — the worker opening the same envelope under
-#      another attorney's context is refused by KMS.
-#   5. REVOKE DESTROYS, AND THE NEXT OPEN FAILS — the item is deleted; the
-#      worker's next open raises CredentialUnavailableError.
+# Each half runs as its own service's DATABASE ROLE (migration 0003): the
+# API's stores connect as `api`, the filing worker's as `filing`, so every
+# statement the real store adapters issue is held to that role's grants. The
+# compose superuser only stands in for the role switch (`options=-c role=…`;
+# the roles have no password locally) and for two owner's-eye reads, marked.
+#
+#   1. ENROL SEALS — as `api`, under the development key: the row written to
+#      filing_credentials contains neither the password nor the seed.
+#   2. THE API CANNOT READ THE ENVELOPE — the `api` role asks for the sealed
+#      columns through the worker's own store composition and Postgres refuses
+#      (InsufficientPrivilege): the column grants, not a convention.
+#   3. THE WORKER OPENS — as `filing`, insolvia_core's open path: the envelope
+#      read, the open, the access-log append.
+#   4. THE WRONG CONTEXT FAILS — the same envelope under another attorney's
+#      context is refused by the key wrap's GCM tag.
+#   5. REVOKE DESTROYS, AND THE NEXT OPEN FAILS — the row is deleted (as `api`);
+#      the worker's next open raises CredentialUnavailableError.
 #
 # And guardrail 2, the written authorization (ADR 0024 PR 5's done-when):
 #
-#   0. NO SIGNATURE, NO ENROLMENT — before anything else, an enrolment for
-#      an attorney with no signed authorization is refused, and nothing is
-#      sealed or written.
-#      (Then the attorney signs the current text, and steps 1-5 run as
-#      above, signed.)
+#   0. NO SIGNATURE, NO ENROLMENT — before anything else, an enrolment for an
+#      attorney with no signed authorization is refused, and nothing is stored.
 #   6. WITHDRAWAL REVOKES, AND THE NEXT OPEN FAILS — a second credential is
-#      enrolled and opened by the worker; the attorney withdraws; the
-#      credential item is gone, the current authorization item is gone (the
-#      history record says `withdrawn`), and the worker's next open raises.
+#      enrolled and opened; the attorney withdraws; the credential row and the
+#      current authorization are gone (the history says `withdrawn`), and the
+#      worker's next open raises.
 #
-# The rows are Postgres (ADR 0030): locally the script reads them as the
-# compose superuser, so this proves the KMS layer. The database layer — the
-# api role never reads an envelope, the filing role alone does — is
-# insolvia_core's grants test (tests/unit/test_postgres_grants.py).
+# WHAT ONLY HOLDS ON AWS, AND IS NOT CLAIMED HERE. Deployed, the envelope's
+# data key is wrapped by a KMS key whose policy denies Decrypt to every
+# principal but the filing worker's IAM role, so even a database dump is
+# unreadable to the API. Locally the wrap is the development key, which is in
+# this repo and secures nothing; nothing local can prove the key policy. Step 2
+# proves the nearest local equivalent — the database grant that keeps the
+# envelope from the api role — and the key policy is pinned by
+# infra/modules/filing_credentials' `terraform test`, with AWS paused.
 #
-# The signature's fresh `auth_time` is a stand-in here (the script signs
-# in to nothing); the API's fresh-sign-in check against the real pool is
-# the integration tier's (tests/integration/test_filing_authorization.py).
+# The signature's fresh `auth_time` is a stand-in (the script signs in to
+# nothing); the fresh-sign-in check against the real pool is the integration
+# tier's (tests/integration/test_filing_authorization.py).
 #
 # NOTHING REAL, NOTHING PRINTED. The login is FAKE-ECF-USER, the password a
-# fake literal, the TOTP seed minted from os.urandom for this run. The
-# script prints outcomes ("opened; matches what was sealed"), never a value.
-# The firm id is a fixed obviously-fake one, so these rows never touch a
-# seeded firm.
-#
-# WHY THE DEVELOPER STANDS IN FOR THE API'S ROLE. Dev has no API Lambda and
-# so no API role. The key policy's deny names every principal but the
-# worker's role, so the developer is refused exactly as staging's
-# insolvia-staging-api-role is; that the API's role specifically holds
-# GenerateDataKey and not Decrypt is pinned by the module's
-# `terraform test` (infra/modules/filing_credentials/tests).
+# fake literal, the TOTP seed minted from os.urandom for this run. The script
+# prints outcomes, never a value. The firm id is a fixed obviously-fake one,
+# so these rows never touch a seeded firm.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 API_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 
-# shellcheck source=/dev/null
-source "$REPO_ROOT/scripts/dev-aws-common.sh"
+die() { printf '\033[1;31m[error]\033[0m %s\n' "$*" >&2; exit 1; }
 
-env_file="$API_DIR/.env"
-[[ -f "$env_file" ]] || die "services/api/.env is missing — run ./services/api/scripts/dev-setup.sh first."
-profile_from_env="$(sed -n 's/^AWS_PROFILE=//p' "$env_file" | tail -n 1)"
-[[ -n "$profile_from_env" ]] && AWS_PROFILE_VALUE="$profile_from_env"
-CASE_TABLE_NAME="$(sed -n 's/^CASE_TABLE_NAME=//p' "$env_file" | tail -n 1)"
-DATABASE_URL="$(sed -n 's/^DATABASE_URL=//p' "$env_file" | tail -n 1)"
-[[ "$CASE_TABLE_NAME" == insolvia-dev-*-cases ]] ||
-  die "CASE_TABLE_NAME in services/api/.env is not a dev case table — this proof runs against dev only."
-[[ -n "$DATABASE_URL" ]] ||
-  die "DATABASE_URL is not in services/api/.env — the vault rows live in Postgres (ADR 0030)."
+# The compose stack's throwaway superuser (services/api/docker-compose.yml).
+export DATABASE_URL="${DATABASE_URL:-postgresql://insolvia:insolvia@127.0.0.1:5432/insolvia}"
+[[ "$DATABASE_URL" =~ @(127\.0\.0\.1|localhost)(:|/) ]] ||
+  die "DATABASE_URL is not this machine's Postgres — this proof runs locally only."
 [[ -x "$API_DIR/.venv/bin/python" ]] || die "services/api/.venv is missing — run ./services/api/scripts/dev-setup.sh."
-
-for command in aws jq; do require_command "$command"; done
-export_temporary_aws_credentials
-export AWS_DEFAULT_REGION="$AWS_REGION_VALUE"
-unset AWS_PROFILE
-export CASE_TABLE_NAME DATABASE_URL
+(exec 3<>/dev/tcp/127.0.0.1/5432) 2>/dev/null ||
+  die "nothing on 127.0.0.1:5432 — start Postgres: ./services/api/scripts/dev-up.sh (or docker compose -f services/api/docker-compose.yml up -d --wait migrate)."
+export INSOLVIA_ENV=local
 
 exec "$API_DIR/.venv/bin/python" - <<'PY'
 import base64
@@ -89,14 +74,10 @@ import sys
 import time
 import uuid
 
-import boto3
 import psycopg
-from botocore.exceptions import ClientError
-from insolvia_core.adapters.aws.filing_credentials import (
-    KmsCredentialOpener,
-    KmsCredentialSealer,
-    filing_credentials_key_alias,
-)
+from cryptography.exceptions import InvalidTag
+from insolvia_core.adapters.development_keys import development_key_adapters
+from insolvia_core.adapters.memory.filing_credentials import LocalCredentialOpener
 from insolvia_core.adapters.postgres.access_log import PostgresAccessLog
 from insolvia_core.adapters.postgres.filing_credentials import (
     PostgresFilingAuthorizationStore,
@@ -118,12 +99,17 @@ from insolvia_core.filing_credentials import (
     withdraw_authorization,
 )
 
-case_table = os.environ["CASE_TABLE_NAME"]
-database_url = os.environ["DATABASE_URL"]
-alias = filing_credentials_key_alias(case_table)
-role_name = case_table.removesuffix("-cases") + "-filing-role"
-account = boto3.client("sts").get_caller_identity()
-role_arn = f"arn:aws:iam::{account['Account']}:role/{role_name}"
+# The superuser's URL: used only to switch role, and for the owner's-eye reads.
+owner_url = os.environ["DATABASE_URL"]
+
+
+def as_role(role: str) -> str:
+    """The same database, every session started as `role` (migration 0003)."""
+    return owner_url + ("&" if "?" in owner_url else "?") + f"options=-c%20role%3D{role}"
+
+
+api_url = as_role("api")
+filing_url = as_role("filing")
 
 FIRM = "proof-firm-00000000"
 ATTORNEY = str(uuid.uuid4())
@@ -136,14 +122,17 @@ def step(text: str) -> None:
     print(f"\n== {text}", flush=True)
 
 
-print(f"developer : {account['Arn']}")
-print(f"vault     : Postgres filing_credentials / {alias}")
-print(f"worker    : {role_arn}")
+for role, url in (("api", api_url), ("filing", filing_url)):
+    with psycopg.connect(url) as conn:
+        (user,) = conn.execute("SELECT current_user").fetchone()
+    assert user == role, (role, user)
+print("vault     : local Postgres filing_credentials, development key")
+print("api half  : database role `api`; worker half: database role `filing`")
 
-api_store = PostgresFilingCredentialStore(database_url)
-api_authorizations = PostgresFilingAuthorizationStore(database_url)
-api_log = PostgresAccessLog(database_url)
-api_sealer = KmsCredentialSealer(alias)
+api_store = PostgresFilingCredentialStore(api_url)
+api_authorizations = PostgresFilingAuthorizationStore(api_url)
+api_log = PostgresAccessLog(api_url)
+_, api_sealer = development_key_adapters(os.environ["INSOLVIA_ENV"])
 
 
 def api_enrol(login: str, secret_seed: str):
@@ -185,10 +174,10 @@ signed = sign_authorization(
 print(f"signed authorization {signed.authorization_id}: version {signed.text_version}, sha256 {signed.text_digest[:12]}...")
 
 # ── 1. enrol, as the API's stand-in ─────────────────────────────
-step("1. enrol seals (developer = the API's principal in dev)")
+step("1. enrol seals (as the `api` role)")
 credential = api_enrol("FAKE-ECF-USER", seed)
 print(f"enrolled under authorization {credential.authorization_ref}")
-with psycopg.connect(database_url) as conn:
+with psycopg.connect(owner_url) as conn:  # the owner's eye: the whole row
     stored = conn.execute(
         "SELECT * FROM filing_credentials WHERE credential_id = %s",
         (credential.credential_id,),
@@ -198,36 +187,27 @@ assert password not in repr(stored) and seed not in repr(stored)
 print(f"sealed credential {credential.credential_id}; row has {len(stored)} columns")
 print("the stored row contains neither the password nor the seed")
 
-# ── 2. the API's principal is refused Decrypt ───────────────────
-step("2. the API's principal asks KMS to open it")
+# ── 2. the api role is refused the envelope ─────────────────────
+step("2. the `api` role reads the vault through the worker's own composition")
 context = encryption_context(
     firm_id=FIRM, attorney_id=ATTORNEY, credential_id=credential.credential_id
 )
 try:
-    KmsCredentialOpener(alias).open(credential.envelope, context=context)
-except ClientError as error:
-    print(f"REFUSED: {error.response['Error']['Code']}: {error.response['Error']['Message']}")
+    PostgresFilingCredentialStore(api_url, opens=True).get(
+        FIRM, ATTORNEY, credential.credential_id
+    )
+except psycopg.errors.InsufficientPrivilege as refusal:
+    print(f"REFUSED: InsufficientPrivilege: {str(refusal).splitlines()[0]}")
 else:
-    sys.exit("FAIL: the developer (API stand-in) opened the vault")
+    sys.exit("FAIL: the api role read the sealed columns")
 
 # ── 3. the worker's role opens ──────────────────────────────────
-step("3. the filing worker's role opens it")
-assumed = boto3.client("sts").assume_role(
-    RoleArn=role_arn, RoleSessionName="dev-filing-vault-proof"
-)["Credentials"]
-worker = boto3.session.Session(
-    aws_access_key_id=assumed["AccessKeyId"],
-    aws_secret_access_key=assumed["SecretAccessKey"],
-    aws_session_token=assumed["SessionToken"],
-)
-print(f"assumed   : {worker.client('sts').get_caller_identity()['Arn']}")
-# The rows: the filing worker's composition (opens=True). Locally they are
-# read as the compose superuser; the database grants that confine the
-# envelope to the filing role are proven by insolvia_core's grants test.
-worker_store = PostgresFilingCredentialStore(database_url, opens=True)
-worker_log = PostgresAccessLog(database_url)
-worker_opener = KmsCredentialOpener(alias, client=worker.client("kms"))
-worker_authorizations = PostgresFilingAuthorizationStore(database_url)
+step("3. the filing worker opens it (as the `filing` role)")
+# The filing worker's composition (opens=True), on the filing role's grants.
+worker_store = PostgresFilingCredentialStore(filing_url, opens=True)
+worker_log = PostgresAccessLog(filing_url)
+worker_opener = LocalCredentialOpener()
+worker_authorizations = PostgresFilingAuthorizationStore(filing_url)
 
 
 def worker_open(credential_id=None):
@@ -253,13 +233,13 @@ print(f"access row written: credential.open, filing {FILING}, purpose dev_proof"
 step("4. the worker opens the same envelope under another attorney's context")
 try:
     worker_opener.open(credential.envelope, context={**context, "attorney_id": str(uuid.uuid4())})
-except ClientError as error:
-    print(f"REFUSED: {error.response['Error']['Code']}")
+except InvalidTag:
+    print("REFUSED: InvalidTag — the key wrap is bound to the sealing context")
 else:
     sys.exit("FAIL: an envelope opened under the wrong context")
 
 # ── 5. revoke destroys; the next open fails ─────────────────────
-step("5. revoke (as the API's stand-in), then the worker opens again")
+step("5. revoke (as the `api` role), then the worker opens again")
 assert revoke_credential(
     credential.credential_id,
     firm_id=FIRM,
@@ -291,7 +271,7 @@ destroyed = withdraw_authorization(
 print(f"withdrawn: {destroyed} credential(s) destroyed")
 print(f"credential item present afterwards? {api_store.get(FIRM, ATTORNEY, second.credential_id) is not None}")
 print(f"current authorization present afterwards? {api_authorizations.get_current(FIRM, ATTORNEY) is not None}")
-with psycopg.connect(database_url) as conn:
+with psycopg.connect(owner_url) as conn:  # the owner's eye: the history row
     (history,) = conn.execute(
         "SELECT item FROM filing_authorizations WHERE authorization_id = %s",
         (signed.authorization_id,),
@@ -310,5 +290,5 @@ except AuthorizationRequiredError:
 else:
     sys.exit("FAIL: a credential enrolled after the authorization was withdrawn")
 
-print("\nALL HELD: guardrail 3 (steps 1-5) and guardrail 2 (steps 0 and 6).")
+print("\nALL HELD: guardrail 3's local half (steps 1-5) and guardrail 2 (steps 0 and 6).")
 PY

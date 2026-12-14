@@ -21,9 +21,7 @@
 #     that keeps Decrypt to the worker is exercised here, not first met on
 #     staging;
 #   • the filing queue via modules/filing_queue (ADR 0024 PR 6) — the queue
-#     an attorney's approval puts a filing job on, so the dev proof
-#     (services/api/scripts/dev-filing-approval-proof.sh) enqueues on a real
-#     per-machine queue;
+#     an attorney's approval puts a filing job on, a real per-machine queue;
 #   • the SHARED development Cognito pool's identifiers, READ from
 #     insolvia-services' SSM contract via modules/auth_contract — the pool is
 #     that repo's and every machine's (ADR 0026), not this machine's;
@@ -112,8 +110,9 @@ module "job_pipeline" {
 #     delegation. The key policy's deny refuses THAT principal Decrypt too —
 #     an admin — which is the dev proof that only the worker can open.
 #   • worker_assumable_by names the developer, so "the worker's role opens"
-#     is proved by assuming the real role (services/api/scripts/
-#     dev-filing-vault-proof.sh). The module refuses this outside dev-*.
+#     can be shown by assuming the real role. The module refuses this
+#     outside dev-*. (The proof scripts no longer need any of this: since
+#     ADR 0030 they run on the local Postgres stack, scripts/README.md.)
 module "filing_credentials" {
   source = "../../modules/filing_credentials"
 

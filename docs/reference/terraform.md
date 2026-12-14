@@ -363,8 +363,11 @@ header owns the reasoning; the facts a reader needs here:
   `filing_authorizations` for each signature's history. Its grants are in the
   migrations, so it changes nothing in this module.
 - **Dev** passes `worker_assumable_by = [the developer]` so the open can be
-  proved by assuming the real role (`services/api/scripts/dev-filing-vault-proof.sh`);
-  a precondition refuses that list in any environment not named `dev-*`.
+  shown by assuming the real role; a precondition refuses that list in any
+  environment not named `dev-*`. The vault proof
+  (`services/api/scripts/dev-filing-vault-proof.sh`) no longer uses it: it
+  runs on the local Postgres stack, where the database grants stand in for
+  the key policy, which only this module's `terraform test` pins locally.
 
 **Locally** it is off by default: a per-developer trail bills to record a
 developer reading their own synthetic cases. It can still be stood up on a
@@ -467,18 +470,18 @@ What it owns is deliberately only what local dev consumes today:
   local story, ADR 0018.
 - **Filing-credential vault** via the same `modules/filing_credentials` as
   staging/prod — the real key policy and the real filing worker's role, which
-  in dev alone also trusts the developer, so the seal-only/open-only split is
-  provable on a laptop (`services/api/scripts/dev-filing-vault-proof.sh`).
+  in dev alone also trusts the developer, so the seal-only/open-only split
+  under KMS is provable on a laptop with this stack applied.
 - **Filing queue** via the same `modules/filing_queue` (no API role — the
   developer sends, playing the API): the local API's approval enqueues onto
   `insolvia-dev-<short-id>-filing` (`FILING_QUEUE_URL` in
-  `services/api/.env`); the approval's guarantees are proved against it by
-  `services/api/scripts/dev-filing-approval-proof.sh`.
+  `services/api/.env`).
 - **Filing worker** via the same `modules/filing_worker`, without its Lambda:
   the grants attach to this machine's filing worker role, which
   `services/filing`'s local poller assumes (`FILING_WORKER_ROLE_ARN` in
-  `services/filing/.env`); `services/filing/scripts/dev-filing-proof.sh`
-  files the reference case end to end against the fake CM/ECF that way.
+  `services/filing/.env`). `services/filing/scripts/dev-filing-proof.sh`
+  no longer needs it: it runs on the local Postgres stack as the `filing`
+  database role.
 
 No ECR/Lambda/API Gateway (local dev runs the API via compose, not Lambda),
 and no IAM beyond the filing worker's role above — the developer's own

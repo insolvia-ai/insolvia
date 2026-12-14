@@ -15,12 +15,14 @@ needs a filing set with no blocker — a complete case and an assembled,
 measured packet — and this tier can make neither: assembly is a pipeline
 job whose worker the tier does not start, and the fixture cases that are
 complete must stay as the seed left them (test_fixture_cases). So approve →
-one message on the real queue → consume once → a second consume refused →
-a re-assembly or a debtor edit voids it is proved against this machine's
-real case table, bucket, vault and filing queue by
-services/api/scripts/dev-filing-approval-proof.sh, and over the same routes
-in-process by tests/unit/test_filing_approval_routes.py. The consume is the
-filing worker's act (PR 7) and has no route, deliberately.
+one message → consume once → a second consume refused → a re-assembly or a
+debtor edit voids it is proved by the unit tier: tests/unit/
+test_filing_approval.py, tests/unit/test_filing_approval_store.py (the
+single-use UPDATE against real Postgres) and, over the same routes,
+tests/unit/test_filing_approval_routes.py; services/filing/scripts/
+dev-filing-proof.sh drives the same approval on the local stack as `api`.
+The consume is the filing worker's act (PR 7) and has no route,
+deliberately.
 
 The scratch case is only ever read here, and POSTs that are refused write
 nothing but their access rows.
