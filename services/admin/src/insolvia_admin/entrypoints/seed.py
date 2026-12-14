@@ -132,18 +132,21 @@ construction. A reviewer of a `seeds/fixtures/` diff should still ask.
 
 ## Clients (ADR 0023)
 
-A fixture case may name CLIENTS — debtors bound to it for the client portal,
-in the invitation route's own body shape (`email`, `displayName`, `roles`)
-plus a `handle` and, where the environment owns its accounts, a `password`.
-The account is converged exactly as a firm person's is (`_subject_for`); the
-binding is parsed by `parse_invitation`, planned by `plan_binding` and written
-by the same ClientBindingStore the API composes, so a fixture client is
-indistinguishable from one a firm invited — except that no invitation mail is
-sent: the password is set here, which is what lets the integration tier sign
-the client in over SRP against the portal's app client. A binding that
-exists is left alone, revoked or not, for the "rows that exist" reason above.
-A client's address may not also be a firm person's: a subject is staff or a
-client, never both.
+A fixture case may name CLIENTS — portal logins for one of the version's firm
+clients (`client`, a handle from its top-level `clients`), with an `email`, a
+`handle` and, where the environment owns its accounts, a `password`. Access
+is keyed to the client record (#501): one row per firm client, so the same
+client named on two cases is invited once and sees both. `hidden: true`
+hides this case from them; `sharedLogin: true` lets them answer for both
+debtors on a joint case whose other debtor has no access. The account is
+converged exactly as a firm person's is (`_subject_for`); the access row is
+built by `create_access` and written by the same PortalAccessStore the API
+composes, so a fixture client is indistinguishable from one a firm invited —
+except that no invitation mail is sent: the password is set here, which is
+what lets the integration tier sign the client in over SRP against the
+portal's app client. An access row that exists is left alone, revoked or
+not, for the "rows that exist" reason above. A client's address may not also
+be a firm person's: a subject is staff or a client, never both.
 
 ## Firm clients (ADR 0022), which are not those clients
 
@@ -185,17 +188,16 @@ from insolvia_core.adapters.aws.tax_id_cipher import KmsTaxIdCipher, case_key_al
 from insolvia_core.adapters.development_keys import development_key_adapters
 from insolvia_core.adapters.postgres.case_entity_store import PostgresCaseEntityStore
 from insolvia_core.adapters.postgres.case_store import PostgresCaseStore
-from insolvia_core.adapters.postgres.client_binding_store import (
-    PostgresClientBindingStore,
-)
 from insolvia_core.adapters.postgres.debtor_store import PostgresDebtorStore
 from insolvia_core.adapters.postgres.document_store import PostgresDocumentStore
 from insolvia_core.adapters.postgres.firm_store import PostgresFirmStore
+from insolvia_core.adapters.postgres.portal_access_store import (
+    PostgresPortalAccessStore,
+)
 from insolvia_core.adapters.postgres.tax_id_store import PostgresTaxIdStore
 from insolvia_core.case_collections import COLLECTIONS
 from insolvia_core.case_entities import create_entity, entity_json, parse_entity
 from insolvia_core.cases import assign_case, create_case, parse_case_creation
-from insolvia_core.clients import create_binding, parse_invitation, plan_binding
 from insolvia_core.database import database_url
 from insolvia_core.debtors import Debtor, create_debtor, debtor_json, parse_debtor
 from insolvia_core.documents import (
@@ -217,14 +219,15 @@ from insolvia_core.firms import (
     parse_firm_creation,
     parse_firm_user_creation,
 )
+from insolvia_core.portal_access import create_access, shared_login_refusal
 from insolvia_core.ports import (
     CaseEntityStore,
     CaseStore,
-    ClientBindingStore,
     DebtorStore,
     DocumentBlobStore,
     DocumentStore,
     FirmStore,
+    PortalAccessStore,
     TaxIdCipher,
     TaxIdStore,
 )
@@ -528,9 +531,9 @@ class Dependencies:
     tax_id_cipher: Callable[[str], TaxIdCipher] = lambda table: KmsTaxIdCipher(
         case_key_alias(table)
     )
-    # (firm target, case table): the bindings live beside the firm, in Postgres.
-    client_binding_store: Callable[[str, str], ClientBindingStore] = (
-        lambda _firm, _cases: PostgresClientBindingStore(_database())
+    # (firm target, case table): portal access lives beside the firm, in Postgres.
+    portal_access_store: Callable[[str, str], PortalAccessStore] = (
+        lambda _firm, _cases: PostgresPortalAccessStore(_database())
     )
 
 
@@ -1038,15 +1041,21 @@ def _seed_one_case(
     # / #382): fresh ref, the firm bound in the context, the digits nowhere
     # but the envelope. The fixture value is synthetic by the fixture's own
     # rule, and the parser would refuse a real-looking one.
-    def debtor_record(role: str, case_created_at: str) -> Debtor:
+    def debtor_record(role: str, case_created_at: str, *, seal: bool = True) -> Debtor:
         debtor_draft = parse_debtor(resolved_debtors[role])
-        tax_id = store_tax_id(
-            debtor_draft.tax_id,
-            existing=None,
-            firm_id=firm_id,
-            case_id=case_id,
-            cipher=stores.tax_id_cipher,
-            store=stores.tax_ids,
+        # The sealed row's foreign key needs the case row: a debtor written
+        # WITH its case is sealed after (`seal=False` here, then `put`).
+        tax_id = (
+            store_tax_id(
+                debtor_draft.tax_id,
+                existing=None,
+                firm_id=firm_id,
+                case_id=case_id,
+                cipher=stores.tax_id_cipher,
+                store=stores.tax_ids,
+            )
+            if seal
+            else None
         )
         client_id = linked.get(role)
         minted_debtor = create_debtor(
@@ -1090,7 +1099,7 @@ def _seed_one_case(
             minted, _ = create_case(draft, firm_id=firm_id, created_by=created_by)
             case = replace(minted, id=case_id)
             opening = [
-                debtor_record(role, case.created_at)
+                debtor_record(role, case.created_at, seal=False)
                 for role in _CLIENT_ROLES
                 if role in linked
                 and stores.debtors.get(case_id, filing_role=role) is None
@@ -1100,6 +1109,10 @@ def _seed_one_case(
                 assign_case(case, subject=created_by, assigned_by=created_by),
                 opening,
             )
+            for debtor in opening:
+                sealed = debtor_record(debtor.filing_role, case.created_at)
+                if sealed.tax_id is not None:
+                    stores.debtors.put(replace(debtor, tax_id=sealed.tax_id))
             written_with_case = {debtor.filing_role for debtor in opening}
             stored_case = case
             print(f"  case '{handle}': created ({case_id})")
@@ -1205,30 +1218,29 @@ def _seed_clients(
     *,
     case_id: str,
     firm_id: str,
+    client_ids: Mapping[str, str],
     invited_by: str,
     firm_store: FirmStore,
     accounts: Accounts,
-    bindings: ClientBindingStore,
+    portal: PortalAccessStore,
+    debtors: DebtorStore,
     check: bool,
 ) -> int:
     """Converge a fixture case's portal clients. Returns how many are missing.
 
-    See the module docstring's "Clients" — the one path that writes a binding
-    outside the invitation route, and it writes it through the same parser,
-    planner and store.
+    See the module docstring's "Clients" — the one path that writes portal
+    access outside the invitation route, through the same domain and store.
     """
     missing = 0
     for entry in entries:
         if not isinstance(entry, dict):
             raise RefusedError("each client in a fixture case must be an object")
         handle = str(entry.get("handle") or "")
-        draft = parse_invitation(
-            {
-                key: entry[key]
-                for key in ("email", "displayName", "roles")
-                if key in entry
-            }
-        )
+        client_id = client_ids.get(str(entry.get("client") or ""))
+        if client_id is None:
+            raise RefusedError(
+                f"client '{handle}': `client` must name a firm client of this case"
+            )
         try:
             subject = _subject_for(entry, accounts, check=check)
         except RefusedError:
@@ -1242,31 +1254,53 @@ def _seed_clients(
                 f"client '{handle}' is also a firm user — a subject is staff or a "
                 "client, never both (ADR 0023)"
             )
-        existing = bindings.get(firm_id, subject)
+        existing = portal.get(firm_id, client_id)
         if existing is not None:
             print(f"    client '{handle}': present ({existing.status})")
-            continue
-        missing += 1
-        if check:
+        elif check:
             print(f"    client '{handle}': missing")
+            missing += 1
             continue
-        binding = create_binding(
-            draft,
-            firm_id=firm_id,
-            case_id=case_id,
-            subject=subject,
-            invited_by=invited_by,
-        )
-        try:
-            narrowed = plan_binding(
-                binding, previous=None, on_case=bindings.list_for_case(case_id)
+        else:
+            access = create_access(
+                firm_id=firm_id,
+                client_id=client_id,
+                subject=subject,
+                email=str(entry.get("email") or ""),
+                invited_by=invited_by,
             )
-            bindings.bind(binding, narrowed=narrowed)
-        except ConflictError as conflict:
-            # The API's 409 is this loader's refusal: a fixture that gives two
-            # clients one debtor role is a fixture to fix, not to half-load.
-            raise RefusedError(f"client '{handle}': {conflict}") from None
-        print(f"    client '{handle}': bound ({', '.join(binding.roles)})")
+            try:
+                portal.invite(access)
+            except ConflictError as conflict:
+                raise RefusedError(f"client '{handle}': {conflict}") from None
+            existing = access
+            print(f"    client '{handle}': invited")
+        facts = {f.client_id: f for f in portal.case_facts(case_id)}
+        current = facts.get(client_id)
+        hidden = bool(entry.get("hidden"))
+        if hidden != (current is not None and current.hidden):
+            missing += check
+            if not check:
+                portal.set_hidden(case_id, client_id, hidden=hidden)
+                print(f"    client '{handle}': {'hidden' if hidden else 'shown'}")
+        if entry.get("sharedLogin") and not (current and current.shared_login):
+            on_case = debtors.list_for_case(case_id)
+            refusal = shared_login_refusal(
+                client_id,
+                on_case,
+                {
+                    d.client_id: portal.get(firm_id, d.client_id)
+                    for d in on_case
+                    if d.client_id
+                }
+                | {client_id: existing},
+            )
+            if refusal is not None:
+                raise RefusedError(f"client '{handle}': {refusal}")
+            missing += check
+            if not check:
+                portal.set_shared_login(case_id, client_id)
+                print(f"    client '{handle}': shared login")
     return missing
 
 
@@ -1280,10 +1314,10 @@ def _seed_cases(
     firm_store: FirmStore,
     accounts: Accounts,
     stores: CaseStores,
-    bindings: Callable[[], ClientBindingStore],
+    portal: Callable[[], PortalAccessStore],
     check: bool,
 ) -> int:
-    """`bindings` is a factory, called only for a case that names clients —
+    """`portal` is a factory, called only for a case that names clients —
     so a fixture without any never constructs a client for a store it does
     not use."""
     missing = 0
@@ -1309,11 +1343,12 @@ def _seed_cases(
             missing += 1
             continue
         firm_id, subject = resolved
+        version_clients = _version_clients(wanted, cases)
         missing += _seed_one_case(
             spec,
             manifest,
             version,
-            clients=_version_clients(wanted, cases),
+            clients=version_clients,
             case_table=case_table,
             firm_table=firm_table,
             firm_id=firm_id,
@@ -1326,8 +1361,8 @@ def _seed_cases(
         if clients:
             case_id = derived_id(case_table, firm_id, version, str(spec["handle"]))
             if stores.cases.read_for_worker(case_id) is None:
-                # Only reachable under --check on an unseeded case: a binding
-                # must never point at a case that is not there.
+                # Only reachable under --check on an unseeded case: portal
+                # facts must never point at a case that is not there.
                 print(f"  case '{wanted}': clients wait for the case")
                 missing += len(clients)
                 continue
@@ -1335,10 +1370,15 @@ def _seed_cases(
                 list(clients),
                 case_id=case_id,
                 firm_id=firm_id,
+                client_ids={
+                    handle: _client_id(firm_table, firm_id, version, handle)
+                    for handle in version_clients
+                },
                 invited_by=subject,
                 firm_store=firm_store,
                 accounts=accounts,
-                bindings=bindings(),
+                portal=portal(),
+                debtors=stores.debtors,
                 check=check,
             )
     return missing
@@ -1765,9 +1805,7 @@ def _load(args: argparse.Namespace, deps: Dependencies) -> int:
             firm_store=firm_store,
             accounts=accounts,
             stores=stores,
-            bindings=lambda: deps.client_binding_store(
-                args.firm_table, args.case_table
-            ),
+            portal=lambda: deps.portal_access_store(args.firm_table, args.case_table),
             check=args.check,
         )
     if args.check and missing:

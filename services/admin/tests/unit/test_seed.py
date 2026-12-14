@@ -499,15 +499,15 @@ from insolvia_core.adapters.memory.case_entity_store import (  # noqa: E402
     MemoryCaseEntityStore,
 )
 from insolvia_core.adapters.memory.case_store import MemoryCaseStore  # noqa: E402
-from insolvia_core.adapters.memory.client_binding_store import (  # noqa: E402
-    MemoryClientBindingStore,
-)
 from insolvia_core.adapters.memory.debtor_store import MemoryDebtorStore  # noqa: E402
 from insolvia_core.adapters.memory.document_blobs import (  # noqa: E402
     MemoryDocumentBlobStore,
 )
 from insolvia_core.adapters.memory.document_store import (  # noqa: E402
     MemoryDocumentStore,
+)
+from insolvia_core.adapters.memory.portal_access_store import (  # noqa: E402
+    MemoryPortalAccessStore,
 )
 from insolvia_core.adapters.memory.tax_id_cipher import LocalTaxIdCipher  # noqa: E402
 from insolvia_core.adapters.memory.tax_id_store import MemoryTaxIdStore  # noqa: E402
@@ -568,7 +568,7 @@ class Env:
         self.objects = FakeFixtureObjects(self.blobs, {"v1/objects/stub.pdf": PDF})
         self.tax_ids = MemoryTaxIdStore()
         self.tax_id_cipher = LocalTaxIdCipher()
-        self.bindings = MemoryClientBindingStore()
+        self.portal = MemoryPortalAccessStore()
         self.accounts = FakeAccounts(known={})
         folder = tmp_path / "fixtures" / "v1"
         (folder / "objects").mkdir(parents=True)
@@ -678,7 +678,7 @@ class Env:
             fixture_objects=lambda _f, _t: self.objects,
             tax_id_store=lambda _: self.tax_ids,
             tax_id_cipher=lambda _: self.tax_id_cipher,
-            client_binding_store=lambda _firms, _cases: self.bindings,
+            portal_access_store=lambda _firms, _cases: self.portal,
         )
 
     def load(self, *extra: str, table: str = DEV_TABLE) -> int:
@@ -1075,12 +1075,23 @@ CLIENT = {
     "handle": "client",
     "email": "e2e-client@insolvia.test",
     "password": "hunter2ABCDEF",
-    "displayName": "Sample Debtor",
-    "roles": ["debtor_1"],
+    "client": "sample-client",
 }
 
 
-def test_a_fixture_client_is_bound_to_the_fixture_case(tmp_path: Path) -> None:
+def _client_id(env: Env) -> tuple[str, str]:
+    from insolvia_admin.entrypoints.seed import derived_id
+
+    case = env.the_case()
+    assert case is not None
+    return case.id, derived_id(
+        DEV_TABLE, case.firm_id, "v1", "clients", "sample-client"
+    )
+
+
+def test_a_fixture_client_gets_portal_access_keyed_to_their_record(
+    tmp_path: Path,
+) -> None:
     env = Env(tmp_path)
     _with_clients(env, CLIENT)
 
@@ -1088,38 +1099,39 @@ def test_a_fixture_client_is_bound_to_the_fixture_case(tmp_path: Path) -> None:
 
     case = env.the_case()
     assert case is not None
+    _, client_id = _client_id(env)
     subject = env.accounts.subjects["e2e-client@insolvia.test"]
-    binding = env.bindings.get(case.firm_id, subject)
-    assert binding is not None
-    assert (binding.case_id, binding.roles, binding.status) == (
-        case.id,
-        ("debtor_1",),
-        "invited",
-    )
+    access = env.portal.get(case.firm_id, client_id)
+    assert access is not None
+    assert (access.subject, access.status) == (subject, "invited")
     # The account's password is SET, which is what lets the integration tier
     # sign the client in over SRP with no invitation mail in between.
     assert env.accounts.passwords["e2e-client@insolvia.test"] == "hunter2ABCDEF"
     # A client is not a firm user.
     assert env.firms.find_user(subject) is None
+    assert env.portal.case_facts(case.id) == ()
 
 
 def test_a_loaded_client_is_left_alone_and_check_is_clean(tmp_path: Path) -> None:
     env = Env(tmp_path)
-    _with_clients(env, CLIENT)
+    _with_clients(env, {**CLIENT, "hidden": True})
     assert env.load() == 0
 
     assert env.load("--check") == 0
     assert env.load() == 0
-    assert len(env.bindings.bindings) == 1
+    assert len(env.portal.access) == 1
+    case_id, client_id = _client_id(env)
+    [facts] = env.portal.case_facts(case_id)
+    assert (facts.client_id, facts.hidden) == (client_id, True)
 
 
-def test_check_reports_a_missing_client_without_binding_it(tmp_path: Path) -> None:
+def test_check_reports_a_missing_client_without_inviting_them(tmp_path: Path) -> None:
     env = Env(tmp_path)
     assert env.load() == 0
     _with_clients(env, CLIENT)
 
     assert env.load("--check") == 1
-    assert env.bindings.bindings == {}
+    assert env.portal.access == {}
 
 
 def test_a_client_who_is_also_a_firm_person_is_refused(tmp_path: Path) -> None:
@@ -1129,18 +1141,16 @@ def test_a_client_who_is_also_a_firm_person_is_refused(tmp_path: Path) -> None:
     assert env.load() == 2
 
 
-def test_two_fixture_clients_cannot_both_hold_debtor_2(tmp_path: Path) -> None:
+def test_a_client_must_name_a_firm_client_of_the_version(tmp_path: Path) -> None:
     env = Env(tmp_path)
-    _with_clients(
-        env,
-        {**CLIENT, "roles": ["debtor_2"]},
-        {
-            **CLIENT,
-            "handle": "other",
-            "email": "e2e-other@insolvia.test",
-            "roles": ["debtor_2"],
-        },
-    )
+    _with_clients(env, {**CLIENT, "client": "nobody"})
+
+    assert env.load() == 2
+
+
+def test_a_shared_login_on_a_case_with_one_debtor_is_refused(tmp_path: Path) -> None:
+    env = Env(tmp_path)
+    _with_clients(env, {**CLIENT, "sharedLogin": True})
 
     assert env.load() == 2
 
@@ -1379,9 +1389,19 @@ def test_the_committed_environment_fixture_loads_and_converges(
         listed = env.cases.list_for_client(
             client.id, accessor=_accessor(env, case.firm_id)
         )
-        assert [(e.case.id, e.filing_role) for e in listed] == [
-            (case.id, debtor.filing_role)
+        # A client may have several cases (v5's Avery has three).
+        assert (case.id, debtor.filing_role) in [
+            (e.case.id, e.filing_role) for e in listed
         ]
+    # #501: one client, one access row, across three cases — one hidden, and
+    # the shared login on the joint one.
+    [access] = env.portal.access.values()
+    facts = [f for case_id in env.cases.cases for f in env.portal.case_facts(case_id)]
+    assert sorted((f.hidden, f.shared_login) for f in facts) == [
+        (False, True),
+        (True, False),
+    ]
+    assert {f.client_id for f in facts} == {access.client_id}
     # Nothing the purge would delete: the fixture is post-client by design.
     assert all(
         any(d.client_id for d in env.debtors.debtors.values() if d.case_id == case_id)

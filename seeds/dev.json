@@ -33,15 +33,16 @@
     "exist are left alone; a changed fixture is a new version, not an edit",
     "to one that has loaded — so moving to v3 ADDS v3's cases beside the v2",
     "one an environment already holds, and a portal client bound to the v2",
-    "case stays bound to it (one binding per person per firm; the loader",
-    "leaves an existing binding alone).",
+    "case stays bound to it (the loader",
+    "leaves existing portal access alone).",
     "",
-    "A case's `clients` are debtors bound to it for the client portal (ADR",
-    "0023), in the invitation route's own body shape. Passwordless for the",
-    "same reason the dev account is: scripts/dev-aws-seed.sh creates the",
-    "account with this machine's dev password, so the local integration tier",
-    "can sign the client in over SRP against the portal's app client. A",
-    "client is never also a firm user."
+    "A case's `clients` are portal logins for one of the fixture version's",
+    "firm clients (ADR 0023; keyed to the client record since #501): `client`",
+    "names it by handle, so the one client named on three cases below is",
+    "invited once and lists every case of theirs except the one marked",
+    "`hidden`; `sharedLogin` lets them answer for both debtors on the joint",
+    "Chapter 13 case. Passwordless for the same reason the dev account is: scripts/dev-aws-seed.sh creates the account with this machine's dev password, so the local integration tier can sign the client in over SRP against the portal's app client.",
+    "A client is never also a firm user."
   ],
   "firms": [
     {
@@ -61,24 +62,51 @@
   ],
   "cases": [
     {
-      "fixture": "v4",
+      "fixture": "v5",
       "case": "chapter-7-sample",
+      "firm": "Dev Firm",
+      "openedBy": "admin"
+    },
+    {
+      "fixture": "v5",
+      "case": "chapter-13-sample",
       "firm": "Dev Firm",
       "openedBy": "admin",
       "clients": [
         {
           "handle": "client",
           "email": "dev-client@insolvia.test",
-          "displayName": "Dev Client",
-          "roles": ["debtor_1"]
+          "client": "chapter-13-sample-debtor-1",
+          "sharedLogin": true
         }
       ]
     },
     {
-      "fixture": "v4",
-      "case": "chapter-13-sample",
+      "fixture": "v5",
+      "case": "chapter-7-second-case",
       "firm": "Dev Firm",
-      "openedBy": "admin"
+      "openedBy": "admin",
+      "clients": [
+        {
+          "handle": "client",
+          "email": "dev-client@insolvia.test",
+          "client": "chapter-13-sample-debtor-1"
+        }
+      ]
+    },
+    {
+      "fixture": "v5",
+      "case": "chapter-7-hidden-case",
+      "firm": "Dev Firm",
+      "openedBy": "admin",
+      "clients": [
+        {
+          "handle": "client",
+          "email": "dev-client@insolvia.test",
+          "client": "chapter-13-sample-debtor-1",
+          "hidden": true
+        }
+      ]
     }
   ]
 }

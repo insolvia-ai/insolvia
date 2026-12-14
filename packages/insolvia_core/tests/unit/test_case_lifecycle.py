@@ -33,11 +33,11 @@ from insolvia_core.cases import (
     status_change_from_item,
     status_change_item,
 )
-from insolvia_core.clients import public_status_from_case_item
 from insolvia_core.creditors import CREDITOR, CreditorBody
 from insolvia_core.debtors import Debtor
 from insolvia_core.errors import ConflictError, FieldValidationError, ValidationError
 from insolvia_core.firms import Firm, FirmUser
+from insolvia_core.portal_access import public_status_from_case_item
 from insolvia_core.provenance import ProvenanceEntry, parse_provenance, provenance_json
 
 from tests.unit.backends import BACKENDS, case_stores

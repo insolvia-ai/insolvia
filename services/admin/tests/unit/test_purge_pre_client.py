@@ -17,12 +17,9 @@ from insolvia_admin.adapters.postgres.case_purge import (
     CASE_TABLES,
     PostgresCaseTableRows,
 )
-from insolvia_admin.core.pre_client_purge import BindingRow, plan, purge
+from insolvia_admin.core.pre_client_purge import plan, purge
 from insolvia_admin.entrypoints.purge_pre_client import main
 from insolvia_core.adapters.postgres.case_store import PostgresCaseStore
-from insolvia_core.adapters.postgres.client_binding_store import (
-    PostgresClientBindingStore,
-)
 from insolvia_core.adapters.postgres.firm_store import PostgresFirmStore
 from insolvia_core.cases import (
     assign_case,
@@ -30,13 +27,6 @@ from insolvia_core.cases import (
     case_item,
     create_case,
     parse_case_creation,
-)
-from insolvia_core.clients import (
-    binding_item,
-    create_binding,
-    mirror_item,
-    parse_invitation,
-    role_claim_item,
 )
 from insolvia_core.debtors import create_debtor, debtor_item, parse_debtor
 from insolvia_core.firm_clients import (
@@ -48,7 +38,6 @@ from insolvia_core.firms import Firm
 
 FIRM = "00000000-0000-4000-8000-00000000f18a"
 ALICE = "00000000-0000-4000-8000-00000000a11c"
-PORTAL = "00000000-0000-4000-8000-00000000c11e"
 
 DEV_CASES = "insolvia-dev-0123456789ab-cases"
 DEV_FIRMS = "insolvia-dev-0123456789ab-firms"
@@ -95,25 +84,6 @@ def plant_case(rows: MemoryCaseTableRows, *, client: bool, spouse: bool = False)
             )
         )
     return case
-
-
-def bind_portal_client(rows: MemoryCaseTableRows, case) -> None:
-    binding = create_binding(
-        parse_invitation(
-            {
-                "email": "portal@example.test",
-                "displayName": "Portal Person",
-                "roles": ["debtor_1"],
-            }
-        ),
-        firm_id=FIRM,
-        case_id=case.id,
-        subject=PORTAL,
-        invited_by=ALICE,
-    )
-    rows.put_firm_item(binding_item(binding))
-    rows.put_case_item(mirror_item(binding))
-    rows.put_case_item(role_claim_item(case.id, "debtor_1", PORTAL))
 
 
 # ── The rule ────────────────────────────────────────────────────────
@@ -217,9 +187,6 @@ class _Replaying:
     def delete(self, item):
         return self.rows.delete(item)
 
-    def delete_binding(self, row):
-        return self.rows.delete_binding(row)
-
 
 def test_the_item_fence_stops_a_partition_whose_debtor_names_a_client():
     """Even past the re-read: the adapter refuses to delete a debtor that
@@ -241,31 +208,6 @@ def test_the_item_fence_stops_a_partition_whose_debtor_names_a_client():
     assert report.stopped == (case.id,)
     assert (f"CASE#{case.id}", "META") in rows.cases
     assert (f"CASE#{case.id}", "DEBTOR#debtor_1") in rows.cases
-
-
-def test_a_purged_cases_portal_binding_goes_with_it():
-    """Left behind, it would bind the portal client to a case that no longer
-    exists — and the seeder never rebinds a subject that has a binding."""
-    rows = MemoryCaseTableRows()
-    case = plant_case(rows, client=False)
-    bind_portal_client(rows, case)
-
-    report = purge(rows, apply=True)
-
-    assert report.bindings_deleted == 1
-    assert rows.firms == {}
-
-
-def test_a_binding_since_moved_to_another_case_is_kept():
-    rows = MemoryCaseTableRows()
-    case = plant_case(rows, client=False)
-    bind_portal_client(rows, case)
-    key = (f"FIRM#{FIRM}", f"CLIENT#{PORTAL}")
-    rows.firms[key] = {**rows.firms[key], "caseId": "another-case"}
-
-    purge(rows, apply=True)
-
-    assert key in rows.firms
 
 
 # ── The entrypoint's fences ─────────────────────────────────────────
@@ -326,7 +268,7 @@ def test_check_fails_while_anything_pre_client_remains_and_apply_clears_it():
 
 def _pg_case(url, *, client: bool):
     """A case written by the real stores: root, assignment, Debtor 1 (from a
-    firm client or typed without one), and a portal binding to it."""
+    firm client or typed without one)."""
     case = a_case()
     debtors = []
     if client:
@@ -349,23 +291,6 @@ def _pg_case(url, *, client: bool):
     return case
 
 
-def _pg_bind(url, case, subject=PORTAL):
-    binding = create_binding(
-        parse_invitation(
-            {
-                "email": f"{subject}@example.test",
-                "displayName": "Portal Person",
-                "roles": ["debtor_1"],
-            }
-        ),
-        firm_id=FIRM,
-        case_id=case.id,
-        subject=subject,
-        invited_by=ALICE,
-    )
-    PostgresClientBindingStore(url).bind(binding, narrowed=())
-
-
 @pytest.fixture
 def pg_firm(postgres, postgres_url):
     PostgresFirmStore(postgres_url).create_firm(
@@ -385,14 +310,12 @@ def test_postgres_purges_a_pre_client_case_whole_and_keeps_a_client_case(
 ):
     url = pg_firm
     old = _pg_case(url, client=False)
-    _pg_bind(url, old)
     kept = _pg_case(url, client=True)
 
     report = purge(PostgresCaseTableRows(url), apply=True)
 
     assert (report.deleted, report.kept_with_client) == ((old.id,), 1)
-    assert report.bindings_deleted == 1
-    for table in (*CASE_TABLES, "cases", "client_bindings"):
+    for table in (*CASE_TABLES, "cases"):
         column = "id" if table == "cases" else "case_id"
         left = postgres.execute(
             f"SELECT count(*) AS n FROM {table} WHERE {column} = %s",
@@ -415,18 +338,6 @@ def test_postgres_refuses_a_debtor_or_root_once_a_client_is_linked(postgres, pg_
     assert rows.partition(case.id)
 
 
-def test_postgres_keeps_a_binding_moved_to_another_case(postgres, pg_firm):
-    url = pg_firm
-    case = _pg_case(url, client=False)
-    _pg_bind(url, case)
-    rows = PostgresCaseTableRows(url)
-    moved = BindingRow(firm_id=FIRM, subject=PORTAL, case_id="another-case")
-    assert rows.delete_binding(moved) is False
-    assert rows.delete_binding(
-        BindingRow(firm_id=FIRM, subject=PORTAL, case_id=case.id)
-    )
-
-
 def test_the_purge_knows_every_table_keyed_by_a_case(postgres):
     """A migration that adds a case child table must add it to CASE_TABLES,
     or deleting the root would fail at its foreign key."""
@@ -437,9 +348,7 @@ def test_the_purge_knows_every_table_keyed_by_a_case(postgres):
             " WHERE table_schema = 'public' AND column_name = 'case_id'"
         )
     }
-    # Kept on purpose: append-only, outlives the case (module docstring).
-    # client_bindings is `delete_binding`'s.
-    assert tables - {"client_bindings"} == set(CASE_TABLES)
+    assert tables == set(CASE_TABLES)
 
 
 def test_the_plan_ignores_a_debtor_whose_client_link_is_empty():

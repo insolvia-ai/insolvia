@@ -66,7 +66,6 @@ from insolvia_core.candidates import (
 )
 from insolvia_core.case_collections import COLLECTIONS
 from insolvia_core.case_entities import entity_body, parse_entity
-from insolvia_core.clients import CLIENT_ROLES
 from insolvia_core.debtors import debtor_body, parse_debtor
 from insolvia_core.errors import (
     ConflictError,
@@ -75,6 +74,7 @@ from insolvia_core.errors import (
     ValidationError,
 )
 from insolvia_core.fields import prune_body, timestamp
+from insolvia_core.portal_access import CLIENT_ROLES
 from insolvia_core.questionnaire import CATALOGUE as SECTION_CATALOGUE
 from insolvia_core.questionnaire import (
     DEBTS,
@@ -563,7 +563,7 @@ def element_id_of(entry: Question, payload: Mapping[str, object]) -> str | None:
 
 @dataclass(frozen=True)
 class AnswerRequest:
-    """A validated `POST /v1/portal/answers`."""
+    """A validated `POST /v1/portal/cases/{case_id}/answers`."""
 
     question: Question
     filing_role: str
@@ -612,7 +612,8 @@ def parse_answer(
     sections: tuple[ResolvedSection, ...],
     roles: tuple[str, ...],
 ) -> AnswerRequest:
-    """Validate `POST /v1/portal/answers`: `{questionId, filingRole?, value}`.
+    """Validate `POST /v1/portal/cases/{case_id}/answers`:
+    `{questionId, filingRole?, value}`.
 
     `sections` is the firm's resolved config (`questionnaire.resolve`), so a
     switched-off section's questions are not answerable; `roles` is the
@@ -793,7 +794,7 @@ def question_json(entry: Question) -> dict[str, object]:
 
 
 def portal_sections_json(config: QuestionnaireConfig | None) -> dict[str, object]:
-    """`GET /v1/portal/questionnaire` with this PR's questions: PR 3's
+    """`GET /v1/portal/cases/{case_id}/questionnaire` with this PR's questions: PR 3's
     client view (`questionnaire.portal_questionnaire_json` — the enabled
     sections only, each with the instructions in force) and, on each
     section, its live questions in order. A switched-off section's

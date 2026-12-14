@@ -227,7 +227,7 @@ intake ◄──► ready_to_file ──► filed ──► discharged ──►
   election, every debtor with its client link and tax-id pointer, and every
   generic collection — keeping record ids, so cross-references survive.
   Not copied: status, history, docket facts, pins, documents, candidates,
-  notes, tasks, events, portal bindings. Each copied value keeps its own
+  notes, tasks, events, per-case portal settings. Each copied value keeps its own
   provenance entry and gains `copied_from_case_id` (below). The module
   docstring of `insolvia_core.case_copy` owns the list.
 
@@ -301,7 +301,9 @@ that the stored record does not carry on that same, unchanged value — so
 `POST /v1/firm/clients/<survivor>/merge` (`insolvia_core.client_merge`)
 re-points every debtor naming the merged client — its `client_id` and its
 `by-client` entry, one conditional write per case — to the survivor, and
-archives the merged client with `merged_into`. The copied identity fields and
+archives the merged client with `merged_into`. Portal access follows the
+merge (#501): the merged client's access row and per-case settings move to
+the survivor, and a merge of two clients who each hold a live login is a 409. The copied identity fields and
 their provenance are untouched: a debtor's `client` entries keep naming the
 client they were copied from, which is why a merged client is archived rather
 than deleted, and why `differs_from_client` may now show paths where the
@@ -693,7 +695,7 @@ extraction_candidate {
   id, case_id, kind, payload,                  // payload mirrors its target entity
   document_id,                                 // optional — an MCP proposal has no source document
   origin: { channel: mcp | extraction | client, // which surface wrote this row, and as whom —
-            client_id, subject },              // from the verified token, never an argument
+            app_client_id, subject },          // from the verified token, never an argument
   confidence, locator,
   status: pending | accepted | corrected | rejected | withdrawn,
   confirmed_by, confirmed_at,                  // the same act as the provenance fields
@@ -727,14 +729,14 @@ The third writer ([ADR 0023](../adr/0023-client-portal-identity-and-isolation.md
 PR 4, issue #363) is the debtor, answering the portal questionnaire. Its
 rows are the same `extraction_candidate`, in the same queue:
 
-- `origin = {channel: client, client_id: <the portal app client>, subject}`,
+- `origin = {channel: client, app_client_id: <the portal app client>, subject}`,
   from the verified portal token.
 - `locator = {kind: question, section_id, question_id, filing_role}` — a
   QUESTION, not a page. `section_id` is one of
   `insolvia_core.questionnaire`'s section ids; `question_id` one of
   `insolvia_core.questions`' (both are stable contracts: added to, never
   renamed); `filing_role` is who the answer is for, bounded by the
-  binding's roles. The locator stays on the candidate; it is not copied
+  client's roles on that case. The locator stays on the candidate; it is not copied
   into provenance, whose `locator` means a place on a page.
 - `payload` is a fragment of the target's own body shape, built from the
   question's inputs and validated by the target's own parse function. A

@@ -15,9 +15,6 @@ from insolvia_core.adapters.postgres.access_log import PostgresAccessLog
 from insolvia_core.adapters.postgres.candidate_store import PostgresCandidateStore
 from insolvia_core.adapters.postgres.case_entity_store import PostgresCaseEntityStore
 from insolvia_core.adapters.postgres.case_store import PostgresCaseStore
-from insolvia_core.adapters.postgres.client_binding_store import (
-    PostgresClientBindingStore,
-)
 from insolvia_core.adapters.postgres.debtor_store import PostgresDebtorStore
 from insolvia_core.adapters.postgres.document_request_store import (
     PostgresDocumentRequestStore,
@@ -29,6 +26,9 @@ from insolvia_core.adapters.postgres.filing_credentials import (
 )
 from insolvia_core.adapters.postgres.filing_store import PostgresFilingStore
 from insolvia_core.adapters.postgres.firm_store import PostgresFirmStore
+from insolvia_core.adapters.postgres.portal_access_store import (
+    PostgresPortalAccessStore,
+)
 from insolvia_core.adapters.postgres.task_store import PostgresTaskStore
 from insolvia_core.adapters.postgres.tax_id_store import PostgresTaxIdStore
 from insolvia_core.ports import (
@@ -91,12 +91,12 @@ configure_logging()
 
 # The Postgres stores (ADR 0030): this machine's Docker Postgres, migrated by
 # dev-up.sh. load_config() refused to start without DATABASE_URL, so there is
-# no in-memory fallback to drift to. The firm group, the portal bindings,
+# no in-memory fallback to drift to. The firm group, portal access,
 # the waitlist and the case stores (#622) live there.
 assert config.database_url is not None
 waitlist_store = PostgresWaitlistStore(config.database_url)
 firm_store = PostgresFirmStore(config.database_url)
-client_binding_store = PostgresClientBindingStore(config.database_url)
+portal_access_store = PostgresPortalAccessStore(config.database_url)
 
 # The plain development server never sends real mail. Unset MAILER_API_URL
 # records sends in memory — mirroring the memory waitlist store. Set, it
@@ -261,7 +261,7 @@ app = create_app(
         calendar_token_store=calendar_token_store,
         task_store=task_store,
         document_request_store=document_request_store,
-        client_binding_store=client_binding_store,
+        portal_access_store=portal_access_store,
         filing_credential_store=filing_credential_store,
         filing_credential_sealer=filing_credential_sealer,
         filing_authorization_store=filing_authorization_store,

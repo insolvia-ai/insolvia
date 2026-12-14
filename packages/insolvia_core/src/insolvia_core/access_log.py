@@ -65,17 +65,21 @@ from typing import Final
 # the two disclosures this table most needs to keep apart. Written by exactly
 # one function, insolvia_core.tax_ids.read_tax_id, and never by a route.
 #
-# The client portal (ADR 0023) adds four, in two pairs:
-#   - client.invite / client.revoke — a FIRM USER inviting (or re-inviting,
-#     which is the same act) a debtor to this case, or withdrawing them. The
-#     principal is the firm user. `roles` records which debtor(s) the binding
-#     answers for — so "the firm chose one login for both spouses" is on the
-#     record, as the ADR requires — and appears on these two rows only.
+# The client portal (ADR 0023; keyed to the client record since #501):
+#   - portal.invite / portal.resend / portal.revoke — a FIRM USER acting on
+#     a client's portal access, keyed `CLIENT#<client_id>` (the access is
+#     the client's, not a case's). Archiving a client writes client.update
+#     plus portal.revoke.
+#   - portal.hide / portal.show / portal.share / portal.unshare — the
+#     per-case facts, keyed `CASE#<case_id>` and carrying the `clientId`.
+#     The share rows carry `roles`: so "the firm chose one login for both
+#     spouses" is on the record, as the ADR requires.
 #   - portal.read / portal.answer — a CLIENT acting through the portal, the
-#     principal being the client's own subject. A refused portal request (a
-#     revoked binding, a suspended firm) is a `denied` row of whichever the
-#     request would have been: it is what a person whose access was withdrawn
-#     trying anyway looks like.
+#     principal being the client's own subject, keyed by the case and
+#     carrying the `clientId`. A refused portal request (revoked access, a
+#     suspended firm) is a `denied` row of whichever the request would have
+#     been, under `CLIENT#<client_id>`: it is what a person whose access
+#     was withdrawn trying anyway looks like.
 #
 # The firm's client directory (ADR 0022) adds three more, and they are the
 # first rows NOT keyed by a case: client.create / client.read / client.update
@@ -84,9 +88,7 @@ from typing import Final
 # `CASE#<case_id>` (see `AccessEvent.subject_key`). Same table, same
 # PutItem-only grant. A single-record read is logged, because a client record
 # is PII; the directory LIST is not, matching `GET /v1/cases`. An archive is a
-# client.update — a status write, not a verb of its own. These share the
-# `client.` prefix with the portal's client.invite / client.revoke, which are
-# about a portal BINDING and stay keyed by the case they bind to.
+# client.update — a status write, not a verb of its own.
 #
 # client.merge (ADR 0022's PR 7) is written TWICE per merge, once under each
 # client's subject key — the merged one and the survivor — because "what
@@ -167,8 +169,13 @@ ACTIONS = (
     "candidate.propose",
     "candidate.withdraw",
     "taxid.read",
-    "client.invite",
-    "client.revoke",
+    "portal.invite",
+    "portal.resend",
+    "portal.revoke",
+    "portal.hide",
+    "portal.show",
+    "portal.share",
+    "portal.unshare",
     "portal.read",
     "portal.answer",
     "client.create",
@@ -232,9 +239,12 @@ class AccessEvent:
     # null, so the log's older rows and the new ones read the same.
     filing_role: str | None = None
     purpose: str | None = None
-    # Only `client.invite` / `client.revoke` set this: the binding's filing
-    # roles, canonical order, comma-joined (`debtor_1,debtor_2`).
+    # Only `portal.share` / `portal.unshare` set this: the filing roles the
+    # shared login answers for, canonical order, comma-joined.
     roles: str | None = None
+    # A case-keyed portal row's client (`portal.hide` … `portal.answer`):
+    # which client the fact or the request was about. Stored as `clientId`.
+    about_client_id: str | None = None
     # `credential.open` and the three `filing.*` rows set this: the filing
     # the row is about (ADR 0024).
     filing_id: str | None = None
@@ -277,6 +287,7 @@ def record_access(
     purpose: str | None = None,
     roles: tuple[str, ...] | None = None,
     filing_id: str | None = None,
+    about_client_id: str | None = None,
 ) -> AccessEvent:
     """One access-log row about exactly one subject — a case (`case_id`), a
     firm client (`client_id`), a filing credential (`credential_id`) or a filing
@@ -299,6 +310,8 @@ def record_access(
             "credential_id, authorization_id"
         )
     prefix, value = subjects[0]
+    if about_client_id is not None and prefix != CASE_SUBJECT:
+        raise ValueError("about_client_id belongs on a case-keyed row")
     subject_key = f"{prefix}#{value}"
     recorded_at = (
         datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
@@ -314,6 +327,7 @@ def record_access(
         purpose=purpose,
         roles=",".join(roles) if roles else None,
         filing_id=filing_id,
+        about_client_id=about_client_id,
     )
 
 
@@ -341,6 +355,8 @@ def access_item(event: AccessEvent) -> dict[str, str]:
         item["caseId"] = event.case_id
     if event.client_id is not None:
         item["clientId"] = event.client_id
+    if event.about_client_id is not None:
+        item["clientId"] = event.about_client_id
     if event.credential_id is not None:
         item["credentialId"] = event.credential_id
     if event.authorization_id is not None:

@@ -32,13 +32,13 @@ from insolvia_core.cases import (
     encode_cursor,
     listing_cursor_tag,
 )
-from insolvia_core.clients import (
+from insolvia_core.debtors import Debtor
+from insolvia_core.errors import ClientUnavailableError, ConflictError
+from insolvia_core.portal_access import (
     PUBLIC_STATUS_ATTRIBUTES,
     CasePublicStatus,
     public_status_from_case_item,
 )
-from insolvia_core.debtors import Debtor
-from insolvia_core.errors import ClientUnavailableError, ConflictError
 
 # `case_item`'s attribute -> its column. The item stays the one owner of what
 # a stored case says (`case_item` writes it, `case_from_item` parses it); this
@@ -209,7 +209,9 @@ class PostgresCaseStore:
             ).fetchone()
         return None if row is None else case_from_row(row)
 
-    def public_status(self, client: ClientAccessor) -> CasePublicStatus | None:
+    def public_status(
+        self, client: ClientAccessor, case_id: str
+    ) -> CasePublicStatus | None:
         # Exactly the public attributes' columns: the rest of the row never
         # leaves the database on a portal request.
         wanted = [CASE_COLUMNS[attribute] for attribute in PUBLIC_STATUS_ATTRIBUTES]
@@ -218,7 +220,7 @@ class PostgresCaseStore:
                 sql.SQL("SELECT {} FROM cases WHERE id = %s").format(
                     sql.SQL(", ").join(map(sql.Identifier, wanted))
                 ),
-                (client.case_id,),
+                (case_id,),
             ).fetchone()
         if row is None:
             return None

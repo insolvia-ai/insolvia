@@ -498,7 +498,7 @@ class CaseTools:
             channel="mcp",
             # Both halves from the VERIFIED TOKEN, never an argument — the
             # attribution rule insolvia_core.candidates states.
-            client_id=client_id,
+            app_client_id=client_id,
             subject=accessor.subject,
         )
         stored: list[ProposedCandidate] = []

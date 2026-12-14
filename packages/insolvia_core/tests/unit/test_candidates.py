@@ -21,7 +21,7 @@ from insolvia_core.errors import (
     ValidationError,
 )
 
-ORIGIN = CandidateOrigin(channel="mcp", client_id="client-1", subject="subject-1")
+ORIGIN = CandidateOrigin(channel="mcp", app_client_id="client-1", subject="subject-1")
 
 CREDITOR_PROPOSAL = {
     "entityType": "creditors",
@@ -175,7 +175,7 @@ def test_an_extraction_candidate_round_trips_its_extras() -> None:
         draft,
         case_id="case-1",
         origin=CandidateOrigin(
-            channel="extraction", client_id="scripted-model", subject="subject-1"
+            channel="extraction", app_client_id="scripted-model", subject="subject-1"
         ),
         document_id="doc-1",
         confidence=0.85,

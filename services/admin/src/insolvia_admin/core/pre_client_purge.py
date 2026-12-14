@@ -29,11 +29,9 @@ still a case the next run re-decides.
 ## What goes with a partition
 
 Every row keyed by the case — the root, assignments, debtors, sealed tax
-ids, collection items, documents' rows, jobs, filings and role claims — and
-the portal binding (ADR 0023), deleted only while it still names the
-purged case. Left behind, it would bind a portal client to a case that no
-longer exists, and the seed loader — which leaves an existing binding
-alone — would never rebind them to the fixture's replacement case.
+ids, collection items, documents' rows, jobs, filings and the per-case
+portal facts. Portal access itself is keyed to a client record (#501), and
+a pre-client case has none.
 
 NOT deleted: the case's rows in the access log (append-only by design; the
 API cannot even read them), and its documents' bytes in the case-documents
@@ -51,17 +49,6 @@ from typing import Final, Protocol
 CASE_PREFIX: Final = "CASE#"
 META: Final = "META"
 DEBTOR_PREFIX: Final = "DEBTOR#"
-# The portal binding's mirror in the case partition (insolvia_core.clients).
-BINDING_MIRROR_PREFIX: Final = "CLIENT#"
-
-
-@dataclass(frozen=True)
-class BindingRow:
-    """The firm-table binding row a purged case's mirror points at."""
-
-    firm_id: str
-    subject: str
-    case_id: str
 
 
 @dataclass(frozen=True)
@@ -115,26 +102,6 @@ def still_pre_client(items: Iterable[Mapping[str, object]]) -> bool:
     return has_root and not has_client
 
 
-def binding_rows(items: Iterable[Mapping[str, object]]) -> tuple[BindingRow, ...]:
-    """The firm-table binding rows a partition's mirrors point at."""
-    found: list[BindingRow] = []
-    for row in items:
-        if not str(row.get("SK", "")).startswith(BINDING_MIRROR_PREFIX):
-            continue
-        firm_id, subject, case_id = (
-            row.get("firmId"),
-            row.get("subject"),
-            row.get("caseId"),
-        )
-        if (
-            isinstance(firm_id, str)
-            and isinstance(subject, str)
-            and isinstance(case_id, str)
-        ):
-            found.append(BindingRow(firm_id=firm_id, subject=subject, case_id=case_id))
-    return tuple(found)
-
-
 def deletion_order(items: Iterable[Mapping[str, object]]) -> list[Mapping[str, object]]:
     """Every item but the root first, the root last — a partition stopped
     part-way is still a case the next run finds and re-decides."""
@@ -148,7 +115,7 @@ def deletion_order(items: Iterable[Mapping[str, object]]) -> list[Mapping[str, o
 
 
 class CaseTableRows(Protocol):
-    """The case table (and the firm table's binding rows) as the purge sees
+    """The case table as the purge sees
     them. Implemented in adapters/postgres and adapters/memory (tests)."""
 
     def summaries(self) -> Iterable[Mapping[str, object]]:
@@ -164,11 +131,6 @@ class CaseTableRows(Protocol):
         only while it names no client; False when that condition refused."""
         ...
 
-    def delete_binding(self, row: BindingRow) -> bool:
-        """Delete one firm-table binding row only while it still names
-        `row.case_id`. False when it no longer did (or was already gone)."""
-        ...
-
 
 @dataclass(frozen=True)
 class PurgeReport:
@@ -176,7 +138,6 @@ class PurgeReport:
     deleted: tuple[str, ...]
     stopped: tuple[str, ...]
     items_deleted: int
-    bindings_deleted: int
     kept_with_client: int
 
 
@@ -192,13 +153,11 @@ def purge(rows: CaseTableRows, *, apply: bool) -> PurgeReport:
             deleted=(),
             stopped=(),
             items_deleted=0,
-            bindings_deleted=0,
             kept_with_client=decided.kept_with_client,
         )
     deleted: list[str] = []
     stopped: list[str] = []
     items_deleted = 0
-    bindings_deleted = 0
     for case_id in decided.doomed:
         items = rows.partition(case_id)
         if not still_pre_client(items):
@@ -215,15 +174,11 @@ def purge(rows: CaseTableRows, *, apply: bool) -> PurgeReport:
         if not complete:
             stopped.append(case_id)
             continue
-        for binding in binding_rows(items):
-            if binding.case_id == case_id and rows.delete_binding(binding):
-                bindings_deleted += 1
         deleted.append(case_id)
     return PurgeReport(
         planned=decided.doomed,
         deleted=tuple(deleted),
         stopped=tuple(stopped),
         items_deleted=items_deleted,
-        bindings_deleted=bindings_deleted,
         kept_with_client=decided.kept_with_client,
     )

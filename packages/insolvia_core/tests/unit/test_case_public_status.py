@@ -1,9 +1,9 @@
-"""The client's read of a case: chapter and stage, through the binding
-(ADR 0023 decision 4).
+"""The client's read of a case: chapter and stage, through the portal
+access (ADR 0023 decision 4).
 
 What is pinned here is the SHAPE of the read path, because the rule it
 enforces is structural: a portal route never holds a `Case`. The store method
-takes the `ClientAccessor` (no case id to pass wrongly), the Postgres adapter
+takes the `ClientAccessor` (bounding the read to its firm), the Postgres adapter
 selects exactly the public columns, and the projection answers
 nothing for a row of another firm.
 
@@ -17,15 +17,15 @@ from dataclasses import fields
 import pytest
 from insolvia_core.access import ClientAccessor
 from insolvia_core.cases import Case, CaseAssignment, case_item
-from insolvia_core.clients import (
+from insolvia_core.errors import ValidationError
+from insolvia_core.firms import Firm
+from insolvia_core.portal_access import (
     ACTIVE,
     CasePublicStatus,
-    ClientBinding,
+    PortalAccess,
     public_status_from_case_item,
     public_status_json,
 )
-from insolvia_core.errors import ValidationError
-from insolvia_core.firms import Firm
 from insolvia_core.ports import CaseStore
 
 from tests.unit.backends import BACKENDS, case_stores
@@ -61,13 +61,11 @@ def a_client(*, firm_id: str = FIRM) -> ClientAccessor:
             created_at=NOW,
             updated_at=NOW,
         ),
-        binding=ClientBinding(
+        access=PortalAccess(
             firm_id=firm_id,
-            case_id=CASE,
+            client_id="client-pat",
             subject=PAT,
             email="pat@example.test",
-            display_name="Pat Example",
-            roles=("debtor_1",),
             status=ACTIVE,
             invited_by=STAFF,
             created_at=NOW,
@@ -134,20 +132,20 @@ def seeded(store: CaseStore, case: Case) -> CaseStore:
 
 
 def test_the_store_reads_the_bound_case_without_an_assignment(store):
-    # The client is not an assignee and holds no Accessor: the binding is
-    # the whole authority, and the read needs nothing else.
+    # The client is not an assignee and holds no Accessor: the portal
+    # access is the whole authority, and the read needs nothing else.
     seeded(store, a_case(status="filed"))
 
-    assert store.public_status(a_client()) == CasePublicStatus(
+    assert store.public_status(a_client(), CASE) == CasePublicStatus(
         chapter=13, stage="filed"
     )
 
 
-def test_the_store_refuses_a_binding_whose_firm_does_not_own_the_case(store):
+def test_the_store_refuses_a_client_whose_firm_does_not_own_the_case(store):
     seeded(store, a_case())
 
-    assert store.public_status(a_client(firm_id=OTHER_FIRM)) is None
+    assert store.public_status(a_client(firm_id=OTHER_FIRM), CASE) is None
 
 
 def test_the_store_answers_nothing_for_a_missing_case(store):
-    assert store.public_status(a_client()) is None
+    assert store.public_status(a_client(), CASE) is None
