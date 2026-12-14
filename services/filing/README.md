@@ -6,7 +6,7 @@ An image Lambda on its own SQS queue ([ADR 0018](../../docs/adr/0018-sqs-queue-a
 shape), one approved filing per message.
 
 ```bash
-./services/filing/scripts/dev-setup.sh          # venv (then the optional per-machine dev AWS)
+./services/filing/scripts/dev-setup.sh          # shared tools + venv, no AWS
 ./services/filing/scripts/dev-test.sh           # ruff + mypy + pytest, exactly as CI
 ./services/api/scripts/dev-up.sh                # first: Postgres, S3 and SQS stand-ins, the API
 ./services/filing/scripts/dev-up.sh             # the fake CM/ECF + the worker polling the local SQS server
