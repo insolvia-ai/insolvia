@@ -51,6 +51,9 @@ class FilingConfig:
     database_url: str | None = None
     case_table_name: str | None = None
     case_document_bucket: str | None = None
+    # Local only: the S3-compatible server the bucket lives on (services/api's
+    # compose stack). Unset, S3 itself.
+    case_document_endpoint_url: str | None = None
     filing_queue_url: str | None = None
     # The SSM parameter holding the kill switch ("true" = submissions on).
     # Required in staging and production; absent locally.
@@ -121,6 +124,7 @@ def load_config(environ: Mapping[str, str] | None = None) -> FilingConfig:
         database_url=database_url(source, required=environ is None),
         case_table_name=source.get("CASE_TABLE_NAME") or None,
         case_document_bucket=source.get("CASE_DOCUMENT_BUCKET") or None,
+        case_document_endpoint_url=source.get("CASE_DOCUMENT_ENDPOINT_URL") or None,
         filing_queue_url=source.get("FILING_QUEUE_URL") or None,
         kill_switch_parameter=kill_switch,
         local_submissions_enabled=_flag(local_enabled),

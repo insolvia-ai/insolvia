@@ -31,7 +31,6 @@ from insolvia_api.core.packet_assembly import (
 from insolvia_core import courts
 from insolvia_core.adapters.aws.document_blobs import S3DocumentBlobStore
 from insolvia_core.adapters.development_keys import development_key_adapters
-from insolvia_core.adapters.memory.filing_credentials import LocalCredentialOpener
 from insolvia_core.adapters.postgres.access_log import PostgresAccessLog
 from insolvia_core.adapters.postgres.case_entity_store import PostgresCaseEntityStore
 from insolvia_core.adapters.postgres.case_store import PostgresCaseStore
@@ -237,26 +236,21 @@ def approve(case_id: str):
 
 
 # ── The worker's half, as the `filing` role ─────────────────────
-# The worker's own composition, on the filing role's grants. compose() names
-# the deployed KMS keys by the case table's name and builds S3 with no
-# endpoint; those three AWS adapters are swapped for their local stand-ins,
-# and every store it composes is kept as it is.
-worker: FilingDeps = dataclasses.replace(
-    compose(
-        load_config(
-            {
-                "INSOLVIA_ENV": "local",
-                "DATABASE_URL": FILING_URL,
-                "CASE_TABLE_NAME": "insolvia-local-cases",
-                "CASE_DOCUMENT_BUCKET": BUCKET,
-                "FAKE_CMECF_URL": court.base_url,
-                "FILING_SUBMISSIONS_ENABLED": "true",
-            }
-        )
-    ),
-    blobs=blobs,
-    opener=LocalCredentialOpener(),
-    tax_id_cipher=tax_id_cipher,
+# The worker's own composition, on the filing role's grants, exactly as
+# dev-up.sh's poller composes it: no CASE_TABLE_NAME, so compose() opens
+# under the development-only key the API half sealed with, and reads the
+# bucket on the local S3 server.
+worker: FilingDeps = compose(
+    load_config(
+        {
+            "INSOLVIA_ENV": "local",
+            "DATABASE_URL": FILING_URL,
+            "CASE_DOCUMENT_BUCKET": BUCKET,
+            "CASE_DOCUMENT_ENDPOINT_URL": os.environ["CASE_DOCUMENT_ENDPOINT_URL"],
+            "FAKE_CMECF_URL": court.base_url,
+            "FILING_SUBMISSIONS_ENABLED": "true",
+        }
+    )
 )
 worker_filings = PostgresFilingStore(FILING_URL)
 

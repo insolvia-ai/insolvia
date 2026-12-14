@@ -1,5 +1,5 @@
-"""The one composition of the worker's dependencies against AWS — shared by
-the Lambda entrypoint and the local poller, so a laptop runs the exact
+"""The one composition of the worker's dependencies — shared by the Lambda
+entrypoint, the local poller and the local proof, so a laptop runs the exact
 worker the cloud runs.
 
 What differs by environment is decided HERE, from `FilingConfig`, and
@@ -10,7 +10,13 @@ nowhere else:
 - the fake driver: composed only when `INSOLVIA_ENV=local` AND
   `FAKE_CMECF_URL` is set (load_config already refuses the URL anywhere
   else, and `resolve_driver` refuses a fake outside local besides);
-- the fence: `fence_for(environment)` — the code's allowlist, no input.
+- the fence: `fence_for(environment)` — the code's allowlist, no input;
+- the keys and the bucket: with `CASE_TABLE_NAME` set, the KMS keys named
+  by it and S3; locally without it (ADR 0030, no AWS session), the
+  development-only key adapters — which refuse to compose outside local —
+  and the bucket on `CASE_DOCUMENT_ENDPOINT_URL`, services/api's local S3
+  server. services/api's development_server.py makes the same choice, so
+  the two seal and open under the same local key.
 """
 
 from __future__ import annotations
@@ -25,6 +31,8 @@ from insolvia_core.adapters.aws.filing_credentials import (
     filing_credentials_key_alias,
 )
 from insolvia_core.adapters.aws.tax_id_cipher import KmsTaxIdCipher, case_key_alias
+from insolvia_core.adapters.development_keys import development_key_adapters
+from insolvia_core.adapters.memory.filing_credentials import LocalCredentialOpener
 from insolvia_core.adapters.postgres.access_log import PostgresAccessLog
 from insolvia_core.adapters.postgres.case_entity_store import PostgresCaseEntityStore
 from insolvia_core.adapters.postgres.case_store import PostgresCaseStore
@@ -36,6 +44,7 @@ from insolvia_core.adapters.postgres.filing_credentials import (
 )
 from insolvia_core.adapters.postgres.filing_store import PostgresFilingStore
 from insolvia_core.adapters.postgres.tax_id_store import PostgresTaxIdStore
+from insolvia_core.ports import FilingCredentialOpener, TaxIdCipher
 
 from ..adapters.aws.kill_switch import SsmKillSwitch
 from ..adapters.http.fenced_client import FencedHttpClient
@@ -54,11 +63,21 @@ def compose(config: FilingConfig) -> FilingDeps:
     bucket = config.case_document_bucket
     if database_url is None:
         raise RuntimeError("DATABASE_URL must be set for the filing worker")
-    # The case table's name names the case and vault keys (case_key_alias).
-    if not table or not bucket:
-        raise RuntimeError(
-            "CASE_TABLE_NAME and CASE_DOCUMENT_BUCKET must be set for the filing worker"
-        )
+    if not bucket:
+        raise RuntimeError("CASE_DOCUMENT_BUCKET must be set for the filing worker")
+    opener: FilingCredentialOpener
+    tax_id_cipher: TaxIdCipher
+    if table:
+        # The case table's name names the case and vault keys (case_key_alias).
+        opener = KmsCredentialOpener(filing_credentials_key_alias(table))
+        # The Case Upload file's tax-id read (ADR 0024 PR 9): the case key by
+        # its alias, Decrypt only, under the tax-id encryption context.
+        tax_id_cipher = KmsTaxIdCipher(case_key_alias(table))
+    elif config.environment == "local":
+        tax_id_cipher, _ = development_key_adapters(config.environment)
+        opener = LocalCredentialOpener()
+    else:
+        raise RuntimeError("CASE_TABLE_NAME must be set for a deployed filing worker")
     fence = fence_for(config.environment)
     kill_switch: KillSwitch
     if config.environment == "local":
@@ -85,18 +104,18 @@ def compose(config: FilingConfig) -> FilingDeps:
         debtor_store=PostgresDebtorStore(database_url),
         entity_store=PostgresCaseEntityStore(database_url),
         packet_store=PostgresPacketStore(database_url),
-        blobs=S3DocumentBlobStore(bucket),
+        blobs=S3DocumentBlobStore(
+            bucket, endpoint_url=config.case_document_endpoint_url
+        ),
         document_store=PostgresDocumentStore(database_url),
         # The one composition that reads the envelope — the filing role is
         # the only one granted it (migration 0003).
         credentials=PostgresFilingCredentialStore(database_url, opens=True),
         authorizations=PostgresFilingAuthorizationStore(database_url),
-        opener=KmsCredentialOpener(filing_credentials_key_alias(table)),
+        opener=opener,
         access_log=PostgresAccessLog(database_url),
-        # The Case Upload file's tax-id read (ADR 0024 PR 9): the case key by
-        # its alias, Decrypt only, under the tax-id encryption context.
         tax_id_store=PostgresTaxIdStore(database_url),
-        tax_id_cipher=KmsTaxIdCipher(case_key_alias(table)),
+        tax_id_cipher=tax_id_cipher,
         kill_switch=kill_switch,
         fence=fence,
         http=lambda: FencedHttpClient(fence, timeout=timeout),

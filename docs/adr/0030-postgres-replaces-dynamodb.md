@@ -5,6 +5,8 @@
   in code, infra or current docs. The hosting Terraform (row 6) is written
   and validated but not applied while AWS is paused. The hosting and ordering
   calls were recommended to the maintainer and accepted as recommended.
+- **Amended 2026-12-13** (the filing queue's local stand-in), decided by the
+  maintainer in chat: see [Amendment](#amendment-2026-12-13-the-filing-queue-runs-on-a-local-sqs-server).
 - **Date:** 2026-11-16
 - **Numbering:** 0028 and 0029 belonged to the dropped .NET rewrite and are
   not reused, so links in closed issues keep pointing at what they meant.
@@ -92,7 +94,7 @@ in-memory twins stay.
 
 | | Database | Other AWS |
 |---|---|---|
-| **Local** | Postgres 17 in Docker, migrated on start, seeded by the admin seeder | **None but the shared dev Cognito pool.** S3, SQS and KMS get local stand-ins (an S3-compatible container; the in-process queue with a local poller; a development-only key adapter refused outside `INSOLVIA_ENV=local`) |
+| **Local** | Postgres 17 in Docker, migrated on start, seeded by the admin seeder | **None but the shared dev Cognito pool.** S3, SQS and KMS get local stand-ins (an S3-compatible container; the in-process queue for pipeline jobs, and an SQS-compatible container for the filing queue — amended 2026-12-13, below; a development-only key adapter refused outside `INSOLVIA_ENV=local`) |
 | **Tests** | Postgres in Docker on a laptop, a service container in CI | — |
 | **Dev (per machine)** | `infra/envs/dev` loses its tables; it is optional for local work | its bucket, queues and key, for checking real IAM and KMS |
 | **Staging / prod** | **Aurora Serverless v2, PostgreSQL 17, minimum capacity 0**, one cluster per environment, storage encrypted under a customer-managed key, in a VPC (two AZs, private subnets, one fck-nat instance for egress). IAM database authentication, one Postgres role per service (`api`, `worker`, `admin`, `mcp`, `filing`, `migrator`). A one-shot migrator Lambda applies migrations before each alias shift | unchanged |
@@ -153,3 +155,31 @@ insolvia-services, applied by a human when AWS comes back.
   moves, in the PR that moves it.
 - Aurora's 15-second resume after idle is accepted before launch; prod's
   minimum capacity is revisited at launch.
+
+## Amendment 2026-12-13: the filing queue runs on a local SQS server
+
+The filing worker (`services/filing`) is a separate process from the API,
+running as the `filing` database role, so it cannot use the API's
+in-process queue. An approval has to cross a process boundary. Locally it
+crosses through **ElasticMQ**, an SQS-compatible server in
+`services/api/docker-compose.yml`. The API's `SqsFilingQueue` and the filing
+poller run unchanged against it through `AWS_ENDPOINT_URL_SQS`, the same
+move the S3-compatible container makes for documents. Its queue mirrors
+`infra/modules/filing_queue`: 900-second visibility and a dead-letter queue
+after three receives.
+
+Rejected:
+
+- **A Postgres table as the queue** (`SELECT … FOR UPDATE SKIP LOCKED`).
+  It needs no extra container, but it needs two new queue adapters, which
+  would be a local code path the deployed worker never runs, and a migration
+  that staging and prod would carry unused. Its redelivery only approximates
+  SQS's visibility timeout.
+- **The API calling the worker in its own process.** The API would compose
+  the vault opener, which only the `filing` role and the filing worker may
+  hold (ADR 0024, guardrail 3).
+- **AWS SAM** (`sam local`). It runs a Lambda handler in a container, but it
+  emulates no queue, so it does not solve the delivery. Its Terraform
+  support plans the env roots, which needs an AWS session. (ADR 0015 kept
+  `sam local` open as an emulator for API Gateway and Lambda, not for
+  queues.)
