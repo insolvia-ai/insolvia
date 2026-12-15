@@ -335,15 +335,13 @@ def _pattern_order(hits: list[str], dump_order: Mapping[str, int]) -> list[str]:
     `Stem_N` suffix run, else the dump order — the best remaining
     approximation, though not reading order (see `_suffix_order`).
     """
-    markers = [_ROW_MARKER_RE.match(name) for name in hits]
-    if all(markers):
-        return sorted(
-            hits,
-            key=lambda name: tuple(
-                int(part)
-                for part in _ROW_MARKER_RE.match(name).groups()  # type: ignore[union-attr]
-            ),
-        )
+    marked = [
+        (tuple(int(part) for part in match.groups()), name)
+        for name in hits
+        if (match := _ROW_MARKER_RE.match(name)) is not None
+    ]
+    if len(marked) == len(hits):
+        return [name for _, name in sorted(marked, key=lambda pair: pair[0])]
     by_suffix = _suffix_order(hits)
     if by_suffix is not None:
         return by_suffix

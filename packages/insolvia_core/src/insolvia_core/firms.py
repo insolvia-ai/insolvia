@@ -39,7 +39,7 @@ import uuid
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
-from typing import Final, Generic, TypeVar
+from typing import Final, Generic, TypedDict, TypeVar
 
 from insolvia_core import courts
 from insolvia_core.errors import FieldValidationError, ValidationError
@@ -597,6 +597,51 @@ def permits(user: FirmUser, feature: str, required: str) -> bool:
 # ── Parsing ─────────────────────────────────────────────────────────
 
 
+class _FirmUserChangeFields(TypedDict, total=False):
+    """`FirmUserChanges`'s fields as keyword arguments, for the two parsers
+    that collect them before building one."""
+
+    first_name: str
+    last_name: str
+    role: str
+    is_admin: bool
+    access_all_cases: bool
+    permissions: Mapping[str, str]
+    status: str
+    signature_block: Assign[SignatureBlock]
+
+
+class _FirmChangeFields(TypedDict, total=False):
+    """`FirmChanges`'s fields as keyword arguments."""
+
+    name: str
+    default_court: Assign[DefaultCourt]
+    default_chapter: Assign[int]
+    letterhead: Assign[Letterhead]
+
+
+class _FirmUpdates(TypedDict, total=False):
+    """The `Firm` fields `apply_firm_changes` may write."""
+
+    name: str
+    default_court: DefaultCourt | None
+    default_chapter: int | None
+    letterhead: Letterhead | None
+
+
+class _FirmUserUpdates(TypedDict, total=False):
+    """The `FirmUser` fields `apply_user_changes` may write."""
+
+    first_name: str
+    last_name: str
+    role: str
+    is_admin: bool
+    access_all_cases: bool
+    permissions: Mapping[str, str]
+    status: str
+    signature_block: SignatureBlock | None
+
+
 def _parse_name(
     value: object, errors: dict[str, str], *, field: str, cap: int
 ) -> str | None:
@@ -875,7 +920,7 @@ def parse_firm_user_update(payload: Mapping[str, object]) -> FirmUserChanges:
     to express "take documents away" — so the caller sends the map it wants.
     """
     errors: dict[str, str] = {}
-    changes: dict[str, object] = {}
+    changes: _FirmUserChangeFields = {}
 
     # Each half is independently optional here, unlike creation: an admin
     # correcting a misspelled surname sends that half alone, and the other must
@@ -934,7 +979,7 @@ def parse_firm_user_update(payload: Mapping[str, object]) -> FirmUserChanges:
         raise FieldValidationError(errors)
     if not changes:
         raise ValidationError("no supported fields to update")
-    return FirmUserChanges(**changes)  # type: ignore[arg-type]
+    return FirmUserChanges(**changes)
 
 
 def parse_self_update(payload: Mapping[str, object]) -> FirmUserChanges:
@@ -957,7 +1002,7 @@ def parse_self_update(payload: Mapping[str, object]) -> FirmUserChanges:
     the correction a rewrite of a value that was already right.
     """
     errors: dict[str, str] = {}
-    changes: dict[str, object] = {}
+    changes: _FirmUserChangeFields = {}
 
     if "firstName" in payload:
         first = _parse_name(
@@ -985,7 +1030,7 @@ def parse_self_update(payload: Mapping[str, object]) -> FirmUserChanges:
         raise FieldValidationError(errors)
     if not changes:
         raise ValidationError("no supported fields to update")
-    return FirmUserChanges(**changes)  # type: ignore[arg-type]
+    return FirmUserChanges(**changes)
 
 
 def parse_firm_update(payload: Mapping[str, object]) -> FirmChanges:
@@ -1001,7 +1046,7 @@ def parse_firm_update(payload: Mapping[str, object]) -> FirmChanges:
     registry exactly as a case's own reference is.
     """
     errors: dict[str, str] = {}
-    changes: dict[str, object] = {}
+    changes: _FirmChangeFields = {}
     if "name" in payload:
         name = _parse_name(payload["name"], errors, field="name", cap=MAX_FIRM_NAME)
         if name is not None:
@@ -1022,7 +1067,7 @@ def parse_firm_update(payload: Mapping[str, object]) -> FirmChanges:
         raise FieldValidationError(errors)
     if not changes:
         raise ValidationError("no supported fields to update")
-    return FirmChanges(**changes)  # type: ignore[arg-type]
+    return FirmChanges(**changes)
 
 
 # ── Construction ────────────────────────────────────────────────────
@@ -1078,7 +1123,7 @@ def apply_firm_changes(firm: Firm, changes: FirmChanges) -> Firm:
     nothing the changes do not name — provenance survives a rename, and status
     cannot appear here at all (FirmChanges has no such field, by decision).
     """
-    updates: dict[str, object] = {}
+    updates: _FirmUpdates = {}
     if changes.name is not None:
         updates["name"] = changes.name
     if changes.default_court is not None:
@@ -1087,7 +1132,7 @@ def apply_firm_changes(firm: Firm, changes: FirmChanges) -> Firm:
         updates["default_chapter"] = changes.default_chapter.value
     if changes.letterhead is not None:
         updates["letterhead"] = changes.letterhead.value
-    return replace(firm, updated_at=_timestamp(), **updates)  # type: ignore[arg-type]
+    return replace(firm, updated_at=_timestamp(), **updates)
 
 
 def create_firm_user(draft: FirmUserDraft, *, firm_id: str, subject: str) -> FirmUser:
@@ -1129,27 +1174,29 @@ def apply_user_changes(user: FirmUser, changes: FirmUserChanges) -> FirmUser:
     the thing that caused it. A caller that wants the new role's defaults sends
     them in the same PATCH.
     """
-    updates: dict[str, object] = {
-        field: value
-        for field, value in (
-            # Two entries, not one, and independently applied: a PATCH carrying
-            # only a surname leaves the first name alone. This is the loop the
-            # FirmUser docstring names as the reason there is no stored display
-            # string — a third entry here that had to be kept in step with these
-            # two is exactly how the halves and the whole would drift apart.
-            ("first_name", changes.first_name),
-            ("last_name", changes.last_name),
-            ("role", changes.role),
-            ("is_admin", changes.is_admin),
-            ("access_all_cases", changes.access_all_cases),
-            ("permissions", changes.permissions),
-            ("status", changes.status),
-        )
-        if value is not None
-    }
+    updates: _FirmUserUpdates = {}
+    # The two name halves are independently applied: a PATCH carrying only a
+    # surname leaves the first name alone. This is the reason the FirmUser
+    # docstring gives for there being no stored display string — a third
+    # update kept in step with these two is how the halves and the whole
+    # would drift apart.
+    if changes.first_name is not None:
+        updates["first_name"] = changes.first_name
+    if changes.last_name is not None:
+        updates["last_name"] = changes.last_name
+    if changes.role is not None:
+        updates["role"] = changes.role
+    if changes.is_admin is not None:
+        updates["is_admin"] = changes.is_admin
+    if changes.access_all_cases is not None:
+        updates["access_all_cases"] = changes.access_all_cases
+    if changes.permissions is not None:
+        updates["permissions"] = changes.permissions
+    if changes.status is not None:
+        updates["status"] = changes.status
     if changes.signature_block is not None:
         updates["signature_block"] = changes.signature_block.value
-    return replace(user, updated_at=_timestamp(), **updates)  # type: ignore[arg-type]
+    return replace(user, updated_at=_timestamp(), **updates)
 
 
 # ── Keys and the stored item shapes ─────────────────────────────────

@@ -9,9 +9,9 @@ each multi-item transaction is one database transaction.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
 
 import psycopg
+from psycopg.abc import Params
 from psycopg.rows import DictRow
 from psycopg.types.json import Jsonb
 
@@ -58,7 +58,7 @@ from insolvia_core.questionnaire import (
 _KEYS = ("PK", "SK", "GSI1PK", "GSI1SK")
 
 
-def stored(item: Mapping[str, Any]) -> Jsonb:
+def stored(item: Mapping[str, object]) -> Jsonb:
     """A domain item as the `item` column holds it: without its key attributes,
     which the table's own columns replace."""
     return Jsonb({key: value for key, value in item.items() if key not in _KEYS})
@@ -69,7 +69,7 @@ class _RefusedError(Exception):
 
 
 def lock_linkable_client(
-    conn: psycopg.Connection[Any], firm_id: str, client_id: str
+    conn: psycopg.Connection[DictRow], firm_id: str, client_id: str
 ) -> bool:
     """Whether a debtor may be linked to this client, holding the row so a
     merge cannot claim it before the caller's transaction commits.
@@ -103,20 +103,20 @@ class PostgresFirmStore:
     def _connect(self) -> psycopg.Connection[DictRow]:
         return connect(self.database_url)
 
-    def _one(self, query: str, params: tuple[Any, ...]) -> dict[str, Any] | None:
+    def _one(self, query: str, params: Params) -> dict[str, object] | None:
         with self._connect() as conn:
             row = conn.execute(query, params).fetchone()
         return None if row is None else row["item"]
 
-    def _all(self, query: str, params: tuple[Any, ...]) -> list[dict[str, Any]]:
+    def _all(self, query: str, params: Params) -> list[dict[str, object]]:
         with self._connect() as conn:
             return [row["item"] for row in conn.execute(query, params)]
 
-    def _write(self, query: str, params: tuple[Any, ...]) -> int:
+    def _write(self, query: str, params: Params) -> int:
         with self._connect() as conn:
             return conn.execute(query, params).rowcount
 
-    def _insert(self, query: str, params: tuple[Any, ...], what: str) -> None:
+    def _insert(self, query: str, params: Params, what: str) -> None:
         # ON CONFLICT DO NOTHING + zero rows is attribute_not_exists: a second
         # create raises rather than overwriting, as the memory twin does.
         with self._connect() as conn:
@@ -283,7 +283,7 @@ class PostgresFirmStore:
         )
 
     def _client_update(
-        self, set_item: str, condition: str, params: dict[str, Any]
+        self, set_item: str, condition: str, params: Params
     ) -> FirmClient | None:
         """One conditional UPDATE of a client row, answered with the row as
         written, or None when the row is missing or the condition refused."""
@@ -291,7 +291,7 @@ class PostgresFirmStore:
             f"UPDATE firm_clients SET item = {set_item}"
             f" WHERE firm_id = %(firm)s AND id = %(id)s AND {condition}"
             " RETURNING item",
-            params,  # type: ignore[arg-type]
+            params,
         )
         return None if item is None else firm_client_from_item(item)
 
@@ -325,7 +325,7 @@ class PostgresFirmStore:
         # Conditioned on the client still being a prospect, so it cannot
         # interleave with `mark_client_retained` into a retained client with
         # a funnel position.
-        change: dict[str, Any] = {"updatedAt": timestamp()}
+        change: dict[str, object] = {"updatedAt": timestamp()}
         if stage is not None:
             change[PROSPECT_STAGE] = stage
         return self._client_update(
@@ -360,7 +360,7 @@ class PostgresFirmStore:
     # Each step that touches both rows is ONE transaction: the claim is
     # taken, finished or released on both or on neither.
 
-    def _both(self, *updates: tuple[str, tuple[Any, ...]]) -> bool:
+    def _both(self, *updates: tuple[str, Params]) -> bool:
         """Run conditional UPDATEs in one transaction; False (and nothing
         written) when any of them touched no row."""
         try:

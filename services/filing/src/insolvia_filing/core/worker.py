@@ -65,7 +65,7 @@ import zipfile
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, TypedDict, Unpack
 
 from insolvia_api.core import case_upload as case_upload_package
 from insolvia_api.core.filing_approval import (
@@ -89,6 +89,8 @@ from insolvia_core.filings import (
     Confirmation,
     FiledCase,
     Filing,
+    FilingState,
+    HandBackNote,
     Step,
     may_transition,
 )
@@ -207,6 +209,17 @@ def _iso(moment: float) -> str:
     )
 
 
+class _MoveChanges(TypedDict, total=False):
+    """The `Filing` fields a transition may write besides its state."""
+
+    driver: str | None
+    hand_back: HandBackNote | None
+    unknown_reason: str | None
+    confirmation: Confirmation | None
+    receipt_document_id: str | None
+    follow_ups: tuple[str, ...]
+
+
 class _Run:
     """One message's run. Holds the current record and writes every
     transition through `_move`, the one place a state changes."""
@@ -219,7 +232,11 @@ class _Run:
     # ── the record ──────────────────────────────────────────────
 
     def _move(
-        self, state: str, *, filed_case: FiledCase | None = None, **changes: object
+        self,
+        state: FilingState,
+        *,
+        filed_case: FiledCase | None = None,
+        **changes: Unpack[_MoveChanges],
     ) -> bool:
         """Advance the record to `state`, conditional on the state and the
         attempt this run last saw — and, with `filed_case`, file the case in
@@ -233,10 +250,10 @@ class _Run:
         now = _iso(self.deps.clock())
         moved = replace(
             current,
-            state=state,  # type: ignore[arg-type]
+            state=state,
             updated_at=now,
             history=(*current.history, Step(state=state, at=now)),
-            **changes,  # type: ignore[arg-type]
+            **changes,
         )
         if not self.deps.filings.transition(
             moved, expected_state=current.state, filed_case=filed_case

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
-from typing import Any, Final
+from typing import Final
 
 import psycopg
 from psycopg import sql
@@ -91,7 +91,7 @@ def _text(value: object) -> object:
     return value
 
 
-def case_from_row(row: Mapping[str, Any]) -> Case:
+def case_from_row(row: Mapping[str, object]) -> Case:
     return case_from_item(
         {
             attribute: _text(row[column])

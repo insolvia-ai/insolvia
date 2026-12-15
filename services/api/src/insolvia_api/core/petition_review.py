@@ -61,7 +61,7 @@ import json
 import logging
 import re
 from collections.abc import Callable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, is_dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Final
 
@@ -314,7 +314,7 @@ _TAX_ID_KEYS: Final = frozenset({"tax_id", "ssn", "itin", "social_security_numbe
 _FORMS_NOT_REVIEWED: Final = frozenset({"form/b121"})
 
 
-def scrub(value: Any) -> Any:
+def scrub(value: object) -> object:
     """Recursively remove tax identifiers from a JSON-shaped structure:
     keys named for one are dropped, values shaped like one are replaced."""
     if isinstance(value, Mapping):
@@ -354,7 +354,7 @@ def _rendered_form(values: FieldValues) -> dict[str, object]:
     return rendered
 
 
-def _prune(value: Any) -> Any:
+def _prune(value: object) -> object:
     """Drop None values and empty containers so the document carries facts,
     not a lattice of blanks — absent stays absent, exactly as the forms
     leave blank boxes."""
@@ -375,7 +375,9 @@ def _prune(value: Any) -> Any:
 
 
 def _record(body: object) -> dict[str, object]:
-    cleaned = _prune(asdict(body))  # type: ignore[call-overload]
+    if not is_dataclass(body) or isinstance(body, type):
+        raise TypeError(f"not a dataclass record: {type(body).__name__}")
+    cleaned = _prune(asdict(body))
     assert isinstance(cleaned, dict)
     return cleaned
 
