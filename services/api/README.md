@@ -1,6 +1,8 @@
 # services/api — the Insolvia backend API
 
-Flask behind Mangum on Lambda (decision D6), layered `core` / `api` /
+FastAPI behind Mangum on Lambda (decision D6, amended by
+[ADR 0031](../../docs/adr/0031-typed-api-fastapi-pydantic-generated-clients.md);
+route groups not yet migrated still run on Flask, mounted beneath it), layered `core` / `api` /
 `adapters` / `entrypoints` with the dependency direction enforced by
 `tests/test_architecture.py`. Every client capability is an API endpoint —
 no client (web, desktop, or our own SSR Lambdas) ever talks to AWS data
@@ -68,11 +70,17 @@ That fallback is the unit-test seam, not the dev path:
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-INSOLVIA_ENV=local PYTHONPATH=src .venv/bin/gunicorn --bind 127.0.0.1:8080 \
+INSOLVIA_ENV=local PYTHONPATH=src .venv/bin/uvicorn --port 8080 \
   insolvia_api.entrypoints.development_server:app
 ```
 
-Checks: `ruff check .`, `ruff format --check .`, `mypy`, `pytest` (from this
+The reference is FastAPI's own page: http://127.0.0.1:8080/docs (staging
+serves it too; prod does not — `API_DOCS`). The spec is committed as
+`openapi.json`; regenerate it after changing a route or a model with
+`.venv/bin/python -m insolvia_api.openapi_doc`.
+
+Checks: `ruff check .`, `ruff format --check .`, `mypy`, the spec check
+(`python -m insolvia_api.openapi_doc --check`), `pytest` (from this
 directory; ruff config is the repo-root `ruff.toml`). A bare `pytest` is the
 UNIT tier (`tests/unit/`). The INTEGRATION tier (`tests/integration/`) drives
 the running API over HTTP, signed in as the person `seeds/dev.json` names:
