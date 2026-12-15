@@ -36,6 +36,7 @@ from insolvia_core.adapters.memory.case_store import MemoryCaseStore
 from insolvia_core.adapters.memory.debtor_store import MemoryDebtorStore
 from insolvia_core.adapters.memory.firm_store import MemoryFirmStore
 from insolvia_core.adapters.memory.jwks_provider import StaticJwksProvider
+from insolvia_core.adapters.memory.portal_access_store import MemoryPortalAccessStore
 from insolvia_core.adapters.memory.user_directory import MemoryUserDirectory
 from insolvia_core.firms import (
     CLIENTS,
@@ -170,6 +171,7 @@ def client(firms, access_log):
             access_log=access_log,
             firm_store=firms,
             user_directory=MemoryUserDirectory(),
+            portal_access_store=MemoryPortalAccessStore(),
         )
     )
     return TestClient(app)

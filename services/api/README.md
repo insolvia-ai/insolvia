@@ -96,7 +96,7 @@ deploy. `tests/__init__.py` is the map of the tiers.
 | Variable | Meaning |
 |---|---|
 | `INSOLVIA_ENV` | `local` (default) \| `staging` \| `production`; also selects the CORS allowlist (`core/config.py`) |
-| `DATABASE_URL` | The Postgres database (ADR 0030): the firm stores, the portal bindings and the waitlist. Required — a running service refuses to start without it. Locally the compose stack's Postgres, `postgresql://insolvia:insolvia@127.0.0.1:5432/insolvia` |
+| `DATABASE_URL` | The Postgres database (ADR 0030): the firm stores, portal access and the waitlist. Required — a running service refuses to start without it. Locally the compose stack's Postgres, `postgresql://insolvia:insolvia@127.0.0.1:5432/insolvia` |
 | `AUTH_ISSUER_URL` | Cognito OIDC issuer — `https://cognito-idp.<region>.amazonaws.com/<pool-id>`. Its `/.well-known/jwks.json` supplies the signing keys. Required by the Lambda entrypoint |
 | `AUTH_USER_POOL_ID` | The pool this environment **calls** (`AdminCreateUser`, when a firm admin adds a colleague) — as against `AUTH_ISSUER_URL`, which it **verifies against**. Both end in the same id and neither is derived from the other: parsing an id out of a URL would make that URL's format load-bearing in a way Cognito never promised. Required by the Lambda entrypoint |
 | `AUTH_CLIENT_ID` | The web app client id every access token must name (`client_id` claim). Required by the Lambda entrypoint |

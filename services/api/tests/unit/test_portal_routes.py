@@ -1,16 +1,13 @@
-"""The client principal (ADR 0023): the portal routes, the firm's invitation
-routes, and the disjointness that keeps the two principal classes apart.
+"""The client principal (ADR 0023), with portal access keyed to the client
+record (#501; the spec is #489's resolution): resolution, the per-request
+case check, the firm's invite / resend / revoke, the per-case hidden and
+shared-login facts, archive and merge — and the disjointness that keeps the
+two principal classes apart.
 
-What this file exists to hold down, in the ADR's own words for PR 1:
-
-  - a portal token reaches /v1/portal/me and 401s on /v1/me;
-  - a staff token 401s on /v1/portal/me;
-  - a revoked binding 403s with a `denied` access-log row;
-  - two bindings cannot both hold debtor_2;
-
-and, walked over the WHOLE URL map rather than a hand-picked list, that every
-/v1/portal/ route admits the client class alone and no other route admits it
-at all — so a route added next month is covered without anyone remembering.
+Walked over the WHOLE URL map rather than a hand-picked list: every
+/v1/portal/ route admits the client class alone, no other route admits it at
+all, and every /v1/portal/cases/<case_id>/ route goes through the case check
+— so a route added next month is covered without anyone remembering.
 
 Tokens are signed for real, as everywhere else. Every identifier below is
 obviously fake. This repo is public.
@@ -28,28 +25,42 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
-from insolvia_api.api.app_factory import api_routes, create_app, principal_classes
+from insolvia_api.api import client_auth
+from insolvia_api.api.app_factory import (
+    api_routes,
+    create_app,
+    dependency_calls,
+    principal_classes,
+)
 from insolvia_api.api.auth import CLIENT, STAFF
+from insolvia_api.api.client_auth import portal_case
 from insolvia_api.api.dependencies import ApiDependencies
 from insolvia_api.api.routes import portal as portal_routes
 from insolvia_api.core.config import load_config
 from insolvia_core.adapters.memory.access_log import MemoryAccessLog
 from insolvia_core.adapters.memory.case_store import MemoryCaseStore
-from insolvia_core.adapters.memory.client_binding_store import (
-    MemoryClientBindingStore,
-)
+from insolvia_core.adapters.memory.debtor_store import MemoryDebtorStore
 from insolvia_core.adapters.memory.firm_store import MemoryFirmStore
 from insolvia_core.adapters.memory.jwks_provider import StaticJwksProvider
+from insolvia_core.adapters.memory.portal_access_store import (
+    MemoryPortalAccessStore,
+)
+from insolvia_core.adapters.memory.tax_id_cipher import LocalTaxIdCipher
+from insolvia_core.adapters.memory.tax_id_store import MemoryTaxIdStore
 from insolvia_core.adapters.memory.user_directory import MemoryUserDirectory
 from insolvia_core.firms import (
     ADD_EDIT,
     CLIENT_PORTAL,
+    CLIENTS,
+    HIDDEN,
+    VIEW_ONLY,
     Firm,
     FirmUser,
     default_permissions,
 )
+from insolvia_core.portal_access import create_access
 
-from tests.unit.opening import with_client
+from tests.unit.opening import add_client, case_client_id, portal_invite
 
 ISSUER = "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_EXAMPLE00"
 STAFF_CLIENT_ID = "exampleappclientid000000"
@@ -61,6 +72,7 @@ FIRM_B = "00000000-0000-4000-8000-00000000f18b"
 ALICE = "00000000-0000-4000-8000-00000000a11c"  # firm A admin
 BOB = "00000000-0000-4000-8000-00000000b0b0"  # firm A paralegal, no client_portal
 DANA = "00000000-0000-4000-8000-00000000da4a"  # firm A paralegal, granted it
+ERIN = "00000000-0000-4000-8000-00000000e414"  # client_portal, but clients hidden
 CAROL = "00000000-0000-4000-8000-0000000ca201"  # firm B admin
 
 _PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -134,14 +146,15 @@ def firms():
     store.create_firm(firm(FIRM_B, "Other Firm LLP"))
     store.add_user(member(ALICE, is_admin=True))
     store.add_user(member(BOB))
-    store.add_user(member(DANA, grants={CLIENT_PORTAL: ADD_EDIT}))
+    store.add_user(member(DANA, grants={CLIENT_PORTAL: ADD_EDIT, CLIENTS: VIEW_ONLY}))
+    store.add_user(member(ERIN, grants={CLIENT_PORTAL: ADD_EDIT, CLIENTS: HIDDEN}))
     store.add_user(member(CAROL, FIRM_B, is_admin=True))
     return store
 
 
 @pytest.fixture
 def bindings():
-    return MemoryClientBindingStore()
+    return MemoryPortalAccessStore()
 
 
 @pytest.fixture
@@ -165,10 +178,9 @@ def build(
     directory,
     access_log,
     mailer,
-    *,
-    case_store: MemoryCaseStore | None = None,
     **config: str,
 ):
+    debtors = MemoryDebtorStore()
     app = create_app(
         ApiDependencies(
             config=load_config(
@@ -183,11 +195,15 @@ def build(
             waitlist_store=MemoryWaitlistStore(),
             mailer=mailer,
             jwks_provider=StaticJwksProvider({KID: _PRIVATE_KEY.public_key()}),
-            case_store=case_store or MemoryCaseStore(),
+            case_store=MemoryCaseStore(debtor_store=debtors),
+            debtor_store=debtors,
+            # The staff debtor read (finding a case's client) requires them.
+            tax_id_store=MemoryTaxIdStore(),
+            tax_id_cipher=LocalTaxIdCipher(),
             access_log=access_log,
             firm_store=firms,
             user_directory=directory,
-            client_binding_store=bindings,
+            portal_access_store=bindings,
         )
     )
     return app
@@ -203,89 +219,87 @@ def client(app):
     return TestClient(app)
 
 
-def open_case(client, subject: str = ALICE) -> str:
+def open_case(client, subject: str = ALICE, client_ids: list[str] | None = None) -> str:
     response = client.post(
         "/v1/cases",
-        json=with_client(
-            client, staff(subject), {"chapter": 7, "court": "flmb", "division": "tampa"}
-        ),
+        json={
+            "chapter": 7,
+            "court": "flmb",
+            "division": "tampa",
+            "client_ids": client_ids or [add_client(client, staff(subject))],
+        },
         headers=staff(subject),
     )
-    assert response.status_code == 201
+    assert response.status_code == 201, response.json()
     return str(response.json()["id"])
 
 
-def invite(client, case_id: str, *, email: str, roles=None, caller: str = ALICE):
-    body: dict[str, object] = {"email": email, "displayName": "Pat Example"}
-    if roles is not None:
-        body["roles"] = roles
+def invited_subject(
+    client, case_id: str, email: str = "pat@example.test", role: str = "debtor_1"
+) -> str:
+    return portal_invite(client, staff(ALICE), case_id, email=email, role=role)
+
+
+def client_of(client, case_id: str, role: str = "debtor_1") -> str:
+    return case_client_id(client, staff(ALICE), case_id, role)
+
+
+def firm_portal(client, client_id: str, verb: str, caller: str = ALICE):
     return client.post(
-        f"/v1/cases/{case_id}/portal/invitation", json=body, headers=staff(caller)
+        f"/v1/firm/clients/{client_id}/portal/{verb}", headers=staff(caller)
     )
 
 
-def invited_subject(client, case_id: str, email: str = "pat@example.test", **kw) -> str:
-    response = invite(client, case_id, email=email, **kw)
-    assert response.status_code == 201, response.json()
-    return str(response.json()["subject"])
+def cases_of(client, subject: str) -> list[dict[str, object]]:
+    response = client.get("/v1/portal/cases", headers=portal(subject))
+    assert response.status_code == 200, response.json()
+    return response.json()["cases"]
+
+
+def hide(client, case_id: str, client_id: str, hidden: bool = True):
+    return client.put(
+        f"/v1/cases/{case_id}/portal/clients/{client_id}",
+        json={"hidden": hidden},
+        headers=staff(ALICE),
+    )
+
+
+def share(client, case_id: str, client_id: str):
+    return client.put(
+        f"/v1/cases/{case_id}/portal/shared-login",
+        json={"clientId": client_id},
+        headers=staff(ALICE),
+    )
+
+
+def panel(client, case_id: str) -> list[dict[str, object]]:
+    response = client.get(f"/v1/cases/{case_id}/portal/clients", headers=staff(ALICE))
+    assert response.status_code == 200, response.json()
+    return response.json()["clients"]
 
 
 def actions(access_log: MemoryAccessLog) -> list[tuple[str, str, str]]:
     return [(e.action, e.outcome, e.principal) for e in access_log.events]
 
 
-# ── The ADR's done-when ─────────────────────────────────────────
+# ── Who the portal says you are ─────────────────────────────────
 
 
-def test_a_portal_token_reaches_portal_me_with_the_firms_name(client):
-    case_id = open_case(client)
-    pat = invited_subject(client, case_id)
+def test_portal_me_is_the_firms_name_and_the_client_records_name(client):
+    pat = invited_subject(client, open_case(client))
 
     response = client.get("/v1/portal/me", headers=portal(pat))
 
     assert response.status_code == 200
     assert response.json() == {
         "subject": pat,
-        "displayName": "Pat Example",
-        "roles": ["debtor_1"],
+        "displayName": "Jordan Example",
         "firm": {"name": "Example & Partners"},
-        "case": {"chapter": 7, "stage": "intake"},
     }
 
 
-def test_the_case_block_follows_the_case_and_carries_nothing_else(client):
-    # The public status is READ, not copied onto the binding at invitation:
-    # a firm moving the case on is what the client sees next.
-    case_id = open_case(client)
-    pat = invited_subject(client, case_id)
-    moved = client.patch(
-        f"/v1/cases/{case_id}", json={"status": "ready_to_file"}, headers=staff(ALICE)
-    )
-    assert moved.status_code == 200, moved.json()
-
-    body = client.get("/v1/portal/me", headers=portal(pat)).json()
-
-    assert body["case"] == {"chapter": 7, "stage": "ready_to_file"}
-    # No id anywhere in the answer: no portal URL names a case.
-    assert case_id not in str(body)
-
-
-def test_a_binding_whose_case_is_gone_is_refused(
-    firms, bindings, directory, access_log, mailer
-):
-    cases = MemoryCaseStore()
-    app = build(firms, bindings, directory, access_log, mailer, case_store=cases)
-    client = TestClient(app)
-    case_id = open_case(client)
-    pat = invited_subject(client, case_id)
-    del cases.cases[case_id]
-
-    assert client.get("/v1/portal/me", headers=portal(pat)).status_code == 403
-
-
 def test_a_portal_token_is_refused_by_the_staff_me_route(client):
-    case_id = open_case(client)
-    pat = invited_subject(client, case_id)
+    pat = invited_subject(client, open_case(client))
 
     assert client.get("/v1/me", headers=portal(pat)).status_code == 401
 
@@ -294,38 +308,87 @@ def test_a_staff_token_is_refused_by_the_portal(client):
     assert client.get("/v1/portal/me", headers=staff(ALICE)).status_code == 401
 
 
-def test_a_revoked_binding_is_refused_and_the_refusal_is_logged(client, access_log):
+# ── Cases, and the per-request case check ───────────────────────
+
+
+def test_the_client_lists_every_case_their_record_is_on(client):
+    first = open_case(client)
+    pat = invited_subject(client, first)
+    second = open_case(client, client_ids=[client_of(client, first)])
+
+    listed = cases_of(client, pat)
+
+    assert sorted(c["id"] for c in listed) == sorted([first, second])
+    assert all(c["roles"] == ["debtor_1"] for c in listed)
+    assert listed[0]["status"] == {"chapter": 7, "stage": "intake"}
+
+
+def test_the_status_follows_the_case(client):
     case_id = open_case(client)
     pat = invited_subject(client, case_id)
-    assert client.get("/v1/portal/me", headers=portal(pat)).status_code == 200
-    revoked = client.delete(
-        f"/v1/cases/{case_id}/portal/clients/{pat}", headers=staff(ALICE)
+    moved = client.patch(
+        f"/v1/cases/{case_id}", json={"status": "ready_to_file"}, headers=staff(ALICE)
     )
-    assert revoked.status_code == 200
+    assert moved.status_code == 200, moved.json()
 
-    response = client.get("/v1/portal/me", headers=portal(pat))
+    response = client.get(f"/v1/portal/cases/{case_id}", headers=portal(pat))
 
-    assert response.status_code == 403
+    assert response.json() == {
+        "id": case_id,
+        "roles": ["debtor_1"],
+        "status": {"chapter": 7, "stage": "ready_to_file"},
+    }
+
+
+def test_a_hidden_case_is_unlisted_and_a_404_and_showing_it_brings_it_back(
+    client, access_log
+):
+    first = open_case(client)
+    pat = invited_subject(client, first)
+    pat_client = client_of(client, first)
+    hidden = open_case(client, client_ids=[pat_client])
+
+    assert hide(client, hidden, pat_client).status_code == 200
+
+    assert [c["id"] for c in cases_of(client, pat)] == [first]
+    response = client.get(
+        f"/v1/portal/cases/{hidden}/questionnaire", headers=portal(pat)
+    )
+    assert response.status_code == 404
     denied = access_log.events[-1]
-    assert (denied.case_id, denied.principal, denied.action, denied.outcome) == (
-        case_id,
-        pat,
-        "portal.read",
+    assert (denied.case_id, denied.about_client_id, denied.outcome) == (
+        hidden,
+        pat_client,
         "denied",
     )
 
+    hide(client, hidden, pat_client, hidden=False)
+    assert len(cases_of(client, pat)) == 2
 
-def test_two_bindings_cannot_both_hold_debtor_2(client):
+
+def test_another_clients_case_and_another_firms_case_are_404s(client):
+    pat = invited_subject(client, open_case(client))
+    someone_elses = open_case(client)
+    other_firm = open_case(client, CAROL)
+
+    for case_id in (someone_elses, other_firm, "no-such-case"):
+        response = client.get(f"/v1/portal/cases/{case_id}", headers=portal(pat))
+        assert response.status_code == 404, case_id
+
+
+def test_portal_requests_are_logged_as_the_client_under_the_case(client, access_log):
     case_id = open_case(client)
-    invited_subject(client, case_id, "pat@example.test", roles=["debtor_2"])
+    pat = invited_subject(client, case_id)
 
-    response = invite(client, case_id, email="sam@example.test", roles=["debtor_2"])
+    client.get(f"/v1/portal/cases/{case_id}/questionnaire", headers=portal(pat))
 
-    assert response.status_code == 409
-    listed = client.get(
-        f"/v1/cases/{case_id}/portal/clients", headers=staff(ALICE)
-    ).json()["clients"]
-    assert [c["roles"] for c in listed] == [["debtor_2"]]
+    row = access_log.events[-1]
+    assert (row.case_id, row.principal, row.action, row.about_client_id) == (
+        case_id,
+        pat,
+        "portal.read",
+        client_of(client, case_id),
+    )
 
 
 # ── Resolution ──────────────────────────────────────────────────
@@ -337,22 +400,22 @@ def test_the_first_portal_request_activates_the_invitation(client):
 
     client.get("/v1/portal/me", headers=portal(pat))
 
-    [listed] = client.get(
-        f"/v1/cases/{case_id}/portal/clients", headers=staff(ALICE)
-    ).json()["clients"]
-    assert listed["status"] == "active"
+    [row] = panel(client, case_id)
+    assert row["portal"]["status"] == "active"
 
 
-def test_a_portal_request_is_on_the_access_log_as_the_client(client, access_log):
+def test_revoked_access_is_refused(client):
     case_id = open_case(client)
     pat = invited_subject(client, case_id)
+    assert client.get("/v1/portal/me", headers=portal(pat)).status_code == 200
 
-    client.get("/v1/portal/me", headers=portal(pat))
+    assert firm_portal(client, client_of(client, case_id), "revoke").status_code == 200
 
-    assert actions(access_log)[-1] == ("portal.read", "allowed", pat)
+    assert client.get("/v1/portal/me", headers=portal(pat)).status_code == 403
+    assert client.get("/v1/portal/cases", headers=portal(pat)).status_code == 403
 
 
-def test_a_pool_user_with_no_binding_is_refused_without_a_case_to_log(
+def test_a_pool_user_with_no_access_is_refused_with_nothing_to_log(
     client, access_log, directory
 ):
     stranger = directory.create_user("stranger@example.test")
@@ -366,20 +429,42 @@ def test_a_pool_user_with_no_binding_is_refused_without_a_case_to_log(
 def test_a_suspended_firms_clients_are_suspended_with_it(client, firms, access_log):
     case_id = open_case(client)
     pat = invited_subject(client, case_id)
+    pat_client = client_of(client, case_id)
     firms.update_firm(firm(FIRM_A, "Example & Partners", status="suspended"))
 
     response = client.get("/v1/portal/me", headers=portal(pat))
 
     assert response.status_code == 403
-    assert actions(access_log)[-1] == ("portal.read", "denied", pat)
+    denied = access_log.events[-1]
+    assert (denied.client_id, denied.action, denied.outcome, denied.principal) == (
+        pat_client,
+        "portal.read",
+        "denied",
+        pat,
+    )
+
+
+def test_a_login_live_in_two_firms_is_refused_never_guessed(client, bindings):
+    pat = invited_subject(client, open_case(client))
+    # Cannot happen through the routes until #491; written behind them.
+    bindings.invite(
+        create_access(
+            firm_id=FIRM_B,
+            client_id="elsewhere",
+            subject=pat,
+            email="pat@example.test",
+            invited_by=CAROL,
+        )
+    )
+
+    assert client.get("/v1/portal/me", headers=portal(pat)).status_code == 403
 
 
 def test_a_client_signed_in_to_the_staff_app_resolves_no_firm(client):
     """A pool account can sign in through ANY app client of the pool. A
     debtor who does so through the web client gets a staff-profile token —
-    and their binding must not read as a firm user."""
-    case_id = open_case(client)
-    pat = invited_subject(client, case_id)
+    and their portal access must not read as a firm user."""
+    pat = invited_subject(client, open_case(client))
 
     me = client.get("/v1/me", headers=staff(pat))
 
@@ -401,14 +486,13 @@ def test_the_portal_fails_closed_unless_its_client_is_disjoint(
 ):
     app = build(firms, bindings, directory, access_log, mailer, **config)
     client = TestClient(app)
-    case_id = open_case(client)
-    pat = invited_subject(client, case_id)
+    pat = invited_subject(client, open_case(client))
 
     assert client.get("/v1/portal/me", headers=staff(pat)).status_code == 401
     assert client.get("/v1/portal/me", headers=portal(pat)).status_code == 401
 
 
-# ── Invitations ─────────────────────────────────────────────────
+# ── Invite, resend, revoke ──────────────────────────────────────
 
 
 def test_an_invitation_mints_the_account_and_sends_a_secret_free_context_mail(
@@ -416,172 +500,245 @@ def test_an_invitation_mints_the_account_and_sends_a_secret_free_context_mail(
 ):
     case_id = open_case(client)
 
-    response = invite(client, case_id, email="Pat@Example.TEST")
+    pat = invited_subject(client, case_id, email="Pat@Example.TEST")
 
-    assert response.status_code == 201
-    body = response.json()
-    assert body["subject"] == directory.subjects["pat@example.test"]
-    assert (body["email"], body["status"], body["roles"]) == (
-        "pat@example.test",
-        "invited",
-        ["debtor_1"],
-    )
-    [(email, _key)] = mailer.sent
-    assert email.category == "client_invitation"
+    assert directory.subjects == {"pat@example.test": pat}
+    [(email, _)] = mailer.sent
     assert email.to_address == "pat@example.test"
     assert "Example & Partners" in email.text_body
     assert "http://localhost:3000/portal" in email.text_body
-    assert actions(access_log)[-1] == ("client.invite", "allowed", ALICE)
+    row = access_log.events[-1]
+    assert (row.client_id, row.action, row.principal) == (
+        client_of(client, case_id),
+        "portal.invite",
+        ALICE,
+    )
 
 
-def test_one_login_for_both_spouses_is_recorded_as_the_firms_choice(client, access_log):
+def test_a_client_with_no_email_or_no_case_is_a_400(client):
     case_id = open_case(client)
+    no_email = firm_portal(client, client_of(client, case_id), "invitation")
+    assert no_email.status_code == 400
 
-    invited_subject(client, case_id, roles=["debtor_1", "debtor_2"])
+    prospect = add_client(client, staff(ALICE), email="pros@example.test")
+    assert firm_portal(client, prospect, "invitation").status_code == 400
 
-    assert access_log.events[-1].roles == "debtor_1,debtor_2"
 
-
-def test_inviting_the_second_spouse_narrows_the_first(client):
+def test_a_client_with_live_access_is_not_invited_twice(client):
     case_id = open_case(client)
-    pat = invited_subject(client, case_id, roles=["debtor_1", "debtor_2"])
+    invited_subject(client, case_id)
 
-    sam = invited_subject(client, case_id, "sam@example.test", roles=["debtor_2"])
+    again = firm_portal(client, client_of(client, case_id), "invitation")
 
-    listed = client.get(
-        f"/v1/cases/{case_id}/portal/clients", headers=staff(ALICE)
-    ).json()["clients"]
-    assert {c["subject"]: c["roles"] for c in listed} == {
-        pat: ["debtor_1"],
-        sam: ["debtor_2"],
-    }
+    assert again.status_code == 409
 
 
-def test_a_role_conflict_is_refused_before_any_account_is_minted(client, directory):
+def test_a_revoked_client_is_reinvited_as_the_same_login(client):
     case_id = open_case(client)
-    invited_subject(client, case_id, roles=["debtor_1"])
+    pat = invited_subject(client, case_id)
+    pat_client = client_of(client, case_id)
+    firm_portal(client, pat_client, "revoke")
 
-    invite(client, case_id, email="sam@example.test", roles=["debtor_1"])
+    again = firm_portal(client, pat_client, "invitation")
 
-    assert "sam@example.test" not in directory.subjects
-
-
-def test_an_address_with_an_account_and_no_binding_of_ours_is_a_conflict(
-    client, directory
-):
-    directory.create_user("colleague@example.test")
-    case_id = open_case(client)
-
-    response = invite(client, case_id, email="colleague@example.test")
-
-    assert response.status_code == 409
+    assert again.status_code == 201
+    assert again.json()["portal"]["subject"] == pat
+    assert client.get("/v1/portal/me", headers=portal(pat)).status_code == 200
 
 
-def test_a_revoked_client_is_rebound_to_a_refiled_case_as_the_same_person(client):
-    first_case = open_case(client)
-    pat = invited_subject(client, first_case)
-    client.delete(f"/v1/cases/{first_case}/portal/clients/{pat}", headers=staff(ALICE))
-    refiled = open_case(client)
+def test_an_address_live_for_another_client_is_a_409(client):
+    invited_subject(client, open_case(client), email="shared@example.test")
 
-    response = invite(client, refiled, email="pat@example.test")
-
-    assert response.status_code == 201
-    assert response.json()["subject"] == pat
+    with pytest.raises(AssertionError, match="ConflictError"):
+        invited_subject(client, open_case(client), email="shared@example.test")
 
 
-def test_a_client_with_live_access_cannot_be_invited_to_a_second_case(client):
-    first_case = open_case(client)
-    invited_subject(client, first_case)
-    second_case = open_case(client)
+def test_an_address_this_firm_does_not_know_is_a_409(client, directory):
+    directory.create_user("colleague@example.test")  # a staff seat, say
 
-    response = invite(client, second_case, email="pat@example.test")
-
-    assert response.status_code == 409
+    with pytest.raises(AssertionError, match="ConflictError"):
+        invited_subject(client, open_case(client), email="colleague@example.test")
 
 
 @pytest.mark.parametrize(
-    ("caller", "status"),
-    [(BOB, 403), (DANA, 201), (ALICE, 201)],
-    ids=["not-granted", "granted", "admin"],
+    ("caller", "status"), [(BOB, 403), (ERIN, 403), (DANA, 201), (CAROL, 404)]
 )
-def test_inviting_needs_the_client_portal_feature(client, caller, status):
-    case_id = open_case(client)
-
-    assert (
-        invite(client, case_id, email="pat@example.test", caller=caller).status_code
-        == status
-    )
-
-
-def test_another_firms_case_is_a_404(client):
-    case_id = open_case(client)
-
-    response = invite(client, case_id, email="pat@example.test", caller=CAROL)
-
-    assert response.status_code == 404
-
-
-# ── Resend and revoke ───────────────────────────────────────────
-
-
-def test_an_unused_invitation_is_resent_through_cognito_and_the_mailer(
-    client, directory, mailer
+def test_inviting_needs_client_portal_and_clients_and_the_firms_own_client(
+    client, caller, status
 ):
     case_id = open_case(client)
-    pat = invited_subject(client, case_id)
-
-    response = client.post(
-        f"/v1/cases/{case_id}/portal/clients/{pat}/resend", headers=staff(ALICE)
+    client_id = client_of(client, case_id)
+    record = client.get(f"/v1/firm/clients/{client_id}", headers=staff(ALICE))
+    client.put(
+        f"/v1/firm/clients/{client_id}",
+        json={**record.json(), "email": "pat@example.test"},
+        headers=staff(ALICE),
     )
 
-    assert response.status_code == 204
-    assert directory.resent == ["pat@example.test"]
+    assert firm_portal(client, client_id, "invitation", caller).status_code == status
+
+
+def test_an_unused_invitation_is_resent_and_a_used_one_is_not(client, mailer):
+    case_id = open_case(client)
+    pat = invited_subject(client, case_id)
+    pat_client = client_of(client, case_id)
+
+    assert firm_portal(client, pat_client, "resend").status_code == 200
     assert len(mailer.sent) == 2
 
+    client.get("/v1/portal/me", headers=portal(pat))
+    assert firm_portal(client, pat_client, "resend").status_code == 409
 
-def test_a_used_invitation_is_not_resent(client):
+
+def test_revoking_is_logged_under_the_client_and_twice_is_a_409(client, access_log):
+    case_id = open_case(client)
+    invited_subject(client, case_id)
+    pat_client = client_of(client, case_id)
+
+    response = firm_portal(client, pat_client, "revoke")
+
+    assert response.json()["portal"]["status"] == "revoked"
+    row = access_log.events[-1]
+    assert (row.client_id, row.action) == (pat_client, "portal.revoke")
+    assert firm_portal(client, pat_client, "revoke").status_code == 409
+
+
+def test_a_client_never_invited_is_a_404_to_revoke(client):
+    never = client_of(client, open_case(client))
+
+    assert firm_portal(client, never, "revoke").status_code == 404
+
+
+# ── Archive and merge ───────────────────────────────────────────
+
+
+def test_archiving_revokes_and_unarchiving_does_not_restore(client, access_log):
     case_id = open_case(client)
     pat = invited_subject(client, case_id)
-    client.get("/v1/portal/me", headers=portal(pat))
+    pat_client = client_of(client, case_id)
+    status_url = f"/v1/firm/clients/{pat_client}/status"
 
-    response = client.post(
-        f"/v1/cases/{case_id}/portal/clients/{pat}/resend", headers=staff(ALICE)
+    archived = client.put(status_url, json={"status": "archived"}, headers=staff(ALICE))
+
+    assert archived.status_code == 200, archived.json()
+    assert [e.action for e in access_log.events[-2:]] == [
+        "client.update",
+        "portal.revoke",
+    ]
+    assert client.get("/v1/portal/me", headers=portal(pat)).status_code == 403
+    client.put(status_url, json={"status": "active"}, headers=staff(ALICE))
+    assert client.get("/v1/portal/me", headers=portal(pat)).status_code == 403
+
+
+def merge(client, survivor: str, merged: str):
+    return client.post(
+        f"/v1/firm/clients/{survivor}/merge",
+        json={"merged_client_id": merged},
+        headers=staff(ALICE),
     )
+
+
+def test_a_merge_moves_the_access_to_the_survivor(client):
+    merged_case = open_case(client)
+    pat = invited_subject(client, merged_case)
+    merged = client_of(client, merged_case)
+    survivor_case = open_case(client)
+    survivor = client_of(client, survivor_case)
+
+    response = merge(client, survivor, merged)
+
+    assert response.status_code == 200, response.json()
+    [row] = panel(client, merged_case)
+    assert row["clientId"] == survivor
+    assert row["portal"]["subject"] == pat
+    listed = sorted(c["id"] for c in cases_of(client, pat))
+    assert listed == sorted([merged_case, survivor_case])
+
+
+def test_a_merge_of_two_live_logins_is_refused(client):
+    first = open_case(client)
+    second = open_case(client)
+    invited_subject(client, first, email="one@example.test")
+    invited_subject(client, second, email="two@example.test")
+
+    response = merge(client, client_of(client, first), client_of(client, second))
 
     assert response.status_code == 409
+    assert client_of(client, second) != client_of(client, first)
 
 
-def test_revoking_is_logged_with_the_roles_and_frees_them(client, access_log):
+# ── Hidden, and the shared login on a joint case ────────────────
+
+
+def joint_case(client) -> tuple[str, str, str]:
+    one = add_client(client, staff(ALICE))
+    two = add_client(client, staff(ALICE))
+    return open_case(client, client_ids=[one, two]), one, two
+
+
+def test_hiding_needs_a_case_the_caller_sees_and_a_debtor_on_it(client):
     case_id = open_case(client)
-    pat = invited_subject(client, case_id, roles=["debtor_2"])
+    pat_client = client_of(client, case_id)
 
-    response = client.delete(
-        f"/v1/cases/{case_id}/portal/clients/{pat}", headers=staff(ALICE)
+    assert hide(client, case_id, "someone-else").status_code == 404
+    other_firm = open_case(client, CAROL)
+    assert hide(client, other_firm, pat_client).status_code == 404
+    bad = client.put(
+        f"/v1/cases/{case_id}/portal/clients/{pat_client}",
+        json={"hidden": "yes"},
+        headers=staff(ALICE),
     )
-
-    assert response.json()["status"] == "revoked"
-    assert (access_log.events[-1].action, access_log.events[-1].roles) == (
-        "client.revoke",
-        "debtor_2",
-    )
-    assert (
-        invite(
-            client, case_id, email="sam@example.test", roles=["debtor_2"]
-        ).status_code
-        == 201
-    )
+    assert bad.status_code == 400
 
 
-def test_a_client_on_another_case_is_a_404_on_this_one(client):
-    case_id = open_case(client)
+def test_a_shared_login_answers_for_both_debtors(client, access_log):
+    case_id, one, _ = joint_case(client)
     pat = invited_subject(client, case_id)
-    other = open_case(client)
+    assert cases_of(client, pat)[0]["roles"] == ["debtor_1"]
 
-    response = client.delete(
-        f"/v1/cases/{other}/portal/clients/{pat}", headers=staff(ALICE)
+    shared = share(client, case_id, one)
+
+    assert shared.status_code == 200, shared.json()
+    assert cases_of(client, pat)[0]["roles"] == ["debtor_1", "debtor_2"]
+    row = next(e for e in reversed(access_log.events) if e.action == "portal.share")
+    assert (row.case_id, row.about_client_id, row.roles) == (
+        case_id,
+        one,
+        "debtor_1,debtor_2",
     )
+    assert [r["sharedLogin"] for r in panel(client, case_id)] == [True, False]
 
-    assert response.status_code == 404
+
+def test_a_share_is_refused_while_the_other_debtor_has_their_own_access(client):
+    case_id, one, _ = joint_case(client)
+    invited_subject(client, case_id)
+    invited_subject(client, case_id, email="sam@example.test", role="debtor_2")
+
+    assert share(client, case_id, one).status_code == 409
+
+
+def test_inviting_the_other_debtor_ends_the_share(client, access_log):
+    case_id, one, _ = joint_case(client)
+    pat = invited_subject(client, case_id)
+    share(client, case_id, one)
+
+    sam = invited_subject(client, case_id, email="sam@example.test", role="debtor_2")
+
+    assert cases_of(client, pat)[0]["roles"] == ["debtor_1"]
+    assert cases_of(client, sam)[0]["roles"] == ["debtor_2"]
+    unshare = next(e for e in access_log.events if e.action == "portal.unshare")
+    assert (unshare.case_id, unshare.about_client_id) == (case_id, one)
+
+
+def test_ending_a_share(client):
+    case_id, one, _ = joint_case(client)
+    pat = invited_subject(client, case_id)
+    url = f"/v1/cases/{case_id}/portal/shared-login"
+    share(client, case_id, one)
+
+    assert client.delete(url, headers=staff(ALICE)).status_code == 204
+    assert cases_of(client, pat)[0]["roles"] == ["debtor_1"]
+    assert client.delete(url, headers=staff(ALICE)).status_code == 404
 
 
 # ── The questionnaire (ADR 0023 PR 3 / #362) ────────────────────
@@ -598,16 +755,30 @@ def questionnaire_save(**overrides: dict[str, object]) -> dict[str, object]:
     }
 
 
+CASE_OF: dict[str, str] = {}
+
+
+def questionnaire_url(subject: str) -> str:
+    return f"/v1/portal/cases/{CASE_OF[subject]}/questionnaire"
+
+
+def invited_to_new_case(client) -> str:
+    case_id = open_case(client)
+    subject = invited_subject(client, case_id)
+    CASE_OF[subject] = case_id
+    return subject
+
+
 def client_section_ids(client, subject: str) -> list[str]:
-    response = client.get("/v1/portal/questionnaire", headers=portal(subject))
+    response = client.get(questionnaire_url(subject), headers=portal(subject))
     assert response.status_code == 200, response.json()
     return [section["id"] for section in response.json()["sections"]]
 
 
 def test_a_client_of_a_firm_that_configured_nothing_sees_every_section(client):
-    pat = invited_subject(client, open_case(client))
+    pat = invited_to_new_case(client)
 
-    response = client.get("/v1/portal/questionnaire", headers=portal(pat))
+    response = client.get(questionnaire_url(pat), headers=portal(pat))
 
     assert response.status_code == 200
     body = response.json()
@@ -618,7 +789,7 @@ def test_a_client_of_a_firm_that_configured_nothing_sees_every_section(client):
 
 def test_a_section_switched_off_is_gone_for_the_client_and_kept_for_staff(client):
     # The ADR's done-when for PR 3, in-process.
-    pat = invited_subject(client, open_case(client))
+    pat = invited_to_new_case(client)
     saved = client.put(
         "/v1/firm/questionnaire",
         json=questionnaire_save(expenses={"enabled": False}),
@@ -644,14 +815,14 @@ def test_a_section_switched_off_is_gone_for_the_client_and_kept_for_staff(client
 
 
 def test_the_firms_instructions_reach_its_client(client):
-    pat = invited_subject(client, open_case(client))
+    pat = invited_to_new_case(client)
     client.put(
         "/v1/firm/questionnaire",
         json=questionnaire_save(debts={"instructions": "Bring your statements."}),
         headers=staff(ALICE),
     )
 
-    body = client.get("/v1/portal/questionnaire", headers=portal(pat)).json()
+    body = client.get(questionnaire_url(pat), headers=portal(pat)).json()
 
     debts = {k: v for k, v in body["sections"][2].items() if k != "questions"}
     assert debts == {
@@ -662,7 +833,7 @@ def test_the_firms_instructions_reach_its_client(client):
 
 
 def test_reset_to_defaults_shows_the_client_every_section_again(client):
-    pat = invited_subject(client, open_case(client))
+    pat = invited_to_new_case(client)
     client.put(
         "/v1/firm/questionnaire",
         json=questionnaire_save(other={"enabled": False}),
@@ -684,7 +855,7 @@ def test_resetting_a_firm_already_on_the_defaults_is_not_an_error(client):
 
 
 def test_another_firms_config_does_not_reach_this_firms_client(client):
-    pat = invited_subject(client, open_case(client))
+    pat = invited_to_new_case(client)
 
     client.put(
         "/v1/firm/questionnaire",
@@ -726,19 +897,18 @@ def test_the_questionnaire_config_is_a_firm_administration_setting(
 def test_reading_the_questionnaire_is_on_the_access_log_as_the_client(
     client, access_log
 ):
-    pat = invited_subject(client, open_case(client))
+    pat = invited_to_new_case(client)
 
-    client.get("/v1/portal/questionnaire", headers=portal(pat))
+    client.get(questionnaire_url(pat), headers=portal(pat))
 
     assert actions(access_log)[-1] == ("portal.read", "allowed", pat)
 
 
 def test_a_revoked_client_cannot_read_the_questionnaire(client):
-    case_id = open_case(client)
-    pat = invited_subject(client, case_id)
-    client.delete(f"/v1/cases/{case_id}/portal/clients/{pat}", headers=staff(ALICE))
+    pat = invited_to_new_case(client)
+    firm_portal(client, client_of(client, CASE_OF[pat]), "revoke")
 
-    response = client.get("/v1/portal/questionnaire", headers=portal(pat))
+    response = client.get(questionnaire_url(pat), headers=portal(pat))
 
     assert response.status_code == 403
 
@@ -779,9 +949,26 @@ def test_every_portal_rule_admits_clients_and_no_other_rule_does(app):
     assert any(path.startswith("/v1/portal/") for path, _, _ in _rules(app))
 
 
+def test_every_portal_case_route_goes_through_the_case_check(app):
+    """#501: a route under /v1/portal/cases/{case_id}/ never holds a case id
+    the check has not passed — it takes `PortalCaseDep`."""
+    case_routes = [
+        route
+        for route in api_routes()
+        if route.path.startswith("/v1/portal/cases/{case_id}")
+    ]
+    unchecked = [
+        route.path
+        for route in case_routes
+        if portal_case not in dependency_calls(route.dependant)
+    ]
+    assert case_routes
+    assert not unchecked, unchecked
+
+
 def test_no_route_outside_the_portal_accepts_a_portal_token(app, client):
-    """The behavioural half: a VALID portal token, for a client with a live
-    binding, sent to every rule outside /v1/portal/. Each must answer 401 —
+    """The behavioural half: a VALID portal token, for a client with live
+    access, sent to every route outside /v1/portal/. Each must answer 401 —
     the staff verify profile refusing the client id — except the public
     routes, which read no token at all."""
     case_id = open_case(client)
@@ -813,13 +1000,14 @@ def test_no_portal_route_accepts_a_staff_token(app, client):
     assert not refused
 
 
-def test_the_portal_reads_the_case_only_through_the_binding_projection():
-    """ADR 0023 decision 4, pinned at the source: the portal routes never
-    hand a store an `accessor=` (every staff-shaped case read takes one —
-    `CaseStore.get`, the listings) and never use the worker's accessor-less
-    read. The case reaches a client only as `CaseStore.public_status`."""
-    source = inspect.getsource(portal_routes)
-
-    assert "accessor=" not in source
-    assert "read_for_worker" not in source
-    assert ".public_status(" in source
+def test_the_portal_reads_the_case_only_through_the_projection():
+    """ADR 0023 decision 4, pinned at the source: the portal routes and the
+    case check never hand a store an `accessor=` (every staff-shaped case
+    read takes one — `CaseStore.get`, the listings) and never use the
+    worker's accessor-less read. The case reaches a client only as
+    `CaseStore.public_status`, inside the check."""
+    for module in (portal_routes, client_auth):
+        source = inspect.getsource(module)
+        assert "accessor=" not in source
+        assert "read_for_worker" not in source
+    assert ".public_status(" in inspect.getsource(client_auth)

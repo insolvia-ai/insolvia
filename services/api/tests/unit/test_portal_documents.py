@@ -28,9 +28,7 @@ from insolvia_api.api.routes import portal_documents as portal_documents_routes
 from insolvia_api.core.config import load_config
 from insolvia_core.adapters.memory.access_log import MemoryAccessLog
 from insolvia_core.adapters.memory.case_store import MemoryCaseStore
-from insolvia_core.adapters.memory.client_binding_store import (
-    MemoryClientBindingStore,
-)
+from insolvia_core.adapters.memory.debtor_store import MemoryDebtorStore
 from insolvia_core.adapters.memory.document_blobs import MemoryDocumentBlobStore
 from insolvia_core.adapters.memory.document_request_store import (
     MemoryDocumentRequestStore,
@@ -38,11 +36,16 @@ from insolvia_core.adapters.memory.document_request_store import (
 from insolvia_core.adapters.memory.document_store import MemoryDocumentStore
 from insolvia_core.adapters.memory.firm_store import MemoryFirmStore
 from insolvia_core.adapters.memory.jwks_provider import StaticJwksProvider
+from insolvia_core.adapters.memory.portal_access_store import (
+    MemoryPortalAccessStore,
+)
+from insolvia_core.adapters.memory.tax_id_cipher import LocalTaxIdCipher
+from insolvia_core.adapters.memory.tax_id_store import MemoryTaxIdStore
 from insolvia_core.adapters.memory.user_directory import MemoryUserDirectory
 from insolvia_core.document_requests import DEFAULT_CHECKLIST
 from insolvia_core.firms import ADD_EDIT, CLIENT_PORTAL, FIRM_ADMINISTRATION
 
-from tests.unit.opening import with_client
+from tests.unit.opening import case_client_id, portal_invite, with_client
 from tests.unit.test_portal_routes import (
     _PRIVATE_KEY,
     ALICE,
@@ -84,6 +87,8 @@ class World:
         self.firms.add_user(member(BOB))
         self.firms.add_user(member(CAROL, FIRM_B, is_admin=True))
         self.access_log = MemoryAccessLog()
+        self.case_of: dict[str, str] = {}
+        self.debtors = MemoryDebtorStore()
         self.documents = MemoryDocumentStore()
         self.blobs = MemoryDocumentBlobStore()
         self.requests = MemoryDocumentRequestStore()
@@ -102,11 +107,15 @@ class World:
                 waitlist_store=MemoryWaitlistStore(),
                 mailer=InMemoryMailerClient(),
                 jwks_provider=StaticJwksProvider({KID: _PRIVATE_KEY.public_key()}),
-                case_store=MemoryCaseStore(),
+                case_store=MemoryCaseStore(debtor_store=self.debtors),
+                debtor_store=self.debtors,
+                # The staff debtor read (finding a case's client) requires them.
+                tax_id_store=MemoryTaxIdStore(),
+                tax_id_cipher=LocalTaxIdCipher(),
                 access_log=self.access_log,
                 firm_store=self.firms,
                 user_directory=MemoryUserDirectory(),
-                client_binding_store=MemoryClientBindingStore(),
+                portal_access_store=MemoryPortalAccessStore(),
                 document_store=self.documents,
                 document_blobs=self.blobs,
                 document_request_store=self.requests,
@@ -129,14 +138,14 @@ class World:
         assert response.status_code == 201, response.json()
         return str(response.json()["id"])
 
-    def invite(self, case_id: str, email: str = "pat@example.test", **body) -> str:
-        response = self.client.post(
-            f"/v1/cases/{case_id}/portal/invitation",
-            json={"email": email, "displayName": "Pat Example", **body},
-            headers=staff(ALICE),
-        )
-        assert response.status_code == 201, response.json()
-        return str(response.json()["subject"])
+    def invite(self, case_id: str, email: str = "pat@example.test") -> str:
+        subject = portal_invite(self.client, staff(ALICE), case_id, email=email)
+        self.case_of[subject] = case_id
+        return subject
+
+    def url(self, subject: str, path: str) -> str:
+        """A portal URL on the case `subject` was invited to."""
+        return f"/v1/portal/cases/{self.case_of[subject]}/{path}"
 
     def apply_checklist(self, case_id: str) -> dict:
         response = self.client.post(
@@ -156,7 +165,7 @@ class World:
     def client_upload(self, subject: str, request_id: str, **body) -> dict:
         """Create, PUT (the blob store's stand-in) and complete."""
         created = self.client.post(
-            "/v1/portal/documents",
+            self.url(subject, "documents"),
             json={**UPLOAD, "requestId": request_id, **body},
             headers=portal(subject),
         )
@@ -168,7 +177,7 @@ class World:
         ]
         self.blobs.accept_upload(stored.storage_ref, byte_size=stored.byte_size)
         completed = self.client.post(
-            f"/v1/portal/documents/{document['id']}/complete",
+            self.url(subject, f"documents/{document['id']}/complete"),
             headers=portal(subject),
         )
         assert completed.status_code == 200, completed.json()
@@ -200,7 +209,7 @@ def test_a_client_upload_satisfies_its_request_and_the_case_counts_it(world):
         "waived": 0,
     }
 
-    seen = world.client.get("/v1/portal/document-requests", headers=portal(pat))
+    seen = world.client.get(world.url(pat, "document-requests"), headers=portal(pat))
     assert seen.status_code == 200
     bank = by_title(seen.json()["requests"], "Bank statements")
     assert bank["status"] == "requested"
@@ -220,7 +229,9 @@ def test_a_client_upload_satisfies_its_request_and_the_case_counts_it(world):
         "waived": 0,
     }
 
-    mine = world.client.get("/v1/portal/document-requests", headers=portal(pat)).json()
+    mine = world.client.get(
+        world.url(pat, "document-requests"), headers=portal(pat)
+    ).json()
     assert by_title(mine["requests"], "Bank statements")["status"] == "received"
     assert [
         u["id"] for u in by_title(mine["requests"], "Bank statements")["uploads"]
@@ -302,7 +313,9 @@ def test_a_client_sees_their_own_uploads_and_never_a_staff_one(world):
         headers=staff(ALICE),
     )
 
-    body = world.client.get("/v1/portal/document-requests", headers=portal(pat)).json()
+    body = world.client.get(
+        world.url(pat, "document-requests"), headers=portal(pat)
+    ).json()
 
     seen = by_title(body["requests"], "Bank statements")
     # Received — by the firm's upload — and nothing of that upload shown.
@@ -323,7 +336,7 @@ def test_a_client_cannot_complete_a_staff_upload(world):
     document_id = created.json()["document"]["id"]
 
     response = world.client.post(
-        f"/v1/portal/documents/{document_id}/complete", headers=portal(pat)
+        world.url(pat, f"documents/{document_id}/complete"), headers=portal(pat)
     )
 
     assert response.status_code == 404
@@ -335,7 +348,7 @@ def test_the_portal_upload_answer_names_no_case(world):
     bank = by_title(world.apply_checklist(case_id)["requests"], "Bank statements")
 
     response = world.client.post(
-        "/v1/portal/documents",
+        world.url(pat, "documents"),
         json={**UPLOAD, "requestId": bank["id"]},
         headers=portal(pat),
     )
@@ -362,7 +375,7 @@ def test_a_waived_request_takes_no_upload(world):
     assert waived.status_code == 200
 
     response = world.client.post(
-        "/v1/portal/documents",
+        world.url(pat, "documents"),
         json={**UPLOAD, "requestId": bank["id"]},
         headers=portal(pat),
     )
@@ -379,7 +392,7 @@ def test_another_cases_request_does_not_resolve_for_the_client(world):
     foreign = world.apply_checklist(other)["requests"][0]
 
     response = world.client.post(
-        "/v1/portal/documents",
+        world.url(pat, "documents"),
         json={**UPLOAD, "requestId": foreign["id"]},
         headers=portal(pat),
     )
@@ -393,7 +406,7 @@ def test_an_upload_names_a_request(world):
     pat = world.invite(case_id)
 
     response = world.client.post(
-        "/v1/portal/documents", json=UPLOAD, headers=portal(pat)
+        world.url(pat, "documents"), json=UPLOAD, headers=portal(pat)
     )
 
     assert response.status_code == 400
@@ -404,12 +417,13 @@ def test_a_revoked_client_cannot_upload(world):
     case_id = world.open_case()
     pat = world.invite(case_id)
     bank = by_title(world.apply_checklist(case_id)["requests"], "Bank statements")
-    world.client.delete(
-        f"/v1/cases/{case_id}/portal/clients/{pat}", headers=staff(ALICE)
+    client_id = case_client_id(world.client, staff(ALICE), case_id)
+    world.client.post(
+        f"/v1/firm/clients/{client_id}/portal/revoke", headers=staff(ALICE)
     )
 
     response = world.client.post(
-        "/v1/portal/documents",
+        world.url(pat, "documents"),
         json={**UPLOAD, "requestId": bank["id"]},
         headers=portal(pat),
     )
@@ -426,7 +440,7 @@ def test_every_portal_document_request_is_logged_as_the_client(world):
     bank = by_title(world.apply_checklist(case_id)["requests"], "Bank statements")
     before = len(world.access_log.events)
 
-    world.client.get("/v1/portal/document-requests", headers=portal(pat))
+    world.client.get(world.url(pat, "document-requests"), headers=portal(pat))
     world.client_upload(pat, bank["id"])
 
     rows = [
@@ -440,13 +454,13 @@ def test_every_portal_document_request_is_logged_as_the_client(world):
     ]
 
 
-def test_the_portal_documents_module_reads_the_case_only_through_the_binding():
-    """ADR 0023 decision 4 at the source, test_portal_routes.py's check for
-    this module."""
+def test_the_portal_documents_module_reaches_a_case_only_through_the_check():
+    """ADR 0023 decision 4 at the source: no staff read of a case, and every
+    case comes from the case check, `PortalCaseDep` (#501)."""
     source = inspect.getsource(portal_documents_routes)
     assert "accessor=" not in source
     assert "read_for_worker" not in source
-    assert ".public_status(" in source
+    assert "case: PortalCaseDep" in source
 
 
 # ── Staff: a case's requests ────────────────────────────────────

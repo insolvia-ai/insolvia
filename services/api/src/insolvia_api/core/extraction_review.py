@@ -63,10 +63,10 @@ from insolvia_core.candidates import (
 )
 from insolvia_core.case_collections import COLLECTIONS
 from insolvia_core.case_entities import EntityDraft, entity_body, parse_entity
-from insolvia_core.clients import CLIENT_ROLES
 from insolvia_core.debtors import Debtor, DebtorDraft, debtor_body, parse_debtor
 from insolvia_core.errors import FieldValidationError, ValidationError
 from insolvia_core.fields import prune_body, timestamp
+from insolvia_core.portal_access import CLIENT_ROLES
 from insolvia_core.provenance import populated_paths, provenance_json
 
 if TYPE_CHECKING:

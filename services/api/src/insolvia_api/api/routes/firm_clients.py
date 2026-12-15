@@ -38,6 +38,7 @@ from insolvia_core.cases import case_json
 from insolvia_core.client_merge import merge_clients
 from insolvia_core.errors import ConflictError, FieldValidationError, NotFoundError
 from insolvia_core.firm_clients import (
+    ARCHIVED,
     FirmClient,
     create_firm_client,
     firm_client_json,
@@ -52,8 +53,10 @@ from insolvia_core.firms import ADD_EDIT, CASES, CLIENTS, VIEW_ONLY
 from insolvia_core.ports import AccessLog, FirmStore
 
 from insolvia_api.api.auth import permitted
+from insolvia_api.api.client_auth import portal_access_store
 from insolvia_api.api.dependencies import ApiDependencies, Deps
 from insolvia_api.api.errors import responses
+from insolvia_api.api.routes.portal_invitations import revoke_access
 from insolvia_api.api.routing import WireRoute, max_body
 from insolvia_api.api.schemas import firm_clients as wire
 from insolvia_api.api.schemas.cases import Case
@@ -229,7 +232,9 @@ def set_client_status(
 ) -> wire.FirmClient:
     """Archive a client (`{"status": "archived"}`), or bring one back
     (`"active"`). A status write, never a delete — ADR 0022. Logged as a
-    `client.update`: archiving is an edit to the record, not a new verb."""
+    `client.update`: archiving is an edit to the record, not a new verb.
+    Archiving also revokes the client's portal access (plus `portal.revoke`);
+    unarchiving does not restore it."""
     store, access_log = _stores(deps)
     status = parse_client_status(body.model_dump(exclude_unset=True))
     existing = store.get_client(accessor.firm_id, client_id)
@@ -240,6 +245,10 @@ def set_client_status(
     response = _write(
         store, access_log, accessor, set_firm_client_status(existing, status)
     )
+    if status == ARCHIVED:
+        # Archiving revokes portal access in the same act (#489); restoring
+        # does not give it back.
+        revoke_access(deps, accessor, client_id)
     logger.info("client status changed", extra={"status": status})
     return response
 
@@ -322,9 +331,9 @@ def merge_client(
 
     - survivor unknown or another firm's: 404 (the anti-oracle answer);
     - `merged_client_id` unknown, or the same id: 400 keyed to that field;
-    - either client merged, archived, in another merge, or both of them
-      debtors on one case: 409 — the request is fine, the clients' state
-      does not admit it.
+    - either client merged, archived, in another merge, both of them
+      debtors on one case, or both holding live portal logins: 409 — the
+      request is fine, the clients' state does not admit it.
 
     Logged as `client.merge` under BOTH clients' ids — a refused one as
     `denied` under whichever could not be reached.
@@ -343,7 +352,20 @@ def merge_client(
     if debtor_store is None:
         raise RuntimeError("debtor store is not composed")
 
+    # Portal access (#489): refused while both clients have live access with
+    # different logins — checked BEFORE the merge writes anything — and
+    # otherwise the row (and the per-case facts) move to the survivor once
+    # the merge has landed. `move` re-checks under its own lock.
+    portal = portal_access_store(deps)
+    theirs = portal.get(accessor.firm_id, merged.id)
+    ours = portal.get(accessor.firm_id, survivor.id)
+    if theirs and ours and theirs.live and ours.live and theirs.subject != ours.subject:
+        raise ConflictError(
+            "Both clients have portal access with different logins. Revoke one "
+            "before merging."
+        )
     result = merge_clients(store, debtor_store, survivor=survivor, merged=merged)
+    portal.move(accessor.firm_id, merged.id, survivor.id)
     _log(access_log, accessor, merged.id, "client.merge", found=True)
     _log(access_log, accessor, survivor.id, "client.merge", found=True)
     # GLBA: that two records became one — no name, no id.

@@ -7,7 +7,7 @@ across `StaffPrincipal` and `Member`, because the portal has no
 
     @router.get("/v1/portal/me")
     def portal_me(client: Client) -> wire.PortalMe: ... # 401 not a portal token,
-                                                    # 403 no live binding
+                                                    # 403 no live access
 
 `principal: ClientPrincipal` is the token alone, for an `origin`.
 
@@ -22,30 +22,42 @@ check, since Cognito access tokens carry no `aud` (ADR 0016's pattern).
 
 ## What it resolves, and why by primary key
 
-The binding (`insolvia_core.clients`). The by-subject index answers "which
-firm", eventually consistently; the row is then re-read by PRIMARY KEY,
-strongly consistent, so a revocation takes effect on the very next request
-rather than whenever the index catches up. Then the firm, so a suspended firm's
-clients are suspended with it — `member`'s second read, for the same
-reason. Neither is cached beyond the request: a revoked binding that kept
-working would be the one staleness that is a security property.
+The client's portal access (`insolvia_core.portal_access`, #501). The
+subject's LIVE rows answer "which firm" — revoked rows are ignored, so a
+revoked one never turns a request into a 500 — and the one row is then
+re-read by PRIMARY KEY, so a revocation takes effect on the very next
+request. More than one live row cannot happen until #491 (a second firm's
+invitation stays refused) and is a 403 with a logged reason, never a guess.
+Then the firm, so a suspended firm's clients are suspended with it. Nothing
+is cached beyond the request: revoked access that kept working would be the
+one staleness that is a security property.
+
+## The case check — `PortalCaseDep`
+
+Every `/v1/portal/cases/{case_id}/` route takes `case: PortalCaseDep`, which
+reads `case_id` from the path and hands the route a `PortalCase` (the case
+id, the roles, the public status) — so a route never holds a case id it has
+not checked. A case passes when it belongs to the client's firm, has a debtor
+naming this client (the per-case shared-login fact adds the other role), and
+is not hidden for them. Anything else is a 404 — the same answer as a case
+that does not exist — and a `denied` row under the case.
+tests/unit/test_portal_routes.py walks the route table to prove every such
+route takes it.
 
 ## What a refusal records
 
-A binding that exists and no longer admits its holder — revoked, or its firm
-suspended — answers 403 AND writes a `denied` access-log row against the
-binding's case, the client's subject as principal: that is what a person
-whose access was withdrawn trying anyway looks like, and it is the row ADR
-0023's threat model promises. A subject with no binding at all has no case to
-record against; it answers the same 403 and leaves only the metadata log line.
-
-The action is `portal.read` for a safe method and `portal.answer` otherwise —
-the verb the request would have been.
+Access that exists and no longer admits its holder — revoked, or its firm
+suspended — answers 403 AND writes a `denied` access-log row under the
+client (`CLIENT#<client_id>`), the login's subject as principal. A subject
+with no live access leaves only the metadata log line. The action is
+`portal.read` for a safe method and `portal.answer` otherwise — the verb the
+request would have been.
 """
 
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import Annotated, NoReturn
 
 from fastapi import Depends, Request, Security
@@ -57,9 +69,15 @@ from insolvia_core.auth import (
     AuthSettings,
     portal_settings_or_raise,
 )
-from insolvia_core.clients import INVITED, ClientBinding, activate
-from insolvia_core.errors import ForbiddenError
-from insolvia_core.ports import ClientBindingStore
+from insolvia_core.errors import ForbiddenError, NotFoundError
+from insolvia_core.portal_access import (
+    INVITED,
+    CasePublicStatus,
+    PortalAccess,
+    activate,
+    case_roles,
+)
+from insolvia_core.ports import PortalAccessStore
 
 from insolvia_api.api.auth import (
     Principal,
@@ -88,32 +106,46 @@ def portal_settings(deps: ApiDependencies) -> AuthSettings:
     )
 
 
-def _bindings(deps: ApiDependencies) -> ClientBindingStore:
-    store = deps.client_binding_store
+@dataclass(frozen=True)
+class PortalCase:
+    """A case the portal's case check passed for this request: its id, the
+    filing roles the client answers for on it, and its public status."""
+
+    case_id: str
+    roles: tuple[str, ...]
+    status: CasePublicStatus
+
+
+def portal_access_store(deps: ApiDependencies) -> PortalAccessStore:
+    store = deps.portal_access_store
     if store is None:
         # A composition bug, not a caller error — the same rule
         # find_accessor applies to a missing firm store.
-        raise RuntimeError("client binding store is not composed")
+        raise RuntimeError("portal access store is not composed")
     return store
 
 
+def _action(method: str) -> str:
+    return "portal.read" if method in _SAFE_METHODS else "portal.answer"
+
+
 def _refuse(
-    deps: ApiDependencies, binding: ClientBinding, *, method: str, reason: str
+    deps: ApiDependencies, access: PortalAccess, *, method: str, reason: str
 ) -> NoReturn:
-    """A binding that no longer admits its holder: log the denial against its
-    case, then 403."""
+    """Access that no longer admits its holder: log the denial under the
+    client, then 403."""
     access_log = deps.access_log
     if access_log is None:
         raise RuntimeError("access log is not composed")
     access_log.record(
         record_access(
-            case_id=binding.case_id,
-            principal=binding.subject,
-            action="portal.read" if method in _SAFE_METHODS else "portal.answer",
+            client_id=access.client_id,
+            principal=access.subject,
+            action=_action(method),
             outcome="denied",
         )
     )
-    # A category, never the subject or the case.
+    # A category, never the subject or the client.
     logger.info("client unresolved", extra={"reason": reason})
     raise ForbiddenError(_REFUSED)
 
@@ -121,41 +153,87 @@ def _refuse(
 def resolve_client(
     deps: ApiDependencies, principal: Principal, *, method: str
 ) -> ClientAccessor:
-    """The caller's live binding and active firm, or a 403. `method` is the
-    request's, for the verb a refusal records."""
-    store = _bindings(deps)
+    """The caller's live portal access and active firm, or a 403. `method`
+    is the request's, for the verb a refusal records."""
+    store = portal_access_store(deps)
     found = store.find(principal.subject)
-    if found is None:
-        logger.info("client unresolved", extra={"reason": "no_binding"})
+    if not found:
+        logger.info("client unresolved", extra={"reason": "no_access"})
+        raise ForbiddenError(_REFUSED)
+    if len(found) > 1:
+        # Cannot happen until #491 lets a second firm invite a login.
+        logger.warning("client unresolved", extra={"reason": "more_than_one_firm"})
         raise ForbiddenError(_REFUSED)
 
-    # Re-read by primary key: the index is eventually consistent, the row is
-    # not, and a revocation must not wait for the index.
-    binding = store.get(found.firm_id, principal.subject)
-    if binding is None:
-        logger.info("client unresolved", extra={"reason": "no_binding"})
+    # Re-read by primary key: a revocation must apply on the next request.
+    access = store.get(found[0].firm_id, found[0].client_id)
+    if access is None or access.subject != principal.subject:
+        logger.info("client unresolved", extra={"reason": "no_access"})
         raise ForbiddenError(_REFUSED)
-    if not binding.live:
-        _refuse(deps, binding, method=method, reason="binding_revoked")
+    if not access.live:
+        _refuse(deps, access, method=method, reason="access_revoked")
 
     firm_store = deps.firm_store
     if firm_store is None:
         raise RuntimeError("firm store is not composed")
-    firm = firm_store.get_firm(binding.firm_id)
+    firm = firm_store.get_firm(access.firm_id)
     if firm is None or firm.status != "active":
-        _refuse(deps, binding, method=method, reason="firm_not_active")
+        _refuse(deps, access, method=method, reason="firm_not_active")
 
-    if binding.status == INVITED:
+    if access.status == INVITED:
         # The first request after the client's first sign-in. Written here,
-        # once, rather than on every request: the store is asked only when
-        # the status actually changes.
-        activated = store.update(activate(binding))
+        # once, rather than on every request.
+        activated = store.update(activate(access))
         if activated is None:
-            # Revoked-and-gone between the read and the write.
             raise ForbiddenError(_REFUSED)
-        binding = activated
+        access = activated
 
-    return ClientAccessor(firm=firm, binding=binding)
+    return ClientAccessor(firm=firm, access=access)
+
+
+def check_case(
+    deps: ApiDependencies, client: ClientAccessor, case_id: str
+) -> PortalCase | None:
+    """The portal's case check — the one place it is written: the case's
+    debtors name this client (or a shared login extends them), it is not
+    hidden for them, and it belongs to their firm. None otherwise."""
+    if deps.case_store is None or deps.debtor_store is None:
+        raise RuntimeError("the case and debtor stores are not composed")
+    facts = next(
+        (
+            fact
+            for fact in portal_access_store(deps).case_facts(case_id)
+            if fact.client_id == client.client_id
+        ),
+        None,
+    )
+    roles = case_roles(
+        client.client_id, deps.debtor_store.list_for_case(case_id), facts
+    )
+    if not roles:
+        return None
+    status = deps.case_store.public_status(client, case_id)
+    if status is None:
+        return None
+    return PortalCase(case_id=case_id, roles=roles, status=status)
+
+
+def record_portal(
+    deps: ApiDependencies, client: ClientAccessor, case: PortalCase, action: str
+) -> None:
+    """A `portal.read` / `portal.answer` row for the checked case, carrying
+    the client."""
+    access_log = deps.access_log
+    if access_log is None:
+        raise RuntimeError("access log is not composed")
+    access_log.record(
+        record_access(
+            case_id=case.case_id,
+            principal=client.subject,
+            action=action,
+            about_client_id=client.client_id,
+        )
+    )
 
 
 # --- FastAPI ----------------------------------------------------------------
@@ -167,7 +245,7 @@ def client_principal(
     _scheme: Annotated[HTTPAuthorizationCredentials | None, Security(bearer_scheme)],
 ) -> Principal:
     """401 unless the request carries a valid CLIENT-PORTAL token. For an
-    `origin` (ADR 0023 § Writes takes `client_id` and `subject` from here,
+    `origin` (ADR 0023 § Writes takes `app_client_id` and `subject` from here,
     never a body)."""
     try:
         return verify_token(
@@ -184,8 +262,35 @@ ClientPrincipal = Annotated[Principal, Depends(client_principal)]
 
 
 def client(request: Request, deps: Deps, principal: ClientPrincipal) -> ClientAccessor:
-    """403 unless the portal caller holds a live binding in an active firm."""
+    """403 unless the portal caller holds live portal access in an active
+    firm."""
     return resolve_client(deps, principal, method=request.method)
 
 
 Client = Annotated[ClientAccessor, Depends(client)]
+
+
+def portal_case(
+    case_id: str, request: Request, deps: Deps, client: Client
+) -> PortalCase:
+    """The case check for a `/v1/portal/cases/{case_id}/` route. A case that
+    fails it is a 404, recorded as a `denied` row under the case."""
+    checked = check_case(deps, client, case_id)
+    if checked is None:
+        access_log = deps.access_log
+        if access_log is None:
+            raise RuntimeError("access log is not composed")
+        access_log.record(
+            record_access(
+                case_id=case_id,
+                principal=client.subject,
+                action=_action(request.method),
+                outcome="denied",
+                about_client_id=client.client_id,
+            )
+        )
+        raise NotFoundError("case not found")
+    return checked
+
+
+PortalCaseDep = Annotated[PortalCase, Depends(portal_case)]

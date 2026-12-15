@@ -13,8 +13,8 @@ from collections.abc import Mapping
 import pytest
 from insolvia_api.api.schemas import firm, firm_clients, library_creditors
 from insolvia_api.api.schemas import portal_invitations as invitations
-from insolvia_core import clients, firms
 from insolvia_core import firm_clients as core_clients
+from insolvia_core import firms, portal_access
 from insolvia_core import library_creditors as core_creditors
 
 
@@ -55,7 +55,11 @@ def _round_trip(model: type, sent: dict[str, object]) -> None:
             core_creditors.LibraryCreditor,
             core_creditors.library_creditor_json,
         ),
-        (invitations.PortalClient, clients.ClientBinding, clients.binding_json),
+        (
+            invitations.PortalAccess,
+            portal_access.PortalAccess,
+            portal_access.access_json,
+        ),
     ],
 )
 def test_a_full_record_round_trips(model, record, to_json):

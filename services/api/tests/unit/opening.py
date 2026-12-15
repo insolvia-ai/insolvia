@@ -34,6 +34,48 @@ def with_client(
     return {**opening, "client_ids": [add_client(client, headers)]}
 
 
+def case_client_id(
+    client: Any, headers: dict[str, str], case_id: str, role: str = "debtor_1"
+) -> str:
+    """The firm client the case's `role` debtor names."""
+    response = client.get(f"/v1/cases/{case_id}/debtors", headers=headers)
+    assert response.status_code == 200, response.json()
+    return str(
+        next(
+            d["client_id"]
+            for d in response.json()["debtors"]
+            if d["filing_role"] == role
+        )
+    )
+
+
+def portal_invite(
+    client: Any,
+    headers: dict[str, str],
+    case_id: str,
+    *,
+    email: str,
+    role: str = "debtor_1",
+) -> str:
+    """Invite the case's `role` debtor's client to the portal (#501) — first
+    giving their record `email`, since the invitation reads it from there —
+    and return the portal login's subject."""
+    client_id = case_client_id(client, headers, case_id, role)
+    record = client.get(f"/v1/firm/clients/{client_id}", headers=headers)
+    assert record.status_code == 200, record.json()
+    saved = client.put(
+        f"/v1/firm/clients/{client_id}",
+        json={**record.json(), "email": email},
+        headers=headers,
+    )
+    assert saved.status_code == 200, saved.json()
+    invited = client.post(
+        f"/v1/firm/clients/{client_id}/portal/invitation", headers=headers
+    )
+    assert invited.status_code == 201, invited.json()
+    return str(invited.json()["portal"]["subject"])
+
+
 def claim_merge_after_read(
     monkeypatch: Any, firms: Any, *, firm_id: str, merged_id: str, survivor_id: str
 ) -> None:
