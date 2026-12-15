@@ -274,8 +274,8 @@ export const vCandidateClient = v.object({
  * CandidateOrigin
  */
 export const vCandidateOrigin = v.object({
+    appClientId: v.string(),
     channel: v.string(),
-    clientId: v.string(),
     subject: v.string()
 });
 
@@ -354,7 +354,7 @@ export const vCaseOpening = v.objectWithRest({
 /**
  * CasePublicStatus
  *
- * The bound case's chapter and stage — and nothing else.
+ * A case's chapter and stage — and nothing else of it.
  */
 export const vCasePublicStatus = v.object({
     chapter: v.picklist([
@@ -1340,19 +1340,6 @@ export const vIncomeLineOverride = v.objectWithRest({
 }, v.unknown());
 
 /**
- * Invitation
- *
- * `{email, displayName, roles?}`. Unknown keys are kept, not ignored:
- * `insolvia_core.clients.parse_invitation` refuses them, because a caller
- * sending `caseId` or `subject` believes it controls something it does not.
- */
-export const vInvitation = v.objectWithRest({
-    displayName: v.nullish(v.string()),
-    email: v.nullish(v.string()),
-    roles: v.nullish(v.array(v.string()))
-}, v.unknown());
-
-/**
  * JobAcceptance
  *
  * Typed, not ruled: `core.jobs.parse_job_acceptance` and
@@ -2165,17 +2152,15 @@ export const vLiquidation = v.object({
 });
 
 /**
- * PortalClient
+ * PortalAccess
  *
- * What a firm user sees of a client on their case — never shown to the
- * client themselves.
+ * A client's portal login as the firm sees it
+ * (`insolvia_core.portal_access.access_json`) — never shown to the client.
  */
-export const vPortalClient = v.object({
+export const vPortalAccess = v.object({
     createdAt: v.string(),
-    displayName: v.string(),
     email: v.string(),
     invitedBy: v.string(),
-    roles: v.array(v.picklist(['debtor_1', 'debtor_2'])),
     status: v.picklist([
         'invited',
         'active',
@@ -2183,6 +2168,49 @@ export const vPortalClient = v.object({
     ]),
     subject: v.string(),
     updatedAt: v.string()
+});
+
+/**
+ * ClientPortal
+ *
+ * A client and their portal access — null before the first invitation.
+ */
+export const vClientPortal = v.object({
+    clientId: v.string(),
+    portal: v.nullable(vPortalAccess)
+});
+
+/**
+ * PortalCase
+ *
+ * One of the client's cases: its id, the debtor roles the client
+ * answers for on it, and its public status.
+ */
+export const vPortalCase = v.object({
+    id: v.string(),
+    roles: v.array(v.picklist(['debtor_1', 'debtor_2'])),
+    status: vCasePublicStatus
+});
+
+/**
+ * PortalCases
+ */
+export const vPortalCases = v.object({
+    cases: v.array(vPortalCase)
+});
+
+/**
+ * PortalClient
+ *
+ * One debtor on the case, with their client's access and this case's
+ * facts for them.
+ */
+export const vPortalClient = v.object({
+    clientId: v.string(),
+    filingRole: v.picklist(['debtor_1', 'debtor_2']),
+    hidden: v.boolean(),
+    portal: v.nullable(vPortalAccess),
+    sharedLogin: v.boolean()
 });
 
 /**
@@ -2255,11 +2283,27 @@ export const vPortalFirm = v.object({
  * PortalMe
  */
 export const vPortalMe = v.object({
-    case: vCasePublicStatus,
     displayName: v.string(),
     firm: vPortalFirm,
-    roles: v.array(v.picklist(['debtor_1', 'debtor_2'])),
     subject: v.string()
+});
+
+/**
+ * PortalVisibility
+ *
+ * `{"hidden": true|false}` — strictly a boolean; absent is the route's
+ * field error.
+ */
+export const vPortalVisibility = v.object({
+    hidden: v.nullish(v.boolean())
+});
+
+/**
+ * PortalVisibilityState
+ */
+export const vPortalVisibilityState = v.object({
+    clientId: v.string(),
+    hidden: v.boolean()
 });
 
 /**
@@ -3554,6 +3598,23 @@ export const vSetoff = v.objectWithRest({
     date: v.nullish(v.string()),
     description: v.nullish(v.string())
 }, v.unknown());
+
+/**
+ * SharedLogin
+ */
+export const vSharedLogin = v.object({
+    clientId: v.string(),
+    sharedLogin: v.boolean()
+});
+
+/**
+ * SharedLoginChoice
+ *
+ * `{"clientId": …}` — whose login answers for both debtors.
+ */
+export const vSharedLoginChoice = v.object({
+    clientId: v.nullish(v.string())
+});
 
 /**
  * SignatureBlock
@@ -6029,36 +6090,37 @@ export const vListPortalClientsV1CasesCaseIdPortalClientsGetPath = v.object({
  */
 export const vListPortalClientsV1CasesCaseIdPortalClientsGetResponse = vPortalClients;
 
-export const vRevokePortalClientV1CasesCaseIdPortalClientsSubjectDeletePath = v.object({
+export const vSetPortalVisibilityV1CasesCaseIdPortalClientsClientIdPutBody = vPortalVisibility;
+
+export const vSetPortalVisibilityV1CasesCaseIdPortalClientsClientIdPutPath = v.object({
     case_id: v.string(),
-    subject: v.string()
+    client_id: v.string()
 });
 
 /**
  * Successful Response
  */
-export const vRevokePortalClientV1CasesCaseIdPortalClientsSubjectDeleteResponse = vPortalClient;
+export const vSetPortalVisibilityV1CasesCaseIdPortalClientsClientIdPutResponse = vPortalVisibilityState;
 
-export const vResendPortalInvitationV1CasesCaseIdPortalClientsSubjectResendPostPath = v.object({
-    case_id: v.string(),
-    subject: v.string()
-});
-
-/**
- * Successful Response
- */
-export const vResendPortalInvitationV1CasesCaseIdPortalClientsSubjectResendPostResponse = v.void();
-
-export const vInvitePortalClientV1CasesCaseIdPortalInvitationPostBody = vInvitation;
-
-export const vInvitePortalClientV1CasesCaseIdPortalInvitationPostPath = v.object({
+export const vUnsharePortalLoginV1CasesCaseIdPortalSharedLoginDeletePath = v.object({
     case_id: v.string()
 });
 
 /**
  * Successful Response
  */
-export const vInvitePortalClientV1CasesCaseIdPortalInvitationPostResponse = vPortalClient;
+export const vUnsharePortalLoginV1CasesCaseIdPortalSharedLoginDeleteResponse = v.void();
+
+export const vSharePortalLoginV1CasesCaseIdPortalSharedLoginPutBody = vSharedLoginChoice;
+
+export const vSharePortalLoginV1CasesCaseIdPortalSharedLoginPutPath = v.object({
+    case_id: v.string()
+});
+
+/**
+ * Successful Response
+ */
+export const vSharePortalLoginV1CasesCaseIdPortalSharedLoginPutResponse = vSharedLogin;
 
 export const vListPriorCasesV1CasesCaseIdPriorCasesGetPath = v.object({
     case_id: v.string()
@@ -6416,6 +6478,33 @@ export const vMergeClientV1FirmClientsClientIdMergePostPath = v.object({
  */
 export const vMergeClientV1FirmClientsClientIdMergePostResponse = vMergedClients;
 
+export const vInvitePortalClientV1FirmClientsClientIdPortalInvitationPostPath = v.object({
+    client_id: v.string()
+});
+
+/**
+ * Successful Response
+ */
+export const vInvitePortalClientV1FirmClientsClientIdPortalInvitationPostResponse = vClientPortal;
+
+export const vResendPortalInvitationV1FirmClientsClientIdPortalResendPostPath = v.object({
+    client_id: v.string()
+});
+
+/**
+ * Successful Response
+ */
+export const vResendPortalInvitationV1FirmClientsClientIdPortalResendPostResponse = vClientPortal;
+
+export const vRevokePortalClientV1FirmClientsClientIdPortalRevokePostPath = v.object({
+    client_id: v.string()
+});
+
+/**
+ * Successful Response
+ */
+export const vRevokePortalClientV1FirmClientsClientIdPortalRevokePostResponse = vClientPortal;
+
 export const vSetProspectStageV1FirmClientsClientIdProspectStagePutBody = vProspectStageChange;
 
 export const vSetProspectStageV1FirmClientsClientIdProspectStagePutPath = v.object({
@@ -6683,65 +6772,102 @@ export const vListMyTasksV1MeTasksGetResponse = vTaskList;
 /**
  * Successful Response
  */
-export const vListAnswersV1PortalAnswersGetResponse = vAnswers;
+export const vPortalCasesV1PortalCasesGetResponse = vPortalCases;
 
-export const vCreateAnswerRouteV1PortalAnswersPostBody = vAnswerSubmission;
-
-/**
- * Successful Response
- */
-export const vCreateAnswerRouteV1PortalAnswersPostResponse = vAnswer;
-
-export const vWithdrawAnswerV1PortalAnswersAnswerIdDeletePath = v.object({
-    answer_id: v.string()
+export const vPortalCaseV1PortalCasesCaseIdGetPath = v.object({
+    case_id: v.string()
 });
 
 /**
  * Successful Response
  */
-export const vWithdrawAnswerV1PortalAnswersAnswerIdDeleteResponse = vAnswer;
+export const vPortalCaseV1PortalCasesCaseIdGetResponse = vPortalCase;
 
-export const vUpdateAnswerV1PortalAnswersAnswerIdPutBody = vAnswerRevision;
-
-export const vUpdateAnswerV1PortalAnswersAnswerIdPutPath = v.object({
-    answer_id: v.string()
+export const vListAnswersV1PortalCasesCaseIdAnswersGetPath = v.object({
+    case_id: v.string()
 });
 
 /**
  * Successful Response
  */
-export const vUpdateAnswerV1PortalAnswersAnswerIdPutResponse = vAnswer;
+export const vListAnswersV1PortalCasesCaseIdAnswersGetResponse = vAnswers;
 
-/**
- * Successful Response
- */
-export const vPortalDocumentRequestsRouteV1PortalDocumentRequestsGetResponse = vPortalDocumentRequests;
+export const vCreateAnswerRouteV1PortalCasesCaseIdAnswersPostBody = vAnswerSubmission;
 
-export const vPortalCreateDocumentRouteV1PortalDocumentsPostBody = vPortalDocumentUploadRequest;
-
-/**
- * Successful Response
- */
-export const vPortalCreateDocumentRouteV1PortalDocumentsPostResponse = vPortalDocumentUploadTicket;
-
-export const vPortalCompleteDocumentRouteV1PortalDocumentsDocumentIdCompletePostPath = v.object({
-    document_id: v.string()
+export const vCreateAnswerRouteV1PortalCasesCaseIdAnswersPostPath = v.object({
+    case_id: v.string()
 });
 
 /**
  * Successful Response
  */
-export const vPortalCompleteDocumentRouteV1PortalDocumentsDocumentIdCompletePostResponse = vPortalConfirmedDocument;
+export const vCreateAnswerRouteV1PortalCasesCaseIdAnswersPostResponse = vAnswer;
+
+export const vWithdrawAnswerV1PortalCasesCaseIdAnswersAnswerIdDeletePath = v.object({
+    answer_id: v.string(),
+    case_id: v.string()
+});
+
+/**
+ * Successful Response
+ */
+export const vWithdrawAnswerV1PortalCasesCaseIdAnswersAnswerIdDeleteResponse = vAnswer;
+
+export const vUpdateAnswerV1PortalCasesCaseIdAnswersAnswerIdPutBody = vAnswerRevision;
+
+export const vUpdateAnswerV1PortalCasesCaseIdAnswersAnswerIdPutPath = v.object({
+    answer_id: v.string(),
+    case_id: v.string()
+});
+
+/**
+ * Successful Response
+ */
+export const vUpdateAnswerV1PortalCasesCaseIdAnswersAnswerIdPutResponse = vAnswer;
+
+export const vPortalDocumentRequestsRouteV1PortalCasesCaseIdDocumentRequestsGetPath = v.object({
+    case_id: v.string()
+});
+
+/**
+ * Successful Response
+ */
+export const vPortalDocumentRequestsRouteV1PortalCasesCaseIdDocumentRequestsGetResponse = vPortalDocumentRequests;
+
+export const vPortalCreateDocumentRouteV1PortalCasesCaseIdDocumentsPostBody = vPortalDocumentUploadRequest;
+
+export const vPortalCreateDocumentRouteV1PortalCasesCaseIdDocumentsPostPath = v.object({
+    case_id: v.string()
+});
+
+/**
+ * Successful Response
+ */
+export const vPortalCreateDocumentRouteV1PortalCasesCaseIdDocumentsPostResponse = vPortalDocumentUploadTicket;
+
+export const vPortalCompleteDocumentRouteV1PortalCasesCaseIdDocumentsDocumentIdCompletePostPath = v.object({
+    document_id: v.string(),
+    case_id: v.string()
+});
+
+/**
+ * Successful Response
+ */
+export const vPortalCompleteDocumentRouteV1PortalCasesCaseIdDocumentsDocumentIdCompletePostResponse = vPortalConfirmedDocument;
+
+export const vPortalQuestionnaireV1PortalCasesCaseIdQuestionnaireGetPath = v.object({
+    case_id: v.string()
+});
+
+/**
+ * Successful Response
+ */
+export const vPortalQuestionnaireV1PortalCasesCaseIdQuestionnaireGetResponse = vPortalQuestionnaire;
 
 /**
  * Successful Response
  */
 export const vPortalMeV1PortalMeGetResponse = vPortalMe;
-
-/**
- * Successful Response
- */
-export const vPortalQuestionnaireV1PortalQuestionnaireGetResponse = vPortalQuestionnaire;
 
 export const vSubmitUnsubscribeV1UnsubscribePostBody = vUnsubscribeRequest;
 

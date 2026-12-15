@@ -20,9 +20,11 @@ import {
  * API's projection answers the case's chapter and stage through it.
  *
  * WHO comes from `seeds/<target>.json`'s `cases[].clients` (handle `client`),
- * the same rows the seeder binds — the firm name from that entry and the
- * chapter from the fixture case it names. The stage is one of the three the
- * portal can show; which one is the firm's to change, so it is not pinned.
+ * the same rows the seeder grants — the firm name from that entry and the
+ * chapters of the visible fixture cases it names. Until #502's case picker
+ * the portal opens the first visible case, so the chapter is one of those.
+ * The stage is one of the three the portal can show; which one is the
+ * firm's to change, so it is not pinned.
  *
  * Cognito's page selectors are `auth-round-trip.spec.ts`'s contract; read its
  * header before changing them. The one `fill()` of the password is here.
@@ -70,7 +72,7 @@ test.describe('client portal', () => {
     const main = page.getByRole('main');
     await expect(main.getByText(client.firmName).first()).toBeVisible();
     await expect(
-      main.getByText(`Chapter ${String(client.chapter)}`, { exact: true }),
+      main.getByText(new RegExp(`^Chapter (${client.chapters.join('|')})$`)),
     ).toBeVisible();
     await expect(main.getByText(STAGE_LABELS)).toBeVisible();
 

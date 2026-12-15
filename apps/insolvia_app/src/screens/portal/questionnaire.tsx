@@ -2,6 +2,7 @@ import type {
   CandidateStatus,
   ClientRole,
   PortalAnswer,
+  PortalCase,
   PortalMe,
   PortalQuestion,
   PortalQuestionInput,
@@ -37,9 +38,11 @@ import {
   summary,
   valueFrom,
 } from './answer-form';
+import { firstPortalCase } from './portal-case';
 
 type Loaded = {
   readonly me: PortalMe;
+  readonly portalCase: PortalCase;
   readonly questionnaire: PortalQuestionnaire;
   readonly answers: readonly PortalAnswer[];
 };
@@ -73,7 +76,7 @@ const ROLE_LABEL = { debtor_1: 'Debtor 1', debtor_2: 'Debtor 2' } as const satis
  *
  * **Resumable without a draft store.** Every answer is saved the moment the
  * client presses Save, as a candidate in the firm's review queue; reopening
- * the questionnaire reads them back from `GET /v1/portal/answers`. Nothing
+ * the questionnaire reads them back from `GET /v1/portal/cases/{caseId}/answers`. Nothing
  * here is case data, and the screen says so: an answer is "waiting for
  * review" until someone at the firm accepts it. While it waits it can be
  * changed or withdrawn; once reviewed it is the firm's, and a change is a
@@ -89,17 +92,18 @@ export function PortalQuestionnaireScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [me, questionnaire, answers] = await Promise.all([
-        call((client) => client.getPortalMe()),
-        call((client) => client.getPortalQuestionnaire()),
-        call((client) => client.listPortalAnswers()),
-      ]);
-      if (me.ok && questionnaire.ok && answers.ok) {
-        setState({
-          kind: 'ready',
-          data: { me: me.value, questionnaire: questionnaire.value, answers: answers.value },
-        });
-      }
+      const result = await call(async (client) => {
+        const portalCase = await firstPortalCase(client);
+        if (portalCase === null) return null;
+        const [me, questionnaire, answers] = await Promise.all([
+          client.getPortalMe(),
+          client.getPortalQuestionnaire(portalCase.id),
+          client.listPortalAnswers(portalCase.id),
+        ]);
+        return { me, portalCase, questionnaire, answers };
+      });
+      if (!result.ok) return;
+      setState(result.value === null ? { kind: 'error' } : { kind: 'ready', data: result.value });
     } catch {
       setState({ kind: 'error' });
     }
@@ -130,7 +134,7 @@ export function PortalQuestionnaireScreen() {
     );
   }
 
-  const { me, questionnaire, answers } = state.data;
+  const { me, portalCase, questionnaire, answers } = state.data;
   const sections = questionnaire.sections;
   const index = Math.max(
     0,
@@ -167,7 +171,8 @@ export function PortalQuestionnaireScreen() {
         <QuestionCard
           key={question.id}
           question={question}
-          roles={me.roles}
+          caseId={portalCase.id}
+          roles={portalCase.roles}
           answers={answers.filter(
             (answer) => answer.questionId === question.id && answer.status !== 'withdrawn',
           )}
@@ -222,11 +227,13 @@ type Editing = {
 /** One question: the answers already given, and a form for the next. */
 function QuestionCard({
   question,
+  caseId,
   roles,
   answers,
   onChanged,
 }: {
   question: PortalQuestion;
+  caseId: string;
   roles: readonly ClientRole[];
   answers: readonly PortalAnswer[];
   onChanged: () => void;
@@ -266,12 +273,12 @@ function QuestionCard({
     try {
       const result = await call((client) =>
         editing.answerId === undefined
-          ? client.createPortalAnswer({
+          ? client.createPortalAnswer(caseId, {
               questionId: question.id,
               ...(roles.length > 1 ? { filingRole: askRole ? editing.role : firstRole } : {}),
               value,
             })
-          : client.updatePortalAnswer(editing.answerId, value),
+          : client.updatePortalAnswer(caseId, editing.answerId, value),
       );
       if (result.ok) {
         setEditing(null);
@@ -294,7 +301,7 @@ function QuestionCard({
   const withdraw = async (answer: PortalAnswer) => {
     setProblem(null);
     try {
-      const result = await call((client) => client.withdrawPortalAnswer(answer.id));
+      const result = await call((client) => client.withdrawPortalAnswer(caseId, answer.id));
       if (result.ok) onChanged();
     } catch {
       setProblem('That answer could not be withdrawn. Reload the page to see where it stands.');

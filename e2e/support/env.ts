@@ -242,27 +242,34 @@ export interface SeededClient {
   readonly email: string;
   readonly password: string;
   readonly displayName: string;
-  /** The firm the fixture case is loaded into — the name the portal shows. */
+  /** The firm the fixture cases are loaded into — the name the portal shows. */
   readonly firmName: string;
-  /** The fixture case's chapter, from `seeds/fixtures/<version>/cases.json`. */
-  readonly chapter: number;
+  /**
+   * The chapters of the cases the client can see — every fixture case that
+   * names this handle, minus the ones marked `hidden` (#501). Read from
+   * `seeds/fixtures/<version>/cases.json`.
+   */
+  readonly chapters: readonly number[];
 }
 
 interface FixtureCaseEntry {
   fixture?: string;
   case?: string;
   firm?: string;
-  clients?: { handle?: string; email?: string; displayName?: string }[];
+  clients?: { handle?: string; email?: string; displayName?: string; hidden?: boolean }[];
 }
 
 /**
- * A debtor bound to a fixture case for the client portal (ADR 0023), by the
- * `handle` the fixture gives them — `seeds/<target>.json`'s `cases[].clients`,
- * the same rows the seeder binds. Same password as every seeded account.
+ * A client with portal access (ADR 0023, keyed to the client record since
+ * #501), by the `handle` the fixture gives them — `seeds/<target>.json`'s
+ * `cases[].clients`, the same rows the seeder grants. Same password as every
+ * seeded account.
  */
 export function seededClient(handle = 'client'): SeededClient {
   const fixture = fixturePath();
   const parsed = JSON.parse(readFileSync(fixture, 'utf8')) as { cases?: FixtureCaseEntry[] };
+  let found: Omit<SeededClient, 'chapters' | 'password'> | undefined;
+  const chapters: number[] = [];
   for (const entry of parsed.cases ?? []) {
     const client = (entry.clients ?? []).find((c) => c.handle === handle);
     if (client?.email === undefined || entry.fixture === undefined || entry.case === undefined) {
@@ -276,17 +283,19 @@ export function seededClient(handle = 'client'): SeededClient {
     ) as { cases?: { handle?: string; chapter?: number }[] };
     const chapter = (cases.cases ?? []).find((c) => c.handle === entry.case)?.chapter;
     if (chapter === undefined || entry.firm === undefined) {
-      throw new Error(`The fixture entry binding '${handle}' names no firm or no chapter.`);
+      throw new Error(`The fixture entry granting '${handle}' names no firm or no chapter.`);
     }
-    return {
+    found ??= {
       email: client.email,
-      password: required('E2E_TEST_USER_PASSWORD'),
       displayName: client.displayName ?? '',
       firmName: entry.firm,
-      chapter,
     };
+    if (client.hidden !== true) chapters.push(chapter);
   }
-  throw new Error(`No portal client with handle '${handle}' in ${fixture.pathname}.`);
+  if (found === undefined) {
+    throw new Error(`No portal client with handle '${handle}' in ${fixture.pathname}.`);
+  }
+  return { ...found, password: required('E2E_TEST_USER_PASSWORD'), chapters };
 }
 
 export function testUser(handle = 'admin'): { email: string; password: string } {

@@ -17,7 +17,7 @@ import {
   vCandidate,
   vCompleteDocumentRouteV1CasesCaseIdDocumentsDocumentIdCompletePostResponse,
   vCopyCaseAsNewV1CasesCaseIdCopyPostResponse,
-  vCreateAnswerRouteV1PortalAnswersPostResponse,
+  vCreateAnswerRouteV1PortalCasesCaseIdAnswersPostResponse,
   vCreateCaseTaskV1CasesCaseIdTasksPostResponse,
   vCreateClientV1FirmClientsPostResponse,
   vCreateDocumentRouteV1CasesCaseIdDocumentsPostResponse,
@@ -36,10 +36,10 @@ import {
   vGetClientV1FirmClientsClientIdGetResponse,
   vGetJobRouteV1CasesCaseIdJobsJobIdGetResponse,
   vHealthHealthGetResponse,
-  vInvitePortalClientV1CasesCaseIdPortalInvitationPostResponse,
+  vInvitePortalClientV1FirmClientsClientIdPortalInvitationPostResponse,
   vLiensRouteV1CasesCaseIdLiensGetResponse,
   vLinkDebtorClientV1CasesCaseIdDebtorsFilingRoleClientPutResponse,
-  vListAnswersV1PortalAnswersGetResponse,
+  vListAnswersV1PortalCasesCaseIdAnswersGetResponse,
   vListAssigneesV1CasesCaseIdAssigneesGetResponse,
   vListCandidatesRouteV1CasesCaseIdExtractionCandidatesGetResponse,
   vListCaseFormsRouteV1CasesCaseIdFormsGetResponse,
@@ -62,11 +62,13 @@ import {
   vMintCalendarTokenV1MeCalendarTokenPostResponse,
   vOpenCaseV1CasesPostResponse,
   vPacketUrlRouteV1CasesCaseIdPacketsPacketIdUrlGetResponse,
-  vPortalCompleteDocumentRouteV1PortalDocumentsDocumentIdCompletePostResponse,
-  vPortalCreateDocumentRouteV1PortalDocumentsPostResponse,
-  vPortalDocumentRequestsRouteV1PortalDocumentRequestsGetResponse,
+  vPortalCompleteDocumentRouteV1PortalCasesCaseIdDocumentsDocumentIdCompletePostResponse,
+  vPortalCreateDocumentRouteV1PortalCasesCaseIdDocumentsPostResponse,
+  vPortalDocumentRequestsRouteV1PortalCasesCaseIdDocumentRequestsGetResponse,
   vPortalMeV1PortalMeGetResponse,
-  vPortalQuestionnaireV1PortalQuestionnaireGetResponse,
+  vPortalCasesV1PortalCasesGetResponse,
+  vResendPortalInvitationV1FirmClientsClientIdPortalResendPostResponse,
+  vPortalQuestionnaireV1PortalCasesCaseIdQuestionnaireGetResponse,
   vReadCalendarV1CalendarGetResponse,
   vReadCaseSummaryV1CasesCaseIdSummaryGetResponse,
   vReadCaseTaskV1CasesCaseIdTasksTaskIdGetResponse,
@@ -85,14 +87,14 @@ import {
   vResetQuestionnaireV1FirmQuestionnaireDeleteResponse,
   vResolveFilingRouteV1CasesCaseIdFilingsFilingIdResolutionPostResponse,
   vReviewCandidateRouteV1CasesCaseIdExtractionCandidatesCandidateIdReviewPostResponse,
-  vRevokePortalClientV1CasesCaseIdPortalClientsSubjectDeleteResponse,
+  vRevokePortalClientV1FirmClientsClientIdPortalRevokePostResponse,
   vSaveDebtorV1CasesCaseIdDebtorsFilingRolePutResponse,
   vSaveQuestionnaireV1FirmQuestionnairePutResponse,
   vSetClientStatusV1FirmClientsClientIdStatusPutResponse,
   vSetProspectStageV1FirmClientsClientIdProspectStagePutResponse,
   vSignFilingAuthorizationV1MeFilingAuthorizationPostResponse,
   vSubmitWaitlistV1WaitlistPostResponse,
-  vUpdateAnswerV1PortalAnswersAnswerIdPutResponse,
+  vUpdateAnswerV1PortalCasesCaseIdAnswersAnswerIdPutResponse,
   vUpdateCaseTaskV1CasesCaseIdTasksTaskIdPatchResponse,
   vUpdateCaseV1CasesCaseIdPatchResponse,
   vUpdateClientV1FirmClientsClientIdPutResponse,
@@ -101,7 +103,7 @@ import {
   vUpdateLibraryCreditorV1FirmCreditorsCreditorIdPutResponse,
   vUpdateMeV1MePatchResponse,
   vUpdateRequestRouteV1CasesCaseIdDocumentRequestsRequestIdPatchResponse,
-  vWithdrawAnswerV1PortalAnswersAnswerIdDeleteResponse,
+  vWithdrawAnswerV1PortalCasesCaseIdAnswersAnswerIdDeleteResponse,
   vWithdrawFilingAuthorizationV1MeFilingAuthorizationDeleteResponse,
 } from './generated/valibot.gen.ts';
 import {
@@ -120,7 +122,8 @@ import type {
   CaseAssignee,
   CaseCollection,
   CaseEntity,
-  InvitePortalClientRequest,
+  ClientPortal,
+  PortalCase,
   PortalClient,
   PortalMe,
   FirmQuestionnaire,
@@ -968,33 +971,34 @@ export class InsolviaApiClient {
   }
 
   /**
-   * `GET /v1/portal/document-requests` — the CLIENT side: what the firm
-   * asked this client for, each with their own uploads against it, and the
-   * progress. Called with a portal session's token.
+   * `GET /v1/portal/cases/{caseId}/document-requests` — the CLIENT side:
+   * what the firm asked this client for on one of their cases, each with
+   * their own uploads against it, and the progress. Portal token.
    */
-  async getPortalDocumentRequests(): Promise<PortalDocumentRequests> {
+  async getPortalDocumentRequests(caseId: string): Promise<PortalDocumentRequests> {
     const headers = await this.#protectedHeaders();
-    const response = await this.#fetch(`${this.#baseUrl}/v1/portal/document-requests`, {
+    const response = await this.#fetch(`${this.#portalCaseUrl(caseId)}/document-requests`, {
       method: 'GET',
       headers,
     });
     return decodeExpected(
       response,
       200,
-      vPortalDocumentRequestsRouteV1PortalDocumentRequestsGetResponse,
+      vPortalDocumentRequestsRouteV1PortalCasesCaseIdDocumentRequestsGetResponse,
     );
   }
 
   /**
-   * `POST /v1/portal/documents` — step one of a client's upload, against
-   * one request. Prefer {@link uploadPortalDocument}, which runs all three
-   * steps for the reason {@link uploadDocument} gives.
+   * `POST /v1/portal/cases/{caseId}/documents` — step one of a client's
+   * upload, against one request. Prefer {@link uploadPortalDocument}, which
+   * runs all three steps for the reason {@link uploadDocument} gives.
    */
   async createPortalDocument(
+    caseId: string,
     request: CreatePortalDocumentRequest,
   ): Promise<CreatePortalDocumentResult> {
     const headers = await this.#protectedHeaders();
-    const response = await this.#fetch(`${this.#baseUrl}/v1/portal/documents`, {
+    const response = await this.#fetch(`${this.#portalCaseUrl(caseId)}/documents`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1004,24 +1008,28 @@ export class InsolviaApiClient {
         byteSize: request.byteSize,
       }),
     });
-    return decodeExpected(response, 201, vPortalCreateDocumentRouteV1PortalDocumentsPostResponse);
+    return decodeExpected(
+      response,
+      201,
+      vPortalCreateDocumentRouteV1PortalCasesCaseIdDocumentsPostResponse,
+    );
   }
 
   /**
-   * `POST /v1/portal/documents/{documentId}/complete` — confirm the PUT;
-   * this is what marks the request received. 409 when the bytes never
-   * arrived ({@link isUploadIncomplete}).
+   * `POST /v1/portal/cases/{caseId}/documents/{documentId}/complete` —
+   * confirm the PUT; this is what marks the request received. 409 when the
+   * bytes never arrived ({@link isUploadIncomplete}).
    */
-  async completePortalDocument(documentId: string): Promise<PortalUpload> {
+  async completePortalDocument(caseId: string, documentId: string): Promise<PortalUpload> {
     const headers = await this.#protectedHeaders();
     const response = await this.#fetch(
-      `${this.#baseUrl}/v1/portal/documents/${encodeURIComponent(documentId)}/complete`,
+      `${this.#portalCaseUrl(caseId)}/documents/${encodeURIComponent(documentId)}/complete`,
       { method: 'POST', headers },
     );
     const decoded = await decodeExpected(
       response,
       200,
-      vPortalCompleteDocumentRouteV1PortalDocumentsDocumentIdCompletePostResponse,
+      vPortalCompleteDocumentRouteV1PortalCasesCaseIdDocumentsDocumentIdCompletePostResponse,
     );
     return decoded.document;
   }
@@ -1031,8 +1039,11 @@ export class InsolviaApiClient {
    * {@link uploadDocument} runs the staff one, and leaving a pending record
    * on a partial failure for the same reason.
    */
-  async uploadPortalDocument(options: UploadPortalDocumentOptions): Promise<PortalUpload> {
-    const created = await this.createPortalDocument({
+  async uploadPortalDocument(
+    caseId: string,
+    options: UploadPortalDocumentOptions,
+  ): Promise<PortalUpload> {
+    const created = await this.createPortalDocument(caseId, {
       requestId: options.requestId,
       fileName: options.fileName,
       contentType: options.contentType,
@@ -1050,7 +1061,7 @@ export class InsolviaApiClient {
         message: `the presigned upload failed with status ${uploaded.status}`,
       });
     }
-    return this.completePortalDocument(created.document.id);
+    return this.completePortalDocument(caseId, created.document.id);
   }
 
   /**
@@ -2045,8 +2056,9 @@ export class InsolviaApiClient {
   }
 
   /**
-   * `GET /v1/cases/{caseId}/portal/clients` — everyone ever invited to this
-   * case's client portal (ADR 0023), revoked included, oldest first.
+   * `GET /v1/cases/{caseId}/portal/clients` — each debtor of the case, with
+   * the client record it names, that client's portal login (`null` if never
+   * invited) and the per-case facts: hidden, shared login (#501).
    *
    * Needs `client_portal` at `view_only` — hidden by default for every role.
    */
@@ -2065,65 +2077,60 @@ export class InsolviaApiClient {
   }
 
   /**
-   * `POST /v1/cases/{caseId}/portal/invitation` — invite a debtor to this
-   * case's client portal. Cognito mails the temporary password; the API mails
-   * the context (which firm, where to sign in), and neither passes through
-   * here.
+   * `POST /v1/firm/clients/{clientId}/portal/invitation` — invite a firm
+   * client to the portal, at the email on their record (#501). Cognito mails
+   * the temporary password; the API mails the context, and neither passes
+   * through here.
    *
-   * Throws {@link ApiException} with status **409** when the roles are held
-   * by another client whose binding would be left with none, when the person
-   * already has live access to a case, or when the address has an Insolvia
-   * account that is not one of this firm's clients. Needs `client_portal` at
-   * `add_edit`.
+   * Throws {@link ApiException} with status **409** when the client already
+   * has live access, or the address belongs to another login. Needs
+   * `client_portal` at `add_edit` and `clients` at `view_only`.
    */
-  async invitePortalClient(
-    caseId: string,
-    request: InvitePortalClientRequest,
-  ): Promise<PortalClient> {
+  async invitePortalClient(clientId: string): Promise<ClientPortal> {
     const headers = await this.#protectedHeaders();
-    const response = await this.#fetch(
-      `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/portal/invitation`,
-      {
-        method: 'POST',
-        headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify(request),
-      },
-    );
-    return decodeExpected(
-      response,
-      201,
-      vInvitePortalClientV1CasesCaseIdPortalInvitationPostResponse,
-    );
-  }
-
-  /**
-   * `POST /v1/cases/{caseId}/portal/clients/{subject}/resend` — re-send an
-   * invitation that has not been used yet. A **409** means the client has
-   * already used the portal.
-   */
-  async resendPortalInvitation(caseId: string, subject: string): Promise<void> {
-    const headers = await this.#protectedHeaders();
-    const response = await this.#fetch(`${this.#portalClientUrl(caseId, subject)}/resend`, {
+    const response = await this.#fetch(`${this.#clientPortalUrl(clientId)}/invitation`, {
       method: 'POST',
       headers,
     });
-    await expectNoContent(response, 204);
+    return decodeExpected(
+      response,
+      201,
+      vInvitePortalClientV1FirmClientsClientIdPortalInvitationPostResponse,
+    );
   }
 
   /**
-   * `DELETE /v1/cases/{caseId}/portal/clients/{subject}` — withdraw a
-   * client's access. Answers the binding, now `revoked`.
+   * `POST /v1/firm/clients/{clientId}/portal/resend` — re-send an invitation
+   * that has not been used yet. A **409** means the client has already used
+   * the portal.
    */
-  async revokePortalClient(caseId: string, subject: string): Promise<PortalClient> {
+  async resendPortalInvitation(clientId: string): Promise<ClientPortal> {
     const headers = await this.#protectedHeaders();
-    const response = await this.#fetch(this.#portalClientUrl(caseId, subject), {
-      method: 'DELETE',
+    const response = await this.#fetch(`${this.#clientPortalUrl(clientId)}/resend`, {
+      method: 'POST',
       headers,
     });
     return decodeExpected(
       response,
       200,
-      vRevokePortalClientV1CasesCaseIdPortalClientsSubjectDeleteResponse,
+      vResendPortalInvitationV1FirmClientsClientIdPortalResendPostResponse,
+    );
+  }
+
+  /**
+   * `POST /v1/firm/clients/{clientId}/portal/revoke` — withdraw a client's
+   * access to every case. Answers the login, now `revoked`.
+   */
+  async revokePortalClient(clientId: string): Promise<ClientPortal> {
+    const headers = await this.#protectedHeaders();
+    const response = await this.#fetch(`${this.#clientPortalUrl(clientId)}/revoke`, {
+      method: 'POST',
+      headers,
+    });
+    return decodeExpected(
+      response,
+      200,
+      vRevokePortalClientV1FirmClientsClientIdPortalRevokePostResponse,
     );
   }
 
@@ -2131,7 +2138,7 @@ export class InsolviaApiClient {
    * `GET /v1/portal/me` — the CLIENT side (ADR 0023). Construct the client
    * with the PORTAL session's token for this one: a staff token answers
    * **401** here, and a portal token answers 401 on every staff method.
-   * A **403** means the signed-in person has no live access to a case.
+   * A **403** means the signed-in person has no live portal access.
    */
   async getPortalMe(): Promise<PortalMe> {
     const headers = await this.#protectedHeaders();
@@ -2143,38 +2150,61 @@ export class InsolviaApiClient {
   }
 
   /**
-   * `GET /v1/portal/questionnaire` — the CLIENT side (ADR 0023 PR 3): the
-   * sections this client's firm shows them, in order, each with the
-   * instructions in force. A section the firm switched off is absent. Called
-   * with a portal session's token, like {@link getPortalMe}.
+   * `GET /v1/portal/cases` — the signed-in client's cases (#501): every case
+   * whose debtor names their client record, minus those the firm hid. Every
+   * other portal call takes one of these ids; another id is a 404.
    */
-  async getPortalQuestionnaire(): Promise<PortalQuestionnaire> {
+  async listPortalCases(): Promise<readonly PortalCase[]> {
     const headers = await this.#protectedHeaders();
-    const response = await this.#fetch(`${this.#baseUrl}/v1/portal/questionnaire`, {
+    const response = await this.#fetch(`${this.#baseUrl}/v1/portal/cases`, {
       method: 'GET',
       headers,
     });
-    return decodeExpected(response, 200, vPortalQuestionnaireV1PortalQuestionnaireGetResponse);
+    const decoded = await decodeExpected(response, 200, vPortalCasesV1PortalCasesGetResponse);
+    return decoded.cases;
   }
 
   /**
-   * `GET /v1/portal/answers` — the CLIENT's own answers, every status: the
-   * questionnaire's resume state (ADR 0023 PR 4). Only this client's, and
-   * only in sections the firm still shows. Portal token, like
-   * {@link getPortalMe}.
+   * `GET /v1/portal/cases/{caseId}/questionnaire` — the CLIENT side (ADR
+   * 0023 PR 3): the sections this client's firm shows them, in order, each
+   * with the instructions in force. A section the firm switched off is
+   * absent. Portal token, like {@link getPortalMe}.
    */
-  async listPortalAnswers(): Promise<readonly PortalAnswer[]> {
+  async getPortalQuestionnaire(caseId: string): Promise<PortalQuestionnaire> {
     const headers = await this.#protectedHeaders();
-    const response = await this.#fetch(`${this.#baseUrl}/v1/portal/answers`, {
+    const response = await this.#fetch(`${this.#portalCaseUrl(caseId)}/questionnaire`, {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200, vListAnswersV1PortalAnswersGetResponse);
+    return decodeExpected(
+      response,
+      200,
+      vPortalQuestionnaireV1PortalCasesCaseIdQuestionnaireGetResponse,
+    );
+  }
+
+  /**
+   * `GET /v1/portal/cases/{caseId}/answers` — the CLIENT's own answers on
+   * one case, every status: the questionnaire's resume state (ADR 0023 PR
+   * 4). Only this client's, and only in sections the firm still shows.
+   * Portal token, like {@link getPortalMe}.
+   */
+  async listPortalAnswers(caseId: string): Promise<readonly PortalAnswer[]> {
+    const headers = await this.#protectedHeaders();
+    const response = await this.#fetch(`${this.#portalCaseUrl(caseId)}/answers`, {
+      method: 'GET',
+      headers,
+    });
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vListAnswersV1PortalCasesCaseIdAnswersGetResponse,
+    );
     return decoded.answers;
   }
 
   /**
-   * `POST /v1/portal/answers` — answer one question. The answer is a
+   * `POST /v1/portal/cases/{caseId}/answers` — answer one question. The answer is a
    * candidate in the firm's review queue, never case data. Throws
    * {@link ApiValidationException} on a 400, keyed `value.<input key>`,
    * `questionId` (not in this client's questionnaire — including a section
@@ -2182,52 +2212,74 @@ export class InsolviaApiClient {
    * with 409 when a one-answer question already has a pending answer
    * (change that one with {@link updatePortalAnswer}).
    */
-  async createPortalAnswer(request: CreatePortalAnswerRequest): Promise<PortalAnswer> {
+  async createPortalAnswer(
+    caseId: string,
+    request: CreatePortalAnswerRequest,
+  ): Promise<PortalAnswer> {
     const headers = await this.#protectedHeaders();
-    const response = await this.#fetch(`${this.#baseUrl}/v1/portal/answers`, {
+    const response = await this.#fetch(`${this.#portalCaseUrl(caseId)}/answers`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify(request),
     });
-    return decodeExpected(response, 201, vCreateAnswerRouteV1PortalAnswersPostResponse);
+    return decodeExpected(response, 201, vCreateAnswerRouteV1PortalCasesCaseIdAnswersPostResponse);
   }
 
   /**
-   * `PUT /v1/portal/answers/{answerId}` — change a PENDING answer's value.
+   * `PUT /v1/portal/cases/{caseId}/answers/{answerId}` — change a PENDING
+   * answer's value.
    * 409 once the firm has reviewed it (a change is then a new answer); 404
    * for anything that is not this client's own.
    */
-  async updatePortalAnswer(answerId: string, value: PortalAnswerValue): Promise<PortalAnswer> {
+  async updatePortalAnswer(
+    caseId: string,
+    answerId: string,
+    value: PortalAnswerValue,
+  ): Promise<PortalAnswer> {
     const headers = await this.#protectedHeaders();
-    const response = await this.#fetch(this.#portalAnswerUrl(answerId), {
+    const response = await this.#fetch(this.#portalAnswerUrl(caseId, answerId), {
       method: 'PUT',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ value }),
     });
-    return decodeExpected(response, 200, vUpdateAnswerV1PortalAnswersAnswerIdPutResponse);
+    return decodeExpected(
+      response,
+      200,
+      vUpdateAnswerV1PortalCasesCaseIdAnswersAnswerIdPutResponse,
+    );
   }
 
   /**
-   * `DELETE /v1/portal/answers/{answerId}` — withdraw a PENDING answer. The
+   * `DELETE /v1/portal/cases/{caseId}/answers/{answerId}` — withdraw a
+   * PENDING answer. The
    * row is kept, `withdrawn`; 409 once reviewed, 404 if not this client's.
    */
-  async withdrawPortalAnswer(answerId: string): Promise<PortalAnswer> {
+  async withdrawPortalAnswer(caseId: string, answerId: string): Promise<PortalAnswer> {
     const headers = await this.#protectedHeaders();
-    const response = await this.#fetch(this.#portalAnswerUrl(answerId), {
+    const response = await this.#fetch(this.#portalAnswerUrl(caseId, answerId), {
       method: 'DELETE',
       headers,
     });
-    return decodeExpected(response, 200, vWithdrawAnswerV1PortalAnswersAnswerIdDeleteResponse);
+    return decodeExpected(
+      response,
+      200,
+      vWithdrawAnswerV1PortalCasesCaseIdAnswersAnswerIdDeleteResponse,
+    );
   }
 
-  /** `/v1/portal/answers/{answerId}`, with the id encoded once. */
-  #portalAnswerUrl(answerId: string): string {
-    return `${this.#baseUrl}/v1/portal/answers/${encodeURIComponent(answerId)}`;
+  /** `/v1/portal/cases/{caseId}`, with the id encoded once. */
+  #portalCaseUrl(caseId: string): string {
+    return `${this.#baseUrl}/v1/portal/cases/${encodeURIComponent(caseId)}`;
   }
 
-  /** `/v1/cases/{caseId}/portal/clients/{subject}`, each segment encoded once. */
-  #portalClientUrl(caseId: string, subject: string): string {
-    return `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/portal/clients/${encodeURIComponent(subject)}`;
+  /** `/v1/portal/cases/{caseId}/answers/{answerId}`, each segment encoded once. */
+  #portalAnswerUrl(caseId: string, answerId: string): string {
+    return `${this.#portalCaseUrl(caseId)}/answers/${encodeURIComponent(answerId)}`;
+  }
+
+  /** `/v1/firm/clients/{clientId}/portal`, with the id encoded once. */
+  #clientPortalUrl(clientId: string): string {
+    return `${this.#baseUrl}/v1/firm/clients/${encodeURIComponent(clientId)}/portal`;
   }
 
   /** `/v1/firm/users/{subject}`, with the subject encoded exactly once. */

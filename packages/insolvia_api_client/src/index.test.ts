@@ -6994,7 +6994,7 @@ describe('the extraction review endpoints', () => {
     payload: { name: 'First Example Bank', address: { city: 'Exampleville' } },
     origin: {
       channel: 'extraction',
-      clientId: 'claude-opus-5',
+      appClientId: 'claude-opus-5',
       subject: '3c9a1f7e-0d52-4a18-b6c3-9e14f7a20b55',
     },
     createdAt: '2026-09-04T10:00:00.000000Z',
@@ -7027,7 +7027,7 @@ describe('the extraction review endpoints', () => {
     expect(row.payload).toEqual(PENDING_CANDIDATE.payload);
     expect(row.origin).toEqual({
       channel: 'extraction',
-      clientId: 'claude-opus-5',
+      appClientId: 'claude-opus-5',
       subject: '3c9a1f7e-0d52-4a18-b6c3-9e14f7a20b55',
     });
     expect(row.documentId).toBe(PENDING_CANDIDATE.documentId);
@@ -9016,22 +9016,23 @@ describe('the event, calendar and feed endpoints', () => {
 // The client portal (ADR 0023). The FIRM side takes a staff token; the CLIENT
 // side (`getPortalMe`) takes a portal session's token — the server refuses
 // each on the other's routes, so these tests pin only the wire contract.
-// Bodies are copied from api/routes/portal*.py and core/clients.binding_json.
+// Bodies are copied from api/routes/portal*.py and core/portal_access.py.
 // ---------------------------------------------------------------------------
 
 describe('the client portal endpoints', () => {
   const CASE_ID = 'a3f1e9d0-4b2c-4d1e-9a7f-6c8e0d1f2a3b';
   const CLIENT_SUBJECT = 'c1c10000-0000-4000-8000-0000000000a1';
-  const BINDING = {
+  const FIRM_CLIENT_ID = 'f1c10000-0000-4000-8000-0000000000c1';
+  // Copied from core/portal_access.access_json.
+  const ACCESS = {
     subject: CLIENT_SUBJECT,
     email: 'pat@example.test',
-    displayName: 'Pat Example',
-    roles: ['debtor_1', 'debtor_2'],
     status: 'invited',
     invitedBy: SUBJECT,
     createdAt: '2026-09-26T10:00:00.000000Z',
     updatedAt: '2026-09-26T10:00:00.000000Z',
   };
+  const CLIENT_PORTAL = { clientId: FIRM_CLIENT_ID, portal: ACCESS };
 
   function portalClient(respond: () => Response) {
     const stub = stubFetch(respond);
@@ -9042,99 +9043,76 @@ describe('the client portal endpoints', () => {
     return { stub, client };
   }
 
-  test('POSTs an invitation with the roles and maps the binding', async () => {
-    const { stub, client } = portalClient(() => jsonResponse(BINDING, 201));
+  test('POSTs an invitation for the client record, with no body', async () => {
+    const { stub, client } = portalClient(() => jsonResponse(CLIENT_PORTAL, 201));
 
-    const invited = await client.invitePortalClient(CASE_ID, {
-      email: 'pat@example.test',
-      displayName: 'Pat Example',
-      roles: ['debtor_1', 'debtor_2'],
-    });
+    const invited = await client.invitePortalClient(FIRM_CLIENT_ID);
 
     const seen = stub.lastRequest();
     expect(seen.method).toBe('POST');
-    expect(seen.url).toBe(`${BASE_URL}/v1/cases/${CASE_ID}/portal/invitation`);
+    expect(seen.url).toBe(`${BASE_URL}/v1/firm/clients/${FIRM_CLIENT_ID}/portal/invitation`);
     expect(seen.headers.get('Authorization')).toBe(`Bearer ${ACCESS_TOKEN}`);
-    expect(JSON.parse(seen.body)).toEqual({
-      email: 'pat@example.test',
-      displayName: 'Pat Example',
-      roles: ['debtor_1', 'debtor_2'],
-    });
-    expect(invited).toEqual(BINDING);
+    expect(seen.body).toBe('');
+    expect(invited).toEqual(CLIENT_PORTAL);
   });
 
-  test('omits roles when the caller leaves them to the server default', async () => {
-    const { stub, client } = portalClient(() =>
-      jsonResponse({ ...BINDING, roles: ['debtor_1'] }, 201),
-    );
-
-    await client.invitePortalClient(CASE_ID, { email: 'pat@example.test', displayName: 'Pat' });
-
-    expect(JSON.parse(stub.lastRequest().body)).toEqual({
-      email: 'pat@example.test',
-      displayName: 'Pat',
-    });
-  });
-
-  test('a role conflict is a 409 the caller can show', async () => {
+  test('a client with live access already is a 409 the caller can show', async () => {
     const { client } = portalClient(() =>
-      jsonResponse({ error: 'ConflictError', message: 'another client answers for debtor_2' }, 409),
+      jsonResponse({ error: 'ConflictError', message: 'this client already has access' }, 409),
     );
 
-    const error = await rejection(
-      client.invitePortalClient(CASE_ID, { email: 'sam@example.test', displayName: 'Sam' }),
-    );
+    const error = await rejection(client.invitePortalClient(FIRM_CLIENT_ID));
 
     expect((error as ApiException).statusCode).toBe(409);
   });
 
-  test('lists the clients on a case', async () => {
-    const { stub, client } = portalClient(() => jsonResponse({ clients: [BINDING] }, 200));
+  test('lists each debtor of a case with its client and login', async () => {
+    const row = {
+      filingRole: 'debtor_1',
+      clientId: FIRM_CLIENT_ID,
+      portal: ACCESS,
+      hidden: false,
+      sharedLogin: false,
+    };
+    const { stub, client } = portalClient(() => jsonResponse({ clients: [row] }, 200));
 
     const clients = await client.listPortalClients(CASE_ID);
 
     expect(stub.lastRequest().url).toBe(`${BASE_URL}/v1/cases/${CASE_ID}/portal/clients`);
-    expect(clients).toEqual([BINDING]);
+    expect(clients).toEqual([row]);
   });
 
-  test('resends with a POST and resolves on 204', async () => {
-    const { stub, client } = portalClient(() => new Response(null, { status: 204 }));
+  test('resends with a POST on the client record', async () => {
+    const { stub, client } = portalClient(() => jsonResponse(CLIENT_PORTAL, 200));
 
-    await expect(client.resendPortalInvitation(CASE_ID, CLIENT_SUBJECT)).resolves.toBeUndefined();
+    await expect(client.resendPortalInvitation(FIRM_CLIENT_ID)).resolves.toEqual(CLIENT_PORTAL);
 
     const seen = stub.lastRequest();
     expect(seen.method).toBe('POST');
-    expect(seen.url).toBe(
-      `${BASE_URL}/v1/cases/${CASE_ID}/portal/clients/${CLIENT_SUBJECT}/resend`,
-    );
+    expect(seen.url).toBe(`${BASE_URL}/v1/firm/clients/${FIRM_CLIENT_ID}/portal/resend`);
   });
 
-  test('revokes with a DELETE and maps the revoked binding', async () => {
+  test('revokes with a POST and maps the revoked login', async () => {
     const { stub, client } = portalClient(() =>
-      jsonResponse({ ...BINDING, status: 'revoked' }, 200),
+      jsonResponse({ ...CLIENT_PORTAL, portal: { ...ACCESS, status: 'revoked' } }, 200),
     );
 
-    const revoked = await client.revokePortalClient('case/with slash', CLIENT_SUBJECT);
+    const revoked = await client.revokePortalClient('client/with slash');
 
     const seen = stub.lastRequest();
-    expect(seen.method).toBe('DELETE');
-    expect(seen.url).toBe(
-      `${BASE_URL}/v1/cases/case%2Fwith%20slash/portal/clients/${CLIENT_SUBJECT}`,
-    );
-    expect(revoked.status).toBe('revoked');
+    expect(seen.method).toBe('POST');
+    expect(seen.url).toBe(`${BASE_URL}/v1/firm/clients/client%2Fwith%20slash/portal/revoke`);
+    expect(revoked.portal?.status).toBe('revoked');
   });
 
-  // Copied from api/routes/portal.py::portal_me_json and
-  // core/clients.public_status_json.
+  // Copied from api/routes/portal.py.
   const PORTAL_ME = {
     subject: CLIENT_SUBJECT,
     displayName: 'Pat Example',
-    roles: ['debtor_1'],
     firm: { name: 'Example & Partners' },
-    case: { chapter: 13, stage: 'ready_to_file' },
   };
 
-  test('reads the portal identity and the case status, which names no case', async () => {
+  test('reads the portal identity, which names no case', async () => {
     const { stub, client } = portalClient(() => jsonResponse(PORTAL_ME, 200));
 
     const me = await client.getPortalMe();
@@ -9142,26 +9120,34 @@ describe('the client portal endpoints', () => {
     const seen = stub.lastRequest();
     expect(seen.method).toBe('GET');
     expect(seen.url).toBe(`${BASE_URL}/v1/portal/me`);
-    expect(me).toEqual({
-      subject: CLIENT_SUBJECT,
-      displayName: 'Pat Example',
-      roles: ['debtor_1'],
-      firm: { name: 'Example & Partners' },
-      case: { chapter: 13, stage: 'ready_to_file' },
-    });
+    expect(me).toEqual(PORTAL_ME);
+  });
+
+  const PORTAL_CASE = {
+    id: CASE_ID,
+    roles: ['debtor_1', 'debtor_2'],
+    status: { chapter: 13, stage: 'ready_to_file' },
+  };
+
+  test('lists the client’s cases, each with its roles and public status', async () => {
+    const { stub, client } = portalClient(() => jsonResponse({ cases: [PORTAL_CASE] }, 200));
+
+    const cases = await client.listPortalCases();
+
+    expect(stub.lastRequest().url).toBe(`${BASE_URL}/v1/portal/cases`);
+    expect(cases).toEqual([PORTAL_CASE]);
   });
 
   test.each([
-    ['no case block', { ...PORTAL_ME, case: undefined }],
-    ['an unknown chapter', { ...PORTAL_ME, case: { chapter: 9, stage: 'intake' } }],
-    ['an unknown stage', { ...PORTAL_ME, case: { chapter: 7, stage: 'shredded' } }],
-  ])('refuses a portal identity with %s', async (_label, body) => {
-    const { client } = portalClient(() => jsonResponse(body, 200));
+    ['an unknown chapter', { ...PORTAL_CASE, status: { chapter: 9, stage: 'intake' } }],
+    ['an unknown stage', { ...PORTAL_CASE, status: { chapter: 7, stage: 'shredded' } }],
+  ])('refuses a portal case with %s', async (_label, body) => {
+    const { client } = portalClient(() => jsonResponse({ cases: [body] }, 200));
 
-    await expect(client.getPortalMe()).rejects.toThrow();
+    await expect(client.listPortalCases()).rejects.toThrow();
   });
 
-  test('a signed-in person with no live binding is a 403', async () => {
+  test('a signed-in person with no live access is a 403', async () => {
     const { client } = portalClient(() =>
       jsonResponse(
         {
@@ -9189,6 +9175,8 @@ describe('the client portal endpoints', () => {
     expect(error).toBeInstanceOf(ApiUnauthorizedException);
   });
 });
+
+const PORTAL_CASE_ID = 'a3f1e9d0-4b2c-4d1e-9a7f-6c8e0d1f2a3b';
 
 describe('the client questionnaire (ADR 0023 PR 3)', () => {
   function apiClient(respond: () => Response) {
@@ -9403,11 +9391,11 @@ describe('the client questionnaire (ADR 0023 PR 3)', () => {
   test('GETs the portal questionnaire: the enabled sections, as the client reads them', async () => {
     const { stub, client } = apiClient(() => jsonResponse(PORTAL_QUESTIONNAIRE, 200));
 
-    const questionnaire = await client.getPortalQuestionnaire();
+    const questionnaire = await client.getPortalQuestionnaire(PORTAL_CASE_ID);
 
     const seen = stub.lastRequest();
     expect(seen.method).toBe('GET');
-    expect(seen.url).toBe(`${BASE_URL}/v1/portal/questionnaire`);
+    expect(seen.url).toBe(`${BASE_URL}/v1/portal/cases/${PORTAL_CASE_ID}/questionnaire`);
     expect(questionnaire).toEqual(PORTAL_QUESTIONNAIRE);
   });
 
@@ -9422,7 +9410,7 @@ describe('the client questionnaire (ADR 0023 PR 3)', () => {
       ),
     );
 
-    const error = asApiException(await rejection(client.getPortalQuestionnaire()));
+    const error = asApiException(await rejection(client.getPortalQuestionnaire(PORTAL_CASE_ID)));
 
     expect(error).not.toBeInstanceOf(ApiUnauthorizedException);
     expect(error.statusCode).toBe(403);
@@ -9445,7 +9433,7 @@ describe('the client questionnaire (ADR 0023 PR 3)', () => {
     };
     const { client } = apiClient(() => jsonResponse(broken, 200));
 
-    await expect(client.getPortalQuestionnaire()).rejects.toThrow();
+    await expect(client.getPortalQuestionnaire(PORTAL_CASE_ID)).rejects.toThrow();
   });
 });
 
@@ -9474,25 +9462,25 @@ describe('the client questionnaire answers (ADR 0023 PR 4)', () => {
   test('GETs the client’s own answers', async () => {
     const { stub, client } = apiClient(() => jsonResponse({ answers: [ANSWER] }, 200));
 
-    const answers = await client.listPortalAnswers();
+    const answers = await client.listPortalAnswers(PORTAL_CASE_ID);
 
     const seen = stub.lastRequest();
     expect(seen.method).toBe('GET');
-    expect(seen.url).toBe(`${BASE_URL}/v1/portal/answers`);
+    expect(seen.url).toBe(`${BASE_URL}/v1/portal/cases/${PORTAL_CASE_ID}/answers`);
     expect(answers).toEqual([ANSWER]);
   });
 
   test('POSTs an answer, leaving filingRole off when not given', async () => {
     const { stub, client } = apiClient(() => jsonResponse(ANSWER, 201));
 
-    const created = await client.createPortalAnswer({
+    const created = await client.createPortalAnswer(PORTAL_CASE_ID, {
       questionId: 'personal_information.legal_name',
       value: { given: 'Patricia', surname: 'Example' },
     });
 
     const seen = stub.lastRequest();
     expect(seen.method).toBe('POST');
-    expect(seen.url).toBe(`${BASE_URL}/v1/portal/answers`);
+    expect(seen.url).toBe(`${BASE_URL}/v1/portal/cases/${PORTAL_CASE_ID}/answers`);
     expect(seen.headers.get('content-type')).toBe('application/json');
     expect(JSON.parse(seen.body)).toEqual({
       questionId: 'personal_information.legal_name',
@@ -9506,7 +9494,7 @@ describe('the client questionnaire answers (ADR 0023 PR 4)', () => {
       jsonResponse({ ...ANSWER, filingRole: 'debtor_2' }, 201),
     );
 
-    await client.createPortalAnswer({
+    await client.createPortalAnswer(PORTAL_CASE_ID, {
       questionId: 'personal_information.legal_name',
       filingRole: 'debtor_2',
       value: { given: 'Sam', surname: 'Example' },
@@ -9532,7 +9520,7 @@ describe('the client questionnaire answers (ADR 0023 PR 4)', () => {
 
     const error = asApiValidationException(
       await rejection(
-        client.createPortalAnswer({
+        client.createPortalAnswer(PORTAL_CASE_ID, {
           questionId: 'personal_information.legal_name',
           value: { given: 'Patricia' },
         }),
@@ -9547,14 +9535,14 @@ describe('the client questionnaire answers (ADR 0023 PR 4)', () => {
       jsonResponse({ ...ANSWER, value: { given: 'Pat', surname: 'Example' } }, 200),
     );
 
-    const updated = await client.updatePortalAnswer(ANSWER.id, {
+    const updated = await client.updatePortalAnswer(PORTAL_CASE_ID, ANSWER.id, {
       given: 'Pat',
       surname: 'Example',
     });
 
     const seen = stub.lastRequest();
     expect(seen.method).toBe('PUT');
-    expect(seen.url).toBe(`${BASE_URL}/v1/portal/answers/${ANSWER.id}`);
+    expect(seen.url).toBe(`${BASE_URL}/v1/portal/cases/${PORTAL_CASE_ID}/answers/${ANSWER.id}`);
     expect(JSON.parse(seen.body)).toEqual({ value: { given: 'Pat', surname: 'Example' } });
     expect(updated.value).toEqual({ given: 'Pat', surname: 'Example' });
   });
@@ -9570,7 +9558,9 @@ describe('the client questionnaire answers (ADR 0023 PR 4)', () => {
       ),
     );
 
-    const error = asApiException(await rejection(client.updatePortalAnswer(ANSWER.id, {})));
+    const error = asApiException(
+      await rejection(client.updatePortalAnswer(PORTAL_CASE_ID, ANSWER.id, {})),
+    );
 
     expect(error.statusCode).toBe(409);
   });
@@ -9578,11 +9568,11 @@ describe('the client questionnaire answers (ADR 0023 PR 4)', () => {
   test('DELETEs to withdraw', async () => {
     const { stub, client } = apiClient(() => jsonResponse({ ...ANSWER, status: 'withdrawn' }, 200));
 
-    const withdrawn = await client.withdrawPortalAnswer(ANSWER.id);
+    const withdrawn = await client.withdrawPortalAnswer(PORTAL_CASE_ID, ANSWER.id);
 
     const seen = stub.lastRequest();
     expect(seen.method).toBe('DELETE');
-    expect(seen.url).toBe(`${BASE_URL}/v1/portal/answers/${ANSWER.id}`);
+    expect(seen.url).toBe(`${BASE_URL}/v1/portal/cases/${PORTAL_CASE_ID}/answers/${ANSWER.id}`);
     expect(withdrawn.status).toBe('withdrawn');
   });
 
@@ -9596,7 +9586,7 @@ describe('the client questionnaire answers (ADR 0023 PR 4)', () => {
               entityType: 'debtors',
               status: 'pending',
               payload: { name: { given: 'Patricia', surname: 'Example' } },
-              origin: { channel: 'client', clientId: 'exampleportalclient', subject: SUBJECT },
+              origin: { channel: 'client', appClientId: 'exampleportalclient', subject: SUBJECT },
               createdAt: ANSWER.createdAt,
               updatedAt: ANSWER.updatedAt,
               locator: {

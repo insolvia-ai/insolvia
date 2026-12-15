@@ -38,9 +38,13 @@ const DOCUMENT_ID = '00000000-0000-4000-8000-0000000000d1';
 const PORTAL_ME = {
   subject: '00000000-0000-4000-8000-0000000000a1',
   displayName: 'Pat Example',
-  roles: ['debtor_1'],
   firm: { name: 'Example & Partners' },
-  case: { chapter: 7, stage: 'intake' },
+};
+
+// `GET /v1/portal/cases` (#501): the portal opens the first one.
+const PORTAL_CASE_ID = '00000000-0000-4000-8000-0000000000c5';
+const PORTAL_CASES = {
+  cases: [{ id: PORTAL_CASE_ID, roles: ['debtor_1'], status: { chapter: 7, stage: 'intake' } }],
 };
 
 // Shaped as routes/portal_documents.py answers.
@@ -113,12 +117,13 @@ describe('documents we need', () => {
       routeFetch({
         '/oauth2/token': () => tokenEndpointResponse(),
         '/v1/portal/me': () => jsonResponse(200, PORTAL_ME),
-        '/v1/portal/questionnaire': () => jsonResponse(200, { sections: [] }),
-        '/v1/portal/document-requests': () =>
+        [`/v1/portal/cases/${PORTAL_CASE_ID}/questionnaire`]: () =>
+          jsonResponse(200, { sections: [] }),
+        [`/v1/portal/cases/${PORTAL_CASE_ID}/document-requests`]: () =>
           jsonResponse(200, requests(received ? 'received' : 'requested')),
         // First: routeFetch matches by substring, in order, and this URL
         // contains the create route's.
-        [`/v1/portal/documents/${DOCUMENT_ID}/complete`]: () => {
+        [`/v1/portal/cases/${PORTAL_CASE_ID}/documents/${DOCUMENT_ID}/complete`]: () => {
           received = true;
           return jsonResponse(200, {
             document: {
@@ -132,7 +137,7 @@ describe('documents we need', () => {
             },
           });
         },
-        '/v1/portal/documents': () =>
+        [`/v1/portal/cases/${PORTAL_CASE_ID}/documents`]: () =>
           jsonResponse(201, {
             document: {
               id: DOCUMENT_ID,
@@ -151,6 +156,7 @@ describe('documents we need', () => {
             },
           }),
         '/put': () => jsonResponse(200, {}),
+        '/v1/portal/cases': () => jsonResponse(200, PORTAL_CASES),
       }),
     );
     globalThis.fetch = fetchMock as unknown as typeof fetch;
@@ -172,7 +178,9 @@ describe('documents we need', () => {
     expect(screen.getByText(/You sent: june\.pdf/)).toBeTruthy();
     // routeFetch's type names only the URL; fetch is called with the init too.
     const calls = fetchMock.mock.calls as unknown as [string, RequestInit | undefined][];
-    const create = calls.find(([url]) => url.endsWith('/v1/portal/documents'));
+    const create = calls.find(([url]) =>
+      url.endsWith(`/v1/portal/cases/${PORTAL_CASE_ID}/documents`),
+    );
     // No kind: the server files it under the request's.
     expect(JSON.parse(String(create?.[1]?.body))).toEqual({
       requestId: REQUEST_ID,

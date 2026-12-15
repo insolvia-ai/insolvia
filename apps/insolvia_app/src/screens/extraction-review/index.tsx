@@ -318,7 +318,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
   const sourceLine = (candidate: ExtractionCandidate): string => {
     const parts: string[] = [];
     if (candidate.origin.channel === 'extraction') {
-      parts.push(`Extracted by ${candidate.origin.clientId}`);
+      parts.push(`Extracted by ${candidate.origin.appClientId}`);
     } else if (candidate.origin.channel === 'client') {
       // ADR 0023: "From the client", with the name the FIRM gave at
       // invitation — the server reads it from the binding, never a token.
