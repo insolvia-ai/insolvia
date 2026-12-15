@@ -140,7 +140,7 @@ found online.
 
 - **It drives the API over HTTP and nothing in-process.** The `Api` helper in
   its conftest is the whole client; `as_user("paralegal")` is a real token from
-  the real pool. Do not import the Flask app or a memory adapter here — that is
+  the real pool. Do not import the app or a memory adapter here — that is
   a unit test wearing the wrong directory.
 - **Who exists comes from `seeds/<target>.json`, by handle.** A spec that needs
   a person the fixture lacks adds them to the fixture (and the next seed
@@ -211,7 +211,8 @@ ADR:
 | You changed | Test goes |
 |---|---|
 | a `core/` function | `services/<svc>/tests/test_<module>.py`, pure, parametrised |
-| a Flask route | same file as its module's tests, through `app.test_client()` |
+| an API route (FastAPI) | same file as its module's tests, through the `client` fixture (`fastapi.testclient.TestClient`) |
+| an admin route (Flask) | same file as its module's tests, through `app.test_client()` |
 | a new AWS-touching adapter | a Protocol in `core/ports.py`, a fake in `adapters/memory/`, transport monkeypatched |
 | an app component | beside it, `<name>.test.tsx`, rendered, queried by role |
 | an app route | beside the screen, via `renderRouter` |

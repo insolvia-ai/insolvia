@@ -1,1 +1,1 @@
-"""The one Flask API used by every HTTP runtime."""
+"""The one FastAPI app used by every HTTP runtime."""

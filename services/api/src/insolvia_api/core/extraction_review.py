@@ -44,7 +44,7 @@ must not become blind-accept" — is enforced structurally: the API reviews
 one candidate per call, so however cheap the UI makes the gesture, each
 acceptance is its own request, its own CAS, its own audit row.
 
-Pure: no Flask, no boto3; the route composes the stores.
+Pure: no web framework, no boto3; the route composes the stores.
 """
 
 from __future__ import annotations

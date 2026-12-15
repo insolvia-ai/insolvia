@@ -624,7 +624,7 @@ def document_url_route(
 @router.delete(
     "/v1/cases/{case_id}/documents/{document_id}",
     status_code=204,
-    # No body, so no Content-Type: not JSON's, and not Flask's text/html.
+    # No body, so no Content-Type: not JSON's, and not a default text/html.
     response_class=Response,
     responses=responses(404),
 )

@@ -217,7 +217,7 @@ def parse_output_options(raw: object, *, allow_forms: bool) -> OutputOptions:
 
 
 def parse_output_options_query(args: Mapping[str, str]) -> OutputOptions:
-    """The preview route's adapter: Flask's `request.args` are always
+    """The preview route's adapter: query parameters are always
     strings, so this turns the query-string spelling into the JSON shape
     `parse_output_options` validates, rather than teaching that function two
     wire formats. Boolean query params follow the common "present and not

@@ -3,7 +3,7 @@
     tests/
       conftest.py    the app over memory adapters (shared by every tier)
       paths.py       where services/api is, counted ONCE
-      unit/          pytest over core/ and the Flask test client   every PR
+      unit/          pytest over core/ and the in-process app   every PR
       integration/   the RUNNING API over HTTP, signed in    INSOLVIA_INTEGRATION=1
 
 **Each tier is a directory because conftest inheritance is scoped by

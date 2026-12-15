@@ -1,8 +1,7 @@
 # services/api — the Insolvia backend API
 
 FastAPI behind Mangum on Lambda (decision D6, amended by
-[ADR 0031](../../docs/adr/0031-typed-api-fastapi-pydantic-generated-clients.md);
-route groups not yet migrated still run on Flask, mounted beneath it), layered `core` / `api` /
+[ADR 0031](../../docs/adr/0031-typed-api-fastapi-pydantic-generated-clients.md)), layered `core` / `api` /
 `adapters` / `entrypoints` with the dependency direction enforced by
 `tests/test_architecture.py`. Every client capability is an API endpoint —
 no client (web, desktop, or our own SSR Lambdas) ever talks to AWS data
@@ -134,7 +133,7 @@ displays the address from the ID token it already holds).
 Authentication answers *who*; a second step answers *what they may see*. A case
 belongs to a **firm**, not to the person who opened it, so every case route
 resolves the caller's firm user through the `by-subject` index on the firm
-table (`current_accessor()`), and a signed-in caller who is **not in an active
+table (the `Member` dependency), and a signed-in caller who is **not in an active
 firm answers 403** — not 401 (their token is fine, signing in again will not
 help) and not 404 (it is a fact about their own account, with nothing to
 enumerate).
@@ -153,8 +152,8 @@ mid-pagination and the next page is a 400 rather than a silent gap. The whole
 visibility rule is `core/access.may_see_case`, deliberately in one place.
 
 Per-feature permissions (`cases`, `intake`, `documents`, `extraction_review`,
-`firm_administration`) sit on top as `@requires(FEATURE, LEVEL)`, below
-`@require_auth`. They fail closed: a feature missing from a user's map, or a
+`firm_administration`) sit on top as `permitted(FEATURE, LEVEL)`, a
+dependency that takes `Member`. They fail closed: a feature missing from a user's map, or a
 level this version does not recognise, reads as `hidden`.
 
 ## Firm administration
@@ -183,8 +182,8 @@ Assignment lives on the case (`PUT`/`DELETE /v1/cases/<id>/assignees/<subject>`)
 and needs `cases: add_edit`, not `firm_administration`: putting a colleague on
 a matter is case work, done by the attorney running it.
 
-Routes are public unless decorated: `@require_auth` from `api/auth.py`, applied
-**below** the route decorator. `/health`, `POST /v1/waitlist`, and
+Routes are public unless they authenticate: a route takes a `StaffPrincipal`,
+`Member` or `Client` parameter (`api/auth.py`, `api/client_auth.py`). `/health`, `POST /v1/waitlist`, and
 `POST /v1/unsubscribe` are public on purpose (see their docstrings). Every
 rejection is a 401 with `{"error": "Unauthorized", "message": "authentication
 required"}` — the reason stays in the log.

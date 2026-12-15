@@ -11,7 +11,7 @@ The official MCP Python SDK + Mangum on Lambda (ADR 0016). Human docs:
 - **Layered `core / api / adapters / entrypoints`**, enforced by
   `tests/unit/test_architecture.py`: `core` is the surface's meaning (tool logic,
   config) and never imports the MCP SDK; `api` owns the SDK the
-  way the tenant API's api layer owns Flask; adapters own boto3. The case
+  way the tenant API's api layer owns FastAPI; adapters own boto3. The case
   domain itself lives in [`packages/insolvia_core`](../../packages/insolvia_core/CLAUDE.md)
   — this service composes its stores and parse functions, and MUST NOT copy a
   shape or re-derive an access rule locally.

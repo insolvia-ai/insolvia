@@ -11,9 +11,8 @@ that is the only thing between one firm's schedules and another's.
 The routes are registered PER COLLECTION, `/v1/cases/{case_id}/creditors` and
 so on, from one loop over the registry — not as one `/{collection}` route.
 Two reasons. Each collection gets its own body and response model in the
-spec (`schemas/case_entities.py` derives them). And a FastAPI route is
-matched before anything mounted beneath it, so a dynamic segment here would
-swallow every static one still served by the Flask mount (`/jobs`,
+spec (`schemas/case_entities.py` derives them). And a dynamic segment here
+would swallow every static path that shares the prefix (`/jobs`,
 `/packets`, …). An unknown collection is therefore the plain 404 any unknown
 URL gets: which collections exist is public knowledge (they are in the
 client), so there is nothing for the anti-oracle rule to protect.

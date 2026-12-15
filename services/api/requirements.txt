@@ -1,11 +1,8 @@
-# The API is FastAPI (ADR 0031). Flask stays only while route groups still
-# mount through a2wsgi; the last PR of the migration removes both.
+# The API is FastAPI (ADR 0031).
 fastapi==0.168.1
 # Imported directly — every wire model is a pydantic model — so pinned
 # directly rather than left to whatever fastapi resolves.
 pydantic==2.14.4
-Flask==3.1.2
-a2wsgi==1.10.11
 mangum==0.17.0
 # The local server (Dockerfile development stage). Not imported by the Lambda.
 uvicorn==0.57.0

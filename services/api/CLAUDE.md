@@ -1,7 +1,6 @@
 # services/api — agent rules
 
-FastAPI + Mangum on Lambda ([ADR 0031](../../docs/adr/0031-typed-api-fastapi-pydantic-generated-clients.md));
-route groups not yet migrated still run on Flask, mounted beneath it. Human
+FastAPI + Mangum on Lambda ([ADR 0031](../../docs/adr/0031-typed-api-fastapi-pydantic-generated-clients.md)). Human
 docs: [`README.md`](README.md). Run with `scripts/dev-up.sh`; unit gate
 `scripts/dev-test.sh` (ruff + mypy + spec check + pytest, exactly as CI);
 integration tier `scripts/dev-test-integration.sh` (the running API over
@@ -23,19 +22,18 @@ HTTP, signed in — [ADR 0021](../../docs/adr/0021-test-tiers-and-seed-fixtures.
   directly. Trust boundary:
   [ADR 0001](../../docs/adr/0001-client-stays-dumb-trust-boundary.md).
 - **Routes are public unless they authenticate** (`api/auth.py`, issue #79):
-  a FastAPI route by taking a `StaffPrincipal`/`Member`/`Client` parameter,
-  a Flask one by `@require_auth` applied *below* the route decorator, or the
-  check never runs.
+  a route by taking a `StaffPrincipal`/`Member`/`Client` parameter. Forget
+  the parameter and the route is open.
   Auth verifies the Cognito **access** token (`client_id`, never `aud`) and
   **fails closed**: missing `AUTH_ISSUER_URL`/`AUTH_CLIENT_ID` is a 401 on
   every protected route, never a bypass. `/health`, `POST /v1/waitlist`, and
   `POST /v1/unsubscribe` are deliberately public.
 - **There is a third state: authenticated *and permitted*.** A case belongs to
-  a **firm**, not to whoever opened it. `current_accessor()` resolves the
+  a **firm**, not to whoever opened it. `Member` resolves the
   caller's firm user (`insolvia_core.firms`) and answers **403** when there is
   none — a different failure from 401, and not hidden behind a 404 because it
-  is a fact about the caller's own account. `@requires(FEATURE, LEVEL)` goes
-  below `@require_auth`, same "or it never runs" rule. Everything about who may
+  is a fact about the caller's own account. `permitted(FEATURE, LEVEL)` adds
+  the permission check. Everything about who may
   see which case is `insolvia_core.access.may_see_case`, in one place on
   purpose.
   `/v1/me` is the ONE route that resolves without requiring — it reports the
@@ -67,9 +65,7 @@ HTTP, signed in — [ADR 0021](../../docs/adr/0021-test-tiers-and-seed-fixtures.
 
 ## Routes and wire models (ADR 0031)
 
-Every route module is on FastAPI; `api/flask_app.py` holds no blueprint
-and is removed with Flask itself in the migration's last PR. A new route
-module gets a router in `app_factory.ROUTERS` and a schema module, and
+A new route module gets a router in `app_factory.ROUTERS` and a schema module, and
 `openapi.json` is regenerated and committed.
 
 - **One schema module per route module**: `api/routes/<x>.py` →
@@ -106,9 +102,9 @@ module gets a router in `app_factory.ROUTERS` and a schema module, and
   parser checks for presence are `T | None = None`. A body cap is
   `dependencies=[Depends(max_body(4 * 1024))]`.
 - **Errors are raised, never returned**: core's `ApiError` subclasses become
-  `ErrorBody` through the one map in `api/errors.py` (byte-identical to
-  Flask's). A failed model is a 400 `ValidationError` with a `message`, never
-  FastAPI's 422. The spec derives the 400 (a body), the 401 (authenticates)
+  `ErrorBody` through the one map in `api/errors.py`. An unknown path is a
+  404 and a wrong method a 405, in the same shape. A failed model is a 400
+  `ValidationError` with a `message`, never FastAPI's 422. The spec derives the 400 (a body), the 401 (authenticates)
   and the 403 (`Member`/`permitted`/`Client`); declare the rest:
   `responses=responses(404, 409)`.
 - **Dependencies are parameters**: `deps: Deps` for the ports (a missing
@@ -116,12 +112,11 @@ module gets a router in `app_factory.ROUTERS` and a schema module, and
   StaffPrincipal`, `accessor: Member` (or `MaybeMember`, `/v1/me` only),
   `Annotated[Accessor, Depends(permitted(FEATURE, LEVEL))]`,
   `client: Client` / `ClientPrincipal` for `/v1/portal/` (and only there —
-  `test_portal_routes.py` walks both route tables). `fresh_sign_in(principal,
-  max_age)` replaces `require_fresh_sign_in`.
+  `test_portal_routes.py` walks every route). `fresh_sign_in(principal,
+  max_age)` for the acts that need a recent sign-in.
 - **Tests drive the whole app**: the `client` fixture is
-  `fastapi.testclient.TestClient` over `create_app`, which reaches the
-  Flask routes too. Write `response.json()`, `client.request("DELETE", path,
-  json=...)` (httpx's `delete` takes no body), `content=`/`params=` not
+  `fastapi.testclient.TestClient` over `create_app`. Write `response.json()`,
+  `client.request("DELETE", path, json=...)` (httpx's `delete` takes no body), `content=`/`params=` not
   `data=`/`query_string=`.
 - **After any route or model change**: `.venv/bin/python -m
   insolvia_api.openapi_doc` and commit `openapi.json`; `dev-test.sh` fails on

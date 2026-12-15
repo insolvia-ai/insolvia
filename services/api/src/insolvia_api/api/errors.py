@@ -1,8 +1,7 @@
 """Every error body this API answers, and the one map from exception to body.
 
-Shared by the FastAPI handlers (`app_factory.py`) and, while route groups
-still mount through it, the Flask app (`flask_app.py`), so a route answers
-the same bytes whichever side of the migration it is on (ADR 0031).
+Used by the app's exception handlers (`app_factory.py`), so every route
+answers a refusal in the same shape (ADR 0031).
 
 The order is most-specific-first and it is load-bearing: every class below is
 an `ApiError`, and `ReauthenticationRequiredError` is a `ForbiddenError`. An
@@ -44,6 +43,12 @@ class ErrorBody(WireModel):
 # stays in the log, where only we can read it.
 UNAUTHORIZED = ErrorBody(error="Unauthorized", message="authentication required")
 INTERNAL = ErrorBody(error="InternalError", message="request failed")
+# What the router itself answers: a path no route has, and a route asked for a
+# method it does not take (app_factory.py).
+NO_ROUTE = ErrorBody(error="NotFoundError", message="no such route")
+METHOD_NOT_ALLOWED = ErrorBody(
+    error="MethodNotAllowed", message="method not allowed on this route"
+)
 
 
 def error_response(error: ApiError) -> tuple[int, ErrorBody]:
