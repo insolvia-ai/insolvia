@@ -17,7 +17,9 @@ THE API SEALS AND CANNOT OPEN. The dependencies hold a
 `FilingCredentialSealer` and no opener; the key policy denies this
 service's role Decrypt besides. Nothing these routes return contains the
 password, the seed or the envelope — `credential_json` is the only
-serializer, and its key set is pinned in core's tests.
+serializer, and its key set is pinned in core's tests — and
+`schemas/filing_credentials.FilingCredential`, the response model, holds
+exactly that set.
 
 NO CREDENTIAL WITHOUT A SIGNED AUTHORIZATION (guardrail 2). Enrolment
 answers 403 until the caller has signed the current text at
@@ -34,11 +36,11 @@ from __future__ import annotations
 import logging
 import re
 import time
-from typing import Final
+from typing import Annotated, Final
 
-from flask import Blueprint, Response, jsonify, request
-from flask.typing import ResponseReturnValue
-from insolvia_core.errors import NotFoundError, ValidationError
+from fastapi import APIRouter, Depends, Response
+from insolvia_core.access import Accessor
+from insolvia_core.errors import NotFoundError
 from insolvia_core.filing_authorization import (
     SIGNATURE_MAX_AGE_SECONDS,
     FilingAuthorization,
@@ -63,17 +65,15 @@ from insolvia_core.ports import (
     FilingCredentialStore,
 )
 
-from insolvia_api.api.auth import (
-    current_accessor,
-    require_auth,
-    require_fresh_sign_in,
-    requires,
-)
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.auth import StaffPrincipal, fresh_sign_in, permitted
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import responses
+from insolvia_api.api.routing import WireRoute, max_body
+from insolvia_api.api.schemas import filing_credentials as wire
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("filing_credentials", __name__)
+router = APIRouter(route_class=WireRoute, tags=["filing-credentials"])
 
 # A login, a password and a seed. 4 KiB is generous; the cap refuses a body
 # that is not an enrolment before anything parses it.
@@ -83,9 +83,16 @@ _CREDENTIAL_ID_RE: Final = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\Z"
 )
 
+Viewer = Annotated[Accessor, Depends(permitted(ELECTRONIC_FILING, VIEW_ONLY))]
+Editor = Annotated[Accessor, Depends(permitted(ELECTRONIC_FILING, ADD_EDIT))]
+# A parameter rather than a decorator dependency, so it runs AFTER the
+# permission check, as the Flask route's body check did.
+BodyCap = Annotated[None, Depends(max_body(MAX_REQUEST_BYTES))]
 
-def _vault() -> tuple[FilingCredentialStore, FilingCredentialSealer, AccessLog]:
-    deps = dependencies()
+
+def _vault(
+    deps: ApiDependencies,
+) -> tuple[FilingCredentialStore, FilingCredentialSealer, AccessLog]:
     if (
         deps.filing_credential_store is None
         or deps.filing_credential_sealer is None
@@ -95,43 +102,40 @@ def _vault() -> tuple[FilingCredentialStore, FilingCredentialSealer, AccessLog]:
     return deps.filing_credential_store, deps.filing_credential_sealer, deps.access_log
 
 
-def _no_store(response: Response) -> Response:
+def _no_store(response: Response) -> None:
     response.headers["Cache-Control"] = "no-store"
-    return response
 
 
-def _json_body() -> dict[str, object]:
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 4 KiB")
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        raise ValidationError("request body must be a JSON object")
-    return payload
-
-
-@blueprint.get("/v1/me/filing-credentials")
-@require_auth
-@requires(ELECTRONIC_FILING, VIEW_ONLY)
-def list_filing_credentials() -> ResponseReturnValue:
+@router.get("/v1/me/filing-credentials")
+def list_filing_credentials(
+    accessor: Viewer, deps: Deps, response: Response
+) -> wire.FilingCredentials:
     """STATUS — the caller's own credentials, plain attributes only. Opens
     nothing, so it writes no access row (access_log's note on why there is
     no credential.read)."""
-    store, _, _ = _vault()
-    accessor = current_accessor()
+    store, _, _ = _vault(deps)
     found = list_credentials(
         firm_id=accessor.firm_id, attorney_id=accessor.subject, store=store
     )
-    return _no_store(jsonify({"credentials": [credential_json(c) for c in found]}))
+    _no_store(response)
+    return wire.FilingCredentials(
+        credentials=[
+            wire.FilingCredential.model_validate(credential_json(c)) for c in found
+        ]
+    )
 
 
-@blueprint.post("/v1/me/filing-credentials")
-@require_auth
-@requires(ELECTRONIC_FILING, ADD_EDIT)
-def enrol_filing_credential() -> ResponseReturnValue:
+@router.post("/v1/me/filing-credentials", status_code=201, responses=responses(409))
+def enrol_filing_credential(
+    body: wire.FilingCredentialEnrolment,
+    accessor: Editor,
+    _cap: BodyCap,
+    deps: Deps,
+    response: Response,
+) -> wire.FilingCredential:
     """ENROL — seal and store. Answers the status view, never an echo."""
-    store, sealer, access_log = _vault()
-    accessor = current_accessor()
-    enrolment = parse_enrolment(_json_body())
+    store, sealer, access_log = _vault(deps)
+    enrolment = parse_enrolment(body.model_dump(exclude_unset=True))
     credential = enrol_credential(
         enrolment,
         firm_id=accessor.firm_id,
@@ -139,24 +143,26 @@ def enrol_filing_credential() -> ResponseReturnValue:
         sealer=sealer,
         store=store,
         access_log=access_log,
-        authorizations=_authorization_store(),
+        authorizations=_authorization_store(deps),
     )
     # Metadata only (GLBA, and this is a court credential besides): that an
     # enrolment happened, never the login, never the subject.
     logger.info("filing credential enrolled")
-    response = _no_store(jsonify(credential_json(credential)))
-    response.status_code = 201
-    return response
+    _no_store(response)
+    return wire.FilingCredential.model_validate(credential_json(credential))
 
 
-@blueprint.delete("/v1/me/filing-credentials/<credential_id>")
-@require_auth
-@requires(ELECTRONIC_FILING, ADD_EDIT)
-def revoke_filing_credential(credential_id: str) -> ResponseReturnValue:
+@router.delete(
+    "/v1/me/filing-credentials/{credential_id}",
+    status_code=204,
+    responses=responses(404),
+)
+def revoke_filing_credential(
+    credential_id: str, accessor: Editor, deps: Deps, response: Response
+) -> None:
     """REVOKE — destroy the item. 204; 404 when the caller has no such
     credential (theirs never existed, or it is somebody else's)."""
-    store, _, access_log = _vault()
-    accessor = current_accessor()
+    store, _, access_log = _vault(deps)
     if not _CREDENTIAL_ID_RE.match(credential_id):
         raise NotFoundError("filing credential not found")
     if not revoke_credential(
@@ -168,7 +174,7 @@ def revoke_filing_credential(credential_id: str) -> ResponseReturnValue:
     ):
         raise NotFoundError("filing credential not found")
     logger.info("filing credential revoked")
-    return _no_store(Response(status=204))
+    _no_store(response)
 
 
 # ── The written authorization (ADR 0024, guardrail 2) ───────────
@@ -177,92 +183,98 @@ def revoke_filing_credential(credential_id: str) -> ResponseReturnValue:
 # over it, and its withdrawal. Same owner rule as the credentials — the
 # signer is the token's subject, always — and the same feature gate.
 #
-# SIGNING NEEDS A FRESH SIGN-IN: `require_fresh_sign_in` refuses an
-# `auth_time` older than SIGNATURE_MAX_AGE_SECONDS with a 403
-# `ReauthenticationRequired`, and the domain function checks it again, so
-# the rule holds for any future caller too. WITHDRAWING DOES NOT, and is
-# gated at VIEW_ONLY rather than ADD_EDIT: it only ever takes authority
-# away, so an attorney an admin has since restricted can still withdraw.
+# SIGNING NEEDS A FRESH SIGN-IN: `fresh_sign_in` refuses an `auth_time`
+# older than SIGNATURE_MAX_AGE_SECONDS with a 403 `ReauthenticationRequired`,
+# and the domain function checks it again, so the rule holds for any future
+# caller too. WITHDRAWING DOES NOT, and is gated at VIEW_ONLY rather than
+# ADD_EDIT: it only ever takes authority away, so an attorney an admin has
+# since restricted can still withdraw.
 
 
-def _authorization_store() -> FilingAuthorizationStore:
-    store = dependencies().filing_authorization_store
+def _authorization_store(deps: ApiDependencies) -> FilingAuthorizationStore:
+    store = deps.filing_authorization_store
     if store is None:
         raise RuntimeError("the filing authorization store is not composed")
     return store
 
 
-def _authorization_view(authorization: FilingAuthorization | None) -> Response:
-    accessor = current_accessor()
-    return _no_store(
-        jsonify(
-            {
-                "text": text_json(),
-                **authorization_json(
-                    authorization,
-                    firm_id=accessor.firm_id,
-                    attorney_id=accessor.subject,
-                ),
-            }
-        )
+def _authorization_view(
+    authorization: FilingAuthorization | None, accessor: Accessor
+) -> wire.FilingAuthorization:
+    return wire.FilingAuthorization.model_validate(
+        {
+            "text": text_json(),
+            **authorization_json(
+                authorization, firm_id=accessor.firm_id, attorney_id=accessor.subject
+            ),
+        }
     )
 
 
-@blueprint.get("/v1/me/filing-authorization")
-@require_auth
-@requires(ELECTRONIC_FILING, VIEW_ONLY)
-def read_filing_authorization() -> ResponseReturnValue:
+def _fresh_signer(principal: StaffPrincipal) -> int:
+    """A dependency, so a stale sign-in is refused before the body is read,
+    as it was."""
+    return fresh_sign_in(principal, SIGNATURE_MAX_AGE_SECONDS)
+
+
+@router.get("/v1/me/filing-authorization")
+def read_filing_authorization(
+    accessor: Viewer, deps: Deps, response: Response
+) -> wire.FilingAuthorization:
     """The text as it ships (version, digest, body) and the caller's
     signature, with `current` saying whether it is over that text."""
-    accessor = current_accessor()
+    _no_store(response)
     return _authorization_view(
         current_authorization(
             firm_id=accessor.firm_id,
             attorney_id=accessor.subject,
-            store=_authorization_store(),
-        )
+            store=_authorization_store(deps),
+        ),
+        accessor,
     )
 
 
-@blueprint.post("/v1/me/filing-authorization")
-@require_auth
-@requires(ELECTRONIC_FILING, ADD_EDIT)
-def sign_filing_authorization() -> ResponseReturnValue:
+@router.post("/v1/me/filing-authorization", status_code=201, responses=responses(409))
+def sign_filing_authorization(
+    body: wire.AuthorizationSigning,
+    accessor: Editor,
+    fresh: Annotated[int, Depends(_fresh_signer)],
+    _cap: BodyCap,
+    deps: Deps,
+    response: Response,
+) -> wire.FilingAuthorization:
     """SIGN — `{text_version, text_digest}`, the pair the client rendered.
     201 with the view; 403 ReauthenticationRequired for a stale sign-in;
     409 for a text that is not the one that ships, or a second signature."""
-    _, _, access_log = _vault()
-    accessor = current_accessor()
-    fresh = require_fresh_sign_in(SIGNATURE_MAX_AGE_SECONDS)
+    _, _, access_log = _vault(deps)
     signed = sign_authorization(
-        _json_body(),
+        body.model_dump(exclude_unset=True),
         firm_id=accessor.firm_id,
         attorney_id=accessor.subject,
         authenticated_at=fresh,
         now=time.time(),
-        store=_authorization_store(),
+        store=_authorization_store(deps),
         access_log=access_log,
     )
     logger.info("filing authorization signed")
-    response = _authorization_view(signed)
-    response.status_code = 201
-    return response
+    _no_store(response)
+    return _authorization_view(signed, accessor)
 
 
-@blueprint.delete("/v1/me/filing-authorization")
-@require_auth
-@requires(ELECTRONIC_FILING, VIEW_ONLY)
-def withdraw_filing_authorization() -> ResponseReturnValue:
+@router.delete("/v1/me/filing-authorization", responses=responses(404))
+def withdraw_filing_authorization(
+    accessor: Viewer, deps: Deps, response: Response
+) -> wire.AuthorizationWithdrawal:
     """WITHDRAW, which destroys every stored login. 200 with how many were
     destroyed; 404 when nothing is signed."""
-    store, _, access_log = _vault()
-    accessor = current_accessor()
+    store, _, access_log = _vault(deps)
     destroyed = withdraw_authorization(
         firm_id=accessor.firm_id,
         attorney_id=accessor.subject,
-        authorizations=_authorization_store(),
+        authorizations=_authorization_store(deps),
         store=store,
         access_log=access_log,
     )
     logger.info("filing authorization withdrawn")
-    return _no_store(jsonify({"credentials_revoked": destroyed}))
+    _no_store(response)
+    return wire.AuthorizationWithdrawal(credentials_revoked=destroyed)

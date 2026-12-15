@@ -14,25 +14,30 @@ and the problem report is precisely what the intake UI renders next to each
 creditor so an attorney can fix the list.
 
 The URL shares its prefix with the generic /v1/cases/<id>/<collection> routes
-(api/routes/case_entities.py). It cannot be shadowed by them: Werkzeug ranks
-static URL segments above dynamic ones, and "creditor-matrix" is not a
-registered collection anyway.
+(api/routes/case_entities.py). It is not shadowed by them while they are
+Flask (every FastAPI route matches first), and "creditor-matrix" is not a
+registered collection anyway — but once they move, FastAPI matches in
+registration order, so a static path like this one must be registered
+before the dynamic `{collection}`.
 """
 
 from __future__ import annotations
 
 import logging
+from typing import Annotated
 
-from flask import Blueprint, jsonify
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends
+from insolvia_core.access import Accessor
 from insolvia_core.access_log import record_access
 from insolvia_core.creditors import CREDITOR
 from insolvia_core.errors import NotFoundError
 from insolvia_core.firms import INTAKE, VIEW_ONLY
-from insolvia_core.ports import AccessLog, CaseEntityStore, CaseStore
 
-from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.auth import permitted
+from insolvia_api.api.dependencies import Deps
+from insolvia_api.api.errors import responses
+from insolvia_api.api.routing import WireRoute
+from insolvia_api.api.schemas.creditor_matrix import CreditorMatrix
 from insolvia_api.core.creditor_matrix import (
     format_for_court,
     generate_creditor_matrix,
@@ -41,24 +46,15 @@ from insolvia_api.core.creditor_matrix import (
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("creditor_matrix", __name__)
+router = APIRouter(route_class=WireRoute, tags=["creditor-matrix"])
 
 
-def _stores() -> tuple[CaseStore, CaseEntityStore, AccessLog]:
-    deps = dependencies()
-    if (
-        deps.case_store is None
-        or deps.case_entity_store is None
-        or deps.access_log is None
-    ):
-        raise RuntimeError("case store, entity store and access log are not composed")
-    return deps.case_store, deps.case_entity_store, deps.access_log
-
-
-@blueprint.get("/v1/cases/<case_id>/creditor-matrix")
-@require_auth
-@requires(INTAKE, VIEW_ONLY)
-def creditor_matrix_route(case_id: str) -> ResponseReturnValue:
+@router.get("/v1/cases/{case_id}/creditor-matrix", responses=responses(404))
+def creditor_matrix_route(
+    case_id: str,
+    accessor: Annotated[Accessor, Depends(permitted(INTAKE, VIEW_ONLY))],
+    deps: Deps,
+) -> CreditorMatrix:
     """Generate the matrix from the case's creditor records.
 
     VIEW_ONLY, not ADD_EDIT: generation writes nothing — it is a projection of
@@ -68,8 +64,13 @@ def creditor_matrix_route(case_id: str) -> ResponseReturnValue:
     entity route: the entity store enforces nothing, and a foreign or unknown
     case answers the same 404 (the id-oracle argument in core/errors.py).
     """
-    case_store, entity_store, access_log = _stores()
-    accessor = current_accessor()
+    case_store, entity_store, access_log = (
+        deps.case_store,
+        deps.case_entity_store,
+        deps.access_log,
+    )
+    if case_store is None or entity_store is None or access_log is None:
+        raise RuntimeError("case store, entity store and access log are not composed")
 
     case = case_store.get(case_id, accessor=accessor)
     access_log.record(
@@ -94,4 +95,4 @@ def creditor_matrix_route(case_id: str) -> ResponseReturnValue:
         "creditor matrix generated",
         extra={"case_id": case_id, "generated": matrix.content is not None},
     )
-    return jsonify(matrix_json(matrix)), 200
+    return CreditorMatrix.model_validate(matrix_json(matrix))
