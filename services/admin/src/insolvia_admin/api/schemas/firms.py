@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from insolvia_admin.api.schemas.base import SnakeWireModel, WireModel
 
 
@@ -42,7 +44,7 @@ class Firm(WireModel):
 
     id: str
     name: str
-    status: str
+    status: Literal["active", "suspended"]  # core.firms.FIRM_STATUSES
     created_at: str
     updated_at: str
     created_by: str | None
@@ -76,7 +78,7 @@ class FirmUser(WireModel):
     is_admin: bool
     access_all_cases: bool
     permissions: dict[str, str]
-    status: str
+    status: Literal["active", "disabled"]  # core.firms.USER_STATUSES
     created_at: str
     updated_at: str
     signature_block: SignatureBlock | None

@@ -1,47 +1,36 @@
 /**
  * A small typed client for the admin service's six routes.
  *
- * In-app rather than a published package: it has exactly one consumer, and
- * the api-client package's own lesson (contract pins at the seam) is applied
- * here directly — `client.test.ts` asserts method, URL, headers and body
- * against literal JSON copied from the service's route handlers.
+ * Every type comes from the admin service's spec (`services/admin/openapi.json`,
+ * ADR 0031) through the valibot schemas `scripts/generate.ts` writes to
+ * `generated/`, and every response is checked against its schema at runtime:
+ * a shape the spec does not allow is an `AdminApiError`, never a cast.
  *
  * The token arrives through a PROVIDER read per request (the same seam the
  * app's client uses), and a 401 raises `AdminUnauthorizedError` so the
  * caller can route to sign-in — there is no refresh to attempt (#209:
  * memory-only tokens; expiry means re-authenticate).
  */
+import * as v from 'valibot';
 
-export interface FirmSummary {
-  readonly id: string;
-  readonly name: string;
-  readonly status: 'active' | 'suspended';
-  readonly createdAt: string;
-  readonly updatedAt: string;
-  readonly createdBy: string | null;
-  readonly createdByEmail: string | null;
-  readonly userCount: number;
-}
+import {
+  vFirm,
+  vFirmProvision,
+  vFirms,
+  vFirmSummary,
+  vFirmUser,
+  vFirmUsers,
+  vProvisioned,
+} from './generated/valibot.gen';
 
-export interface FirmUser {
-  readonly subject: string;
-  readonly email: string;
-  /** The two halves. Either may be `''` — the server derives them for rows
-   * written before the name was two fields, and a name it cannot split yields
-   * an empty surname. */
-  readonly firstName: string;
-  readonly lastName: string;
-  /** The composed name, for display. Server-derived; nothing writes it. */
-  readonly displayName: string;
-  readonly role: string;
-  readonly isAdmin: boolean;
-  readonly accessAllCases: boolean;
-  readonly permissions: Readonly<Record<string, string>>;
-  readonly status: 'active' | 'disabled';
-  readonly createdAt: string;
-  readonly updatedAt: string;
-}
+export type Firm = v.InferOutput<typeof vFirm>;
+export type FirmSummary = v.InferOutput<typeof vFirmSummary>;
+export type FirmUser = v.InferOutput<typeof vFirmUser>;
+export type Provisioned = v.InferOutput<typeof vProvisioned>;
+export type FirmStatus = Firm['status'];
 
+/** What the portal sends: stricter than the spec's body, whose fields are all
+ * optional because the service's parser, not the model, owns the rules. */
 export interface ProvisionRequest {
   readonly name: string;
   readonly admin: {
@@ -50,6 +39,9 @@ export interface ProvisionRequest {
     readonly lastName: string;
   };
 }
+// Fails to compile if the spec's body stops accepting what the portal sends.
+const provisionRequestFitsTheSpec = (r: ProvisionRequest): v.InferInput<typeof vFirmProvision> => r;
+void provisionRequestFitsTheSpec;
 
 export class AdminApiError extends Error {
   readonly statusCode: number;
@@ -84,7 +76,7 @@ export class AdminClient {
     this.token = token;
   }
 
-  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  private async send(method: string, path: string, body?: unknown): Promise<unknown> {
     const token = this.token();
     if (token === null) {
       throw new AdminUnauthorizedError();
@@ -105,7 +97,7 @@ export class AdminClient {
       throw new AdminUnauthorizedError();
     }
     if (response.status === 204) {
-      return undefined as T;
+      return undefined;
     }
     const payload = (await response.json().catch(() => null)) as {
       message?: unknown;
@@ -122,37 +114,45 @@ export class AdminClient {
           : `request failed (${response.status})`;
       throw new AdminApiError(response.status, message, fields);
     }
-    return payload as T;
+    return payload;
+  }
+
+  private async request<S extends v.GenericSchema>(
+    schema: S,
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<v.InferOutput<S>> {
+    const result = v.safeParse(schema, await this.send(method, path, body));
+    if (!result.success) {
+      // The path, never the value: a value may be a person's name or email.
+      const where = v.getDotPath(result.issues[0]) ?? '(body)';
+      throw new AdminApiError(502, `response did not match the admin API spec at "${where}"`);
+    }
+    return result.output;
   }
 
   async listFirms(): Promise<readonly FirmSummary[]> {
-    const body = await this.request<{ firms: FirmSummary[] }>('GET', '/v1/firms');
-    return body.firms;
+    return (await this.request(vFirms, 'GET', '/v1/firms')).firms;
   }
 
   async getFirm(firmId: string): Promise<FirmSummary> {
-    return this.request<FirmSummary>('GET', `/v1/firms/${firmId}`);
+    return this.request(vFirmSummary, 'GET', `/v1/firms/${firmId}`);
   }
 
-  async provisionFirm(
-    request: ProvisionRequest,
-  ): Promise<{ firm: Omit<FirmSummary, 'userCount'>; admin: FirmUser }> {
-    return this.request('POST', '/v1/firms', request);
+  async provisionFirm(request: ProvisionRequest): Promise<Provisioned> {
+    return this.request(vProvisioned, 'POST', '/v1/firms', request);
   }
 
-  async setFirmStatus(
-    firmId: string,
-    status: 'active' | 'suspended',
-  ): Promise<Omit<FirmSummary, 'userCount'>> {
-    return this.request('PATCH', `/v1/firms/${firmId}`, { status });
+  async setFirmStatus(firmId: string, status: FirmStatus): Promise<Firm> {
+    return this.request(vFirm, 'PATCH', `/v1/firms/${firmId}`, { status });
   }
 
   async listFirmUsers(firmId: string): Promise<readonly FirmUser[]> {
-    const body = await this.request<{ users: FirmUser[] }>('GET', `/v1/firms/${firmId}/users`);
-    return body.users;
+    return (await this.request(vFirmUsers, 'GET', `/v1/firms/${firmId}/users`)).users;
   }
 
   async resendInvite(firmId: string, subject: string): Promise<void> {
-    await this.request<void>('POST', `/v1/firms/${firmId}/users/${subject}/resend-invite`);
+    await this.send('POST', `/v1/firms/${firmId}/users/${subject}/resend-invite`);
   }
 }
