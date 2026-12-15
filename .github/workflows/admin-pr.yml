@@ -81,6 +81,12 @@ jobs:
         if: steps.filter.outputs.run == 'true'
         run: mypy
 
+      # The committed spec must match the routes (ADR 0031): a stale
+      # openapi.json is an API change nobody reviewed.
+      - name: OpenAPI spec check
+        if: steps.filter.outputs.run == 'true'
+        run: PYTHONPATH=src python -m insolvia_admin.openapi_doc --check
+
       - name: Test
         if: steps.filter.outputs.run == 'true'
         run: pytest

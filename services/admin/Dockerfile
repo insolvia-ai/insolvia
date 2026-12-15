@@ -29,4 +29,5 @@ COPY services/admin/src/ src/
 
 # 8090: the tenant API's dev server owns 8080.
 EXPOSE 8090
-CMD ["gunicorn", "--bind", "0.0.0.0:8090", "--workers", "1", "--threads", "4", "insolvia_admin.entrypoints.development_server:app"]
+# uvicorn, one process: the sync routes run on its thread pool (ADR 0031).
+CMD ["uvicorn", "--host", "0.0.0.0", "--port", "8090", "insolvia_admin.entrypoints.development_server:app"]

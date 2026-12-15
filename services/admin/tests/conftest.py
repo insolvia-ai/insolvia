@@ -16,6 +16,7 @@ from typing import Any
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_admin.adapters.memory.audit_log import MemoryAuditLog
 from insolvia_admin.api.app_factory import create_app
 from insolvia_admin.api.dependencies import AdminDependencies
@@ -73,7 +74,7 @@ def app(firm_store, user_directory, audit_log):
 
 @pytest.fixture
 def client(app):
-    return app.test_client()
+    return TestClient(app)
 
 
 def sign(claims: dict[str, Any]) -> str:

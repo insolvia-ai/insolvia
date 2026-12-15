@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from asgiref.wsgi import WsgiToAsgi
 from insolvia_core.adapters.aws.jwks_provider import CognitoJwksProvider
 from insolvia_core.adapters.aws.user_directory import CognitoUserDirectory
 from insolvia_core.adapters.postgres.firm_store import PostgresFirmStore
@@ -53,4 +52,5 @@ app = create_app(
     )
 )
 
-handler = Mangum(WsgiToAsgi(app), lifespan="off")  # type: ignore[no-untyped-call]
+# The app is ASGI (FastAPI, ADR 0031): Mangum wraps it directly.
+handler = Mangum(app, lifespan="off")

@@ -6,7 +6,7 @@ ADR 0011 records why the rule does not transfer: that rule's threat model was
 a FIRM USER naming somebody else's firm, where the id would be a scope claim
 the caller chose. A staff principal is cross-tenant by definition;
 authorization here is "is this a verified Workspace identity" (settled in
-@require_staff before any handler runs), the firm id is the OBJECT of the
+the `Staff` dependency before any handler runs), the firm id is the OBJECT of the
 operation rather than a scope, and every mutation writes an audit row naming
 the id it acted on.
 
@@ -19,10 +19,7 @@ error path is the log line, not a row.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter
 from insolvia_core.errors import FieldValidationError, NotFoundError
 from insolvia_core.firms import (
     FIRM_STATUSES,
@@ -34,40 +31,22 @@ from insolvia_core.firms import (
     parse_firm_user_creation,
     set_firm_status,
 )
-from insolvia_core.ports import FirmStore, UserDirectory
 
-from insolvia_admin.api.auth import current_staff, require_staff
-from insolvia_admin.api.dependencies import dependencies
-from insolvia_admin.core.audit import AuditLog, record_event
+from insolvia_admin.api.auth import Staff
+from insolvia_admin.api.dependencies import Deps
+from insolvia_admin.api.errors import responses
+from insolvia_admin.api.routing import WireRoute
+from insolvia_admin.api.schemas import firms as wire
+from insolvia_admin.core.audit import record_event
 
-blueprint = Blueprint("firms", __name__)
-
-
-def _store() -> FirmStore:
-    return dependencies().firm_store
+router = APIRouter(route_class=WireRoute, tags=["firms"])
 
 
-def _directory() -> UserDirectory:
-    return dependencies().user_directory
-
-
-def _audit() -> AuditLog:
-    return dependencies().audit_log
-
-
-def _body() -> Mapping[str, object]:
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, Mapping):
-        raise FieldValidationError({"body": "A JSON object body is required."})
-    return payload
-
-
-@blueprint.post("/v1/firms")
-@require_staff
-def provision_firm_route() -> ResponseReturnValue:
+@router.post("/v1/firms", status_code=201, responses=responses(409))
+def provision_firm(
+    body: wire.FirmProvision, deps: Deps, staff: Staff
+) -> wire.Provisioned:
     """Provision a firm and its first administrator — #178's whole subject.
-
-    Body: {"name": ..., "admin": {"email": ..., "firstName": ..., "lastName": ...}}.
 
     `admin.displayName` is still accepted in place of the pair, for one
     release — `parse_firm_user_creation` owns that transition arm and the
@@ -86,11 +65,10 @@ def provision_firm_route() -> ResponseReturnValue:
     before any row exists; a row failure strands only a pool account, which
     is a handled state everywhere (no accessor resolves for it).
     """
-    payload = _body()
+    payload = body.model_dump(by_alias=True, exclude_unset=True)
     firm_draft = parse_firm_creation(payload)
 
-    admin_payload = payload.get("admin")
-    if not isinstance(admin_payload, Mapping):
+    if body.admin is None:
         raise FieldValidationError(
             {
                 "admin": (
@@ -99,6 +77,7 @@ def provision_firm_route() -> ResponseReturnValue:
                 )
             }
         )
+    admin_payload = body.admin.model_dump(by_alias=True, exclude_unset=True)
     admin_draft = parse_firm_user_creation(
         {
             "email": admin_payload.get("email"),
@@ -117,21 +96,19 @@ def provision_firm_route() -> ResponseReturnValue:
         }
     )
 
-    staff = current_staff()
-
-    subject = _directory().create_user(admin_draft.email)
+    subject = deps.user_directory.create_user(admin_draft.email)
 
     firm = create_firm(
         firm_draft,
         created_by=staff.subject,
         created_by_email=staff.email,
     )
-    _store().create_firm(firm)
+    deps.firm_store.create_firm(firm)
 
     admin_user = create_firm_user(admin_draft, firm_id=firm.id, subject=subject)
-    _store().add_user(admin_user)
+    deps.firm_store.add_user(admin_user)
 
-    _audit().record(
+    deps.audit_log.record(
         record_event(
             firm_id=firm.id,
             action="firm.provision",
@@ -141,38 +118,42 @@ def provision_firm_route() -> ResponseReturnValue:
         )
     )
 
-    return jsonify({"firm": firm_json(firm), "admin": firm_user_json(admin_user)}), 201
-
-
-@blueprint.get("/v1/firms")
-@require_staff
-def list_firms_route() -> ResponseReturnValue:
-    """Every firm, with a seat count. The count is len(list_users) per firm —
-    honest about its price at tens-of-firms scale, and the revisit trigger
-    lives on the FirmStore.list_firms port, not here."""
-    store = _store()
-    return jsonify(
-        {
-            "firms": [
-                {**firm_json(firm), "userCount": len(store.list_users(firm.id))}
-                for firm in store.list_firms()
-            ]
-        }
+    return wire.Provisioned(
+        firm=wire.Firm.model_validate(firm_json(firm)),
+        admin=wire.FirmUser.model_validate(firm_user_json(admin_user)),
     )
 
 
-@blueprint.get("/v1/firms/<firm_id>")
-@require_staff
-def get_firm_route(firm_id: str) -> ResponseReturnValue:
-    firm = _store().get_firm(firm_id)
+@router.get("/v1/firms")
+def list_firms(deps: Deps, staff: Staff) -> wire.Firms:
+    """Every firm, with a seat count. The count is len(list_users) per firm —
+    honest about its price at tens-of-firms scale, and the revisit trigger
+    lives on the FirmStore.list_firms port, not here."""
+    store = deps.firm_store
+    return wire.Firms(
+        firms=[
+            wire.FirmSummary.model_validate(
+                {**firm_json(firm), "userCount": len(store.list_users(firm.id))}
+            )
+            for firm in store.list_firms()
+        ]
+    )
+
+
+@router.get("/v1/firms/{firm_id}", responses=responses(404))
+def get_firm(firm_id: str, deps: Deps, staff: Staff) -> wire.FirmSummary:
+    firm = deps.firm_store.get_firm(firm_id)
     if firm is None:
         raise NotFoundError("no such firm")
-    return jsonify({**firm_json(firm), "userCount": len(_store().list_users(firm.id))})
+    return wire.FirmSummary.model_validate(
+        {**firm_json(firm), "userCount": len(deps.firm_store.list_users(firm.id))}
+    )
 
 
-@blueprint.patch("/v1/firms/<firm_id>")
-@require_staff
-def update_firm_status_route(firm_id: str) -> ResponseReturnValue:
+@router.patch("/v1/firms/{firm_id}", responses=responses(404))
+def update_firm_status(
+    firm_id: str, body: wire.FirmStatusUpdate, deps: Deps, staff: Staff
+) -> wire.Firm:
     """Suspend or reactivate. `status` is the ONLY writable field here — the
     firm's name belongs to the firm's own admins (issue #217), and keeping
     this route single-purpose is what keeps its audit row unambiguous.
@@ -182,14 +163,13 @@ def update_firm_status_route(firm_id: str) -> ResponseReturnValue:
     suspended (ADR 0009), so there is no cache to bust and no propagation to
     wait out.
     """
-    payload = _body()
-    status = payload.get("status")
-    if not isinstance(status, str) or status not in FIRM_STATUSES:
+    status = body.status
+    if status is None or status not in FIRM_STATUSES:
         raise FieldValidationError(
             {"status": "Status must be one of " + ", ".join(FIRM_STATUSES) + "."}
         )
 
-    store = _store()
+    store = deps.firm_store
     firm = store.get_firm(firm_id)
     if firm is None:
         raise NotFoundError("no such firm")
@@ -200,8 +180,7 @@ def update_firm_status_route(firm_id: str) -> ResponseReturnValue:
         # gets, and update_firm's condition is what stopped a resurrection.
         raise NotFoundError("no such firm")
 
-    staff = current_staff()
-    _audit().record(
+    deps.audit_log.record(
         record_event(
             firm_id=firm.id,
             action="firm.suspend" if status == "suspended" else "firm.reactivate",
@@ -210,26 +189,31 @@ def update_firm_status_route(firm_id: str) -> ResponseReturnValue:
         )
     )
 
-    return jsonify(firm_json(updated))
+    return wire.Firm.model_validate(firm_json(updated))
 
 
-@blueprint.get("/v1/firms/<firm_id>/users")
-@require_staff
-def list_firm_users_route(firm_id: str) -> ResponseReturnValue:
+@router.get("/v1/firms/{firm_id}/users", responses=responses(404))
+def list_firm_users(firm_id: str, deps: Deps, staff: Staff) -> wire.FirmUsers:
     """A firm's staff list, admin-shaped (the full firm_user_json — this
     caller administers firms, which is exactly the reader that JSON's
     docstring admits)."""
-    store = _store()
+    store = deps.firm_store
     if store.get_firm(firm_id) is None:
         raise NotFoundError("no such firm")
-    return jsonify(
-        {"users": [firm_user_json(user) for user in store.list_users(firm_id)]}
+    return wire.FirmUsers(
+        users=[
+            wire.FirmUser.model_validate(firm_user_json(user))
+            for user in store.list_users(firm_id)
+        ]
     )
 
 
-@blueprint.post("/v1/firms/<firm_id>/users/<subject>/resend-invite")
-@require_staff
-def resend_invite_route(firm_id: str, subject: str) -> ResponseReturnValue:
+@router.post(
+    "/v1/firms/{firm_id}/users/{subject}/resend-invite",
+    status_code=204,
+    responses=responses(404, 409),
+)
+def resend_invite(firm_id: str, subject: str, deps: Deps, staff: Staff) -> None:
     """Re-send a stranded invitation with a fresh temporary password.
 
     The user is resolved FIRM-SCOPED (get_user, both halves of the key), so a
@@ -241,17 +225,16 @@ def resend_invite_route(firm_id: str, subject: str) -> ResponseReturnValue:
     CONFIRMED accounts, and the forgot-password flow is that user's way back
     in. The port's docstring owns the mapping.
     """
-    store = _store()
+    store = deps.firm_store
     if store.get_firm(firm_id) is None:
         raise NotFoundError("no such firm")
     user = store.get_user(firm_id, subject)
     if user is None:
         raise NotFoundError("no such user in that firm")
 
-    _directory().resend_invite(user.email)
+    deps.user_directory.resend_invite(user.email)
 
-    staff = current_staff()
-    _audit().record(
+    deps.audit_log.record(
         record_event(
             firm_id=firm_id,
             action="invite.resend",
@@ -260,5 +243,3 @@ def resend_invite_route(firm_id: str, subject: str) -> ResponseReturnValue:
             detail=user.email,
         )
     )
-
-    return "", 204

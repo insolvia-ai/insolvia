@@ -1,4 +1,4 @@
-# The Insolvia admin service (services/admin, #213): a Flask+Mangum Docker
+# The Insolvia admin service (services/admin, #213): a FastAPI+Mangum Docker
 # Lambda behind an API Gateway HTTP API, one instance per environment — the
 # deploy shape of modules/api_service, which owns the long-form reasoning for
 # every pattern here (image seeding, the live alias, ignore_changes on
@@ -247,6 +247,9 @@ resource "aws_ssm_parameter" "config" {
     "insolvia-env"      = var.insolvia_env
     "firm-user-pool-id" = var.firm_user_pool_id
     "google-client-id"  = var.google_client_id
+    # API_DOCS (on|off): FastAPI's /docs and /openapi.json (ADR 0031) —
+    # off in prod, where the admin surface is not reference material.
+    "api-docs" = var.api_docs ? "on" : "off"
   }
 
   name  = "${local.ssm_prefix}/${each.key}"
