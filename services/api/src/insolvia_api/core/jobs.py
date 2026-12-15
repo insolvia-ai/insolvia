@@ -20,7 +20,7 @@ must agree on, so the API and the worker cannot drift apart:
   run under pytest with the in-memory store — the local-testability rule
   ADR 0015 extends to pipelines.
 
-Everything here is pure: no Flask, no boto3, no clock beyond datetime.now.
+Everything here is pure: no web framework, no boto3, no clock beyond datetime.now.
 """
 
 from __future__ import annotations
@@ -110,7 +110,7 @@ class Job:
     # stored here as the plain JSON shape `output_options_json` produces
     # rather than that class itself: this module stays dependency-free of
     # form_overlay (and the pypdf chain behind it), exactly as it stays free
-    # of Flask and boto3. The worker re-parses it with
+    # of the web framework and boto3. The worker re-parses it with
     # `form_overlay.parse_output_options`, which is a re-validation of
     # already-good data, not a new decision.
     options: dict[str, Any] | None = None

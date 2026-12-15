@@ -14,11 +14,9 @@ and the problem report is precisely what the intake UI renders next to each
 creditor so an attorney can fix the list.
 
 The URL shares its prefix with the generic /v1/cases/<id>/<collection> routes
-(api/routes/case_entities.py). It is not shadowed by them while they are
-Flask (every FastAPI route matches first), and "creditor-matrix" is not a
-registered collection anyway — but once they move, FastAPI matches in
-registration order, so a static path like this one must be registered
-before the dynamic `{collection}`.
+(api/routes/case_entities.py). It is not shadowed by them: they are
+registered per collection, not as one dynamic `{collection}`, and
+"creditor-matrix" is not a registered collection anyway.
 """
 
 from __future__ import annotations

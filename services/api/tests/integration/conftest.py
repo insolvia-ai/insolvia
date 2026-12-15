@@ -21,7 +21,7 @@ cannot drift onto two different people.
 
 ## What it proves that nothing else can
 
-The unit tier runs the Flask app in-process over memory adapters. It cannot
+The unit tier runs the app in-process over memory adapters. It cannot
 tell whether Postgres accepts the item shapes, whether the bucket policy
 accepts the presigned PUT the API mints, whether the Lambda's own execution
 role may make the calls the code makes, or whether a real access token from

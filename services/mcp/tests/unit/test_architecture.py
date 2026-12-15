@@ -1,6 +1,6 @@
 # Enforces the layered dependency direction so the layering cannot rot
 # silently: core depends on nothing framework-shaped, api owns the MCP SDK
-# the way the tenant API's api layer owns Flask, adapters own the infra
+# the way the tenant API's api layer owns FastAPI, adapters own the infra
 # imports, and only entrypoints compose the two sides together.
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def test_environment_dependency_boundaries() -> None:
     violations: list[str] = []
     # `insolvia_core`'s domain modules count as core-direction imports and are
     # allowed everywhere; its ADAPTERS are adapters. `mcp` (the SDK) is this
-    # service's framework and belongs to the api layer exactly as Flask
+    # service's framework and belongs to the api layer exactly as FastAPI
     # belongs to the tenant API's — a core module importing it would couple
     # the domain to the protocol, and an adapter importing it would let a
     # store answer in wire shapes.

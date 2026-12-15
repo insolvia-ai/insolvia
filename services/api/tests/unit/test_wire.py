@@ -9,8 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from insolvia_api import openapi_doc
 from insolvia_api.api.app_factory import ROUTERS, api_routes, create_app
-from insolvia_api.api.errors import UNAUTHORIZED, ErrorBody, body_json
-from insolvia_api.api.flask_app import create_flask_app
+from insolvia_api.api.errors import ErrorBody, body_json
 from insolvia_api.api.routing import WireJSONResponse, WireRoute
 from insolvia_api.api.schemas.base import WireModel
 from insolvia_api.api.schemas.me import Me
@@ -44,20 +43,13 @@ def test_no_two_wire_models_share_a_name():
     assert [name for name in schemas if "__" in name] == []
 
 
-@pytest.mark.parametrize(
-    "body",
-    [
-        UNAUTHORIZED,
-        ErrorBody(error="ValidationError", fields={"email": "Résumé ≠ email"}),
-        ErrorBody(error="NotFoundError", message="case not found"),
-    ],
-)
-def test_an_error_body_is_byte_identical_to_flasks(body):
-    flask = create_flask_app(_deps())
-    with flask.app_context():
-        expected = flask.json.response(body_json(body)).get_data()
+def test_the_wire_bytes_are_sorted_compact_ascii_and_end_in_a_newline():
+    body = ErrorBody(error="ValidationError", fields={"email": "Résumé ≠ email"})
 
-    assert WireJSONResponse(body_json(body)).body == expected
+    assert WireJSONResponse(body_json(body)).body == (
+        b'{"error":"ValidationError",'
+        b'"fields":{"email":"R\\u00e9sum\\u00e9 \\u2260 email"}}\n'
+    )
 
 
 def test_an_unset_optional_field_is_left_out_and_a_set_none_is_sent():
@@ -87,18 +79,29 @@ def test_a_failed_model_is_a_400_in_the_error_shape(client):
     }
 
 
-def test_an_unmigrated_route_still_answers_through_the_flask_mount(client):
-    # /v1/cases is still a Flask blueprint: its 401 proves the request
-    # crossed the mount, and the body is the same model's.
-    response = client.get("/v1/cases")
+@pytest.mark.parametrize("path", ["/v1/no-such-thing", "/v1/cases/"])
+def test_a_path_no_route_has_is_a_404_in_the_error_shape(client, path):
+    # A trailing slash is a different path, not a redirect.
+    response = client.get(path)
 
-    assert response.status_code == 401
-    assert response.content == WireJSONResponse(body_json(UNAUTHORIZED)).body
+    assert response.status_code == 404
+    assert response.json() == {"error": "NotFoundError", "message": "no such route"}
 
 
-def test_a_preflight_for_a_fastapi_route_is_answered():
-    # Behind the mount a FastAPI path would otherwise fall through to Flask
-    # and 404, and the browser would never send the PATCH.
+def test_a_method_the_route_does_not_take_is_a_405_in_the_error_shape(client):
+    response = client.put("/health")
+
+    assert response.status_code == 405
+    assert response.headers["Allow"] == "GET"
+    assert response.json() == {
+        "error": "MethodNotAllowed",
+        "message": "method not allowed on this route",
+    }
+
+
+def test_a_preflight_is_answered_though_no_route_takes_options():
+    # The router would answer OPTIONS 405, and the browser would never send
+    # the PATCH.
     response = TestClient(create_app(_deps())).options(
         "/v1/me",
         headers={

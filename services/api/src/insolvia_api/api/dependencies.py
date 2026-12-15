@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from typing import Annotated, cast
 
 from fastapi import Depends, Request
-from flask import current_app
 from insolvia_core.ports import (
     AccessLog,
     CandidateStore,
@@ -169,11 +168,6 @@ class ApiDependencies:
     # refuses to boot without one. It stays optional only so the existing
     # public-route tests can build an ApiDependencies without one.
     jwks_provider: JwksProvider | None = None
-
-
-def dependencies() -> ApiDependencies:
-    """The Flask side's reach (the routes still mounted through a2wsgi)."""
-    return cast("ApiDependencies", current_app.extensions["insolvia_api_dependencies"])
 
 
 def request_dependencies(request: Request) -> ApiDependencies:

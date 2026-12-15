@@ -107,7 +107,7 @@ One instance per environment (issue #63): `staging-api.insolvia.ai` and
   runtime). Retention is time-based with no catch-all rule, because ECR
   lifecycle rules only ever *expire* and never *protect*: a catch-all would
   evict the digest prod is running once staging churned past it.
-- **Lambda (Image)** `insolvia-<env>-api` — 30 s / 512 MB, Flask+Mangum from
+- **Lambda (Image)** `insolvia-<env>-api` — 30 s / 512 MB, FastAPI+Mangum from
   `services/api/`. `lifecycle { ignore_changes = [image_uri, environment] }`:
   the **deploy workflow owns both** — it pushes an image and injects the
   environment it resolves from SSM (below), so Terraform's copies are only the

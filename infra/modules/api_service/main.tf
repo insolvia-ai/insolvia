@@ -1,4 +1,4 @@
-# The Insolvia backend API (services/api): a Flask+Mangum Docker Lambda behind
+# The Insolvia backend API (services/api): a FastAPI+Mangum Docker Lambda behind
 # an API Gateway HTTP API, one instance per environment (#62, #63). Owns the
 # whole per-env API stack: Lambda + execution role, HTTP API +
 # custom domain + DNS, the /insolvia/<env>/api SSM config
@@ -224,7 +224,7 @@ resource "aws_lambda_alias" "live" {
 
 # ── HTTP API ────────────────────────────────────────────────────
 # $default route -> the Lambda, payload format 2.0 — what Mangum consumes.
-# Flask owns all routing, so API Gateway stays a dumb front door. Everything is
+# FastAPI owns all routing, so API Gateway stays a dumb front door. Everything is
 # public today (/health, POST /v1/waitlist); Cognito authorizers arrive with
 # #65. The execute-api endpoint is disabled so the custom domain below is the
 # only way in — one hostname to allowlist, throttle, and reason about.
@@ -508,7 +508,7 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx" {
   tags          = var.tags
 }
 
-# p99 end-to-end latency. 2s is generous for a Flask handler doing one PutItem
+# p99 end-to-end latency. 2s is generous for a handler doing one PutItem
 # — the headroom is for cold starts, which land in the p99 at this traffic
 # level. Two of three periods must breach so a single cold-start spike in an
 # otherwise idle 5-minute window doesn't page.

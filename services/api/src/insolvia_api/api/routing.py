@@ -11,9 +11,9 @@ tests/unit/test_wire.py refuses a route built on anything else.
 `max_body(limit)` refuses a body over `limit` bytes by its Content-Length —
 `dependencies=[Depends(max_body(4 * 1024))]` on any route that takes one.
 
-`WireJSONResponse` renders JSON byte-for-byte as Flask's `jsonify` did —
-sorted keys, compact separators, ASCII escapes, a trailing newline — so a
-route answers the same bytes before and after it moves (ADR 0031). It is the
+`WireJSONResponse` renders JSON with sorted keys, compact separators, ASCII
+escapes and a trailing newline — the bytes the API has always sent, kept
+when it moved to FastAPI (ADR 0031). It is the
 app's default response class; a route never names it.
 """
 

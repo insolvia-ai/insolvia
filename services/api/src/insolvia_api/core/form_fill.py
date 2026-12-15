@@ -44,7 +44,7 @@ Deliberate properties:
   goldens read it back field by field exactly as they read widgets. A flat
   release with nothing to draw ships the court's bytes verbatim.
 
-This is a LIBRARY, callable from pipeline workers (ADR 0015): no Flask, no
+This is a LIBRARY, callable from pipeline workers (ADR 0015): no web framework, no
 endpoint, no I/O beyond the bytes it is handed. Packet assembly (9.6) calls
 it once per form from a worker; a single-form render stays fast enough for a
 synchronous caller too.

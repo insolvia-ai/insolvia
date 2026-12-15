@@ -22,7 +22,7 @@ packet they reviewed. The provenance question "what did this filing use" is
 answered by `form_revisions` stored here AND pinned on the case in the same
 write (core/ports.PacketStore.create).
 
-Everything here is pure: no Flask, no boto3, no clock beyond datetime.now.
+Everything here is pure: no web framework, no boto3, no clock beyond datetime.now.
 """
 
 from __future__ import annotations

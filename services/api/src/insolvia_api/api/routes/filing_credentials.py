@@ -86,7 +86,7 @@ _CREDENTIAL_ID_RE: Final = re.compile(
 Viewer = Annotated[Accessor, Depends(permitted(ELECTRONIC_FILING, VIEW_ONLY))]
 Editor = Annotated[Accessor, Depends(permitted(ELECTRONIC_FILING, ADD_EDIT))]
 # A parameter rather than a decorator dependency, so it runs AFTER the
-# permission check, as the Flask route's body check did.
+# permission check: a refused caller learns nothing about the body cap.
 BodyCap = Annotated[None, Depends(max_body(MAX_REQUEST_BYTES))]
 
 

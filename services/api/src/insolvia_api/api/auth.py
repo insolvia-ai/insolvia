@@ -16,27 +16,7 @@
 `StaffPrincipal` is "who are you" (401), `MaybeMember` resolves the firm
 without requiring one (`/v1/me` only), `Member` requires one (403), and
 `permitted(feature, level)` adds the permission check (403). A parameter
-cannot be "applied in the wrong order", which retires the placement rule
-below for every migrated route.
-
-**Flask routes**, until their group moves, keep the decorators this
-docstring was first written for:
-
-This is the FIRST decorator in this codebase, so it sets the pattern. The
-shape to copy:
-
-    from insolvia_api.api.auth import current_principal, require_auth
-
-    @blueprint.get("/v1/thing")
-    @require_auth
-    def read_thing() -> ResponseReturnValue:
-        principal = current_principal()
-        ...
-
-`@require_auth` goes **below** the route decorator — Flask registers whatever
-function `@blueprint.get` receives, so the auth wrapper has to be applied
-first or the route would point at the unwrapped view and the check would
-silently never run. That ordering is the one easy way to get this wrong.
+cannot be "applied in the wrong order".
 
 ## Opt-in, not opt-out
 
@@ -44,26 +24,25 @@ Routes are public unless they say otherwise. A global `before_request` guard
 with an exemption list is the alternative, and it is worse here: this service
 has three deliberately public routes (`/health`, `POST /v1/waitlist`,
 `POST /v1/unsubscribe` — see their docstrings for why each one is), and an
-exemption list drifts silently as routes are added. A decorator is visible in
+exemption list drifts silently as routes are added. A parameter is visible in
 the diff that adds the route.
 
-The trade-off is real and worth naming: forgetting `@require_auth` leaves a
-route open. That is why the decorator is loud, documented here, and why
-`/me`'s test asserts the unauthenticated case rather than only the happy one.
+The trade-off is real and worth naming: forgetting the parameter leaves a
+route open. That is why `/me`'s test asserts the unauthenticated case rather
+than only the happy one.
 
 ## Three states, not two
 
 A route is public, authenticated, or authenticated-and-permitted. The third
 arrived with firms and it is a genuinely different failure:
 
-    @blueprint.post("/v1/cases")
-    @require_auth                          # 401 — who are you
-    @requires(CASES, ADD_EDIT)             # 403 — what may you do
-    def create_case_route(): ...
+    def create_case(
+        accessor: Annotated[Accessor, Depends(permitted(CASES, ADD_EDIT))],
+    ): ...                                 # 401 who are you, 403 what may you do
 
-`require_auth` still does authentication and nothing else. Resolving which
-firm the caller belongs to is `current_accessor()`, called by the route or by
-`@requires`, and it answers **403** for a signed-in user who is not in a firm.
+`StaffPrincipal` still does authentication and nothing else. Resolving which
+firm the caller belongs to is `Member` (or `permitted`, which takes it), and
+it answers **403** for a signed-in user who is not in a firm.
 That separation is load-bearing rather than tidy: `/v1/me` must keep working
 for somebody who has just signed up and has not been added to a firm yet, and
 it could not if authentication itself required one.
@@ -85,16 +64,13 @@ only (GLBA), and this line holds to the same rule.
 
 from __future__ import annotations
 
-import functools
 import logging
 import time
 from collections.abc import Callable
-from typing import Annotated, Any, TypeVar, cast
+from typing import Annotated
 
 from fastapi import Depends, Request, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from flask import g, jsonify, request
-from flask.typing import ResponseReturnValue
 from insolvia_core.access import Accessor
 from insolvia_core.auth import (
     AuthenticationError,
@@ -109,16 +85,9 @@ from insolvia_core.auth import (
 from insolvia_core.auth import Principal as Principal
 from insolvia_core.errors import ForbiddenError
 
-from insolvia_api.api.dependencies import ApiDependencies, Deps, dependencies
-from insolvia_api.api.errors import UNAUTHORIZED, body_json
+from insolvia_api.api.dependencies import ApiDependencies, Deps
 
 logger = logging.getLogger(__name__)
-
-# One body for every 401 (api/errors.UNAUTHORIZED), as Flask sends it.
-UNAUTHORIZED_BODY = body_json(UNAUTHORIZED)
-
-_PRINCIPAL_KEY = "insolvia_principal"
-_ACCESSOR_KEY = "insolvia_accessor"
 
 # ONE MESSAGE FOR EVERY REASON. "You were disabled", "you were never added"
 # and "your firm is suspended" are the same instruction to the caller — talk
@@ -126,15 +95,8 @@ _ACCESSOR_KEY = "insolvia_accessor"
 # to this endpoint's response body.
 NOT_IN_FIRM = "your account is not active in a firm"
 
-View = TypeVar("View", bound=Callable[..., ResponseReturnValue])
-
-# Which principal class a registered view admits, stamped by the decorator
-# that authenticates it: `staff` by `require_auth`, `client` by
-# `api/client_auth.require_client` (ADR 0023). tests/unit/test_portal_routes.py
-# reads it off every rule in the URL map — the static half of the proof that
-# every /v1/portal/ route admits clients and no other route does. The FastAPI
-# half reads the dependency instead (tests/unit/test_wire.py).
-PRINCIPAL_CLASS_ATTRIBUTE = "insolvia_principal_class"
+# The principal classes a route can authenticate (ADR 0023):
+# app_factory.principal_classes reads which one off each route's dependencies.
 STAFF = "staff"
 CLIENT = "client"
 
@@ -153,8 +115,8 @@ def verify_token(
     deps: ApiDependencies, settings: AuthSettings, authorization: str | None
 ) -> Principal:
     """The bearer token in `authorization`, verified against `settings` — the
-    one implementation both principal classes and both frameworks share, so
-    the cryptographic half cannot drift between them.
+    one implementation both principal classes share, so the cryptographic
+    half cannot drift between them.
 
     Raises AuthenticationError for every rejection. Composed from the pure
     pieces in core/auth.py plus exactly one impure step — asking the
@@ -293,100 +255,3 @@ def permitted(feature: str, level: str) -> Callable[[Accessor], Accessor]:
         return accessor
 
     return check
-
-
-# --- Flask: the decorators, for routes not yet migrated. --------------------
-
-
-def authenticate() -> Principal:
-    """Verify the request's bearer token as a STAFF token."""
-    deps = dependencies()
-    return verify_token(
-        deps, staff_settings(deps), request.headers.get("Authorization")
-    )
-
-
-def verify_request_token(settings: AuthSettings) -> Principal:
-    """`verify_token` over the Flask request."""
-    return verify_token(dependencies(), settings, request.headers.get("Authorization"))
-
-
-def require_auth(view: View) -> View:
-    """Reject the request with 401 unless it carries a valid access token.
-
-    On success the principal is on `flask.g` for `current_principal()`.
-    """
-
-    @functools.wraps(view)
-    def wrapper(*args: Any, **kwargs: Any) -> ResponseReturnValue:
-        try:
-            principal = authenticate()
-        except AuthenticationError as error:
-            # Category only. No token, no claims, no subject.
-            logger.info("authentication rejected", extra={"reason": error.reason.value})
-            return jsonify(UNAUTHORIZED_BODY), 401
-        setattr(g, _PRINCIPAL_KEY, principal)
-        return view(*args, **kwargs)
-
-    setattr(wrapper, PRINCIPAL_CLASS_ATTRIBUTE, STAFF)
-    return cast("View", wrapper)
-
-
-def current_principal() -> Principal:
-    """The principal `require_auth` put on `g`.
-
-    Raises if called from an unprotected view — that is a programming error,
-    not a request the caller can provoke, so it is a 500 rather than a 401.
-    """
-    principal = getattr(g, _PRINCIPAL_KEY, None)
-    if principal is None:
-        raise RuntimeError("current_principal() requires @require_auth on the view")
-    return cast("Principal", principal)
-
-
-def require_fresh_sign_in(max_age_seconds: int) -> int:
-    """`fresh_sign_in` for the Flask request's principal. Call it inside a
-    view behind `@require_auth`."""
-    return fresh_sign_in(current_principal(), max_age_seconds)
-
-
-def resolve_accessor() -> Accessor | None:
-    """`find_accessor` for the Flask request, cached on `g` — several routes
-    resolve the accessor, and the pair of reads is done once per request."""
-    cached = getattr(g, _ACCESSOR_KEY, None)
-    if cached is not None:
-        return cast("Accessor", cached)
-    accessor = find_accessor(dependencies(), current_principal().subject)
-    if accessor is not None:
-        setattr(g, _ACCESSOR_KEY, accessor)
-    return accessor
-
-
-def current_accessor() -> Accessor:
-    """The caller's firm and firm user, or a 403 (see `member`)."""
-    accessor = resolve_accessor()
-    if accessor is None:
-        raise ForbiddenError(NOT_IN_FIRM)
-    return accessor
-
-
-def requires(feature: str, level: str) -> Callable[[View], View]:
-    """Refuse the request with 403 unless the caller's firm grants them
-    `level` on `feature`.
-
-    Applied BELOW `@require_auth`, for the same reason `@require_auth` goes
-    below the route decorator — a decorator that never wraps the registered
-    view is a check that never runs. It resolves the accessor as a side
-    effect, so an unprovisioned caller is refused here rather than reaching a
-    handler that would have read a store with no firm to scope by.
-    """
-
-    def decorate(view: View) -> View:
-        @functools.wraps(view)
-        def wrapper(*args: Any, **kwargs: Any) -> ResponseReturnValue:
-            check_permission(current_accessor(), feature, level)
-            return view(*args, **kwargs)
-
-        return cast("View", wrapper)
-
-    return decorate

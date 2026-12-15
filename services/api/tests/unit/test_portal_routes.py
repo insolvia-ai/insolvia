@@ -29,7 +29,7 @@ from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import api_routes, create_app, principal_classes
-from insolvia_api.api.auth import CLIENT, PRINCIPAL_CLASS_ATTRIBUTE, STAFF
+from insolvia_api.api.auth import CLIENT, STAFF
 from insolvia_api.api.dependencies import ApiDependencies
 from insolvia_api.api.routes import portal as portal_routes
 from insolvia_api.core.config import load_config
@@ -754,23 +754,13 @@ PUBLIC_RULES = {
     "/v1/unsubscribe",
 }
 
-# A path parameter in either spelling: Flask's `<case_id>`, FastAPI's `{case_id}`.
-_PARAMETER = re.compile(r"<(?:[^:<>]+:)?([^<>]+)>|\{[^{}]+\}")
+# A path parameter: `{case_id}`.
+_PARAMETER = re.compile(r"\{[^{}]+\}")
 
 
 def _rules(app):
-    """(path, method, principal class admitted) for every route on both sides
-    of the migration (ADR 0031): the Flask URL map, read off the decorator's
-    stamp, and the FastAPI routes, read off their dependency tree."""
-    flask = app.state.flask_app
-    for rule in flask.url_map.iter_rules():
-        if rule.endpoint == "static":
-            continue
-        admits = getattr(
-            flask.view_functions[rule.endpoint], PRINCIPAL_CLASS_ATTRIBUTE, None
-        )
-        for method in sorted(rule.methods - {"HEAD", "OPTIONS"}):
-            yield rule.rule, method, admits
+    """(path, method, principal class admitted) for every route, read off its
+    dependency tree."""
     for route in api_routes():
         classes = principal_classes(route.dependant)
         admits = CLIENT if CLIENT in classes else (STAFF if classes else None)

@@ -1,14 +1,8 @@
-"""The API app: FastAPI, with the not-yet-migrated Flask app mounted beneath
-it (ADR 0031).
+"""The API app: FastAPI (ADR 0031).
 
-A request is matched against the FastAPI routes first; a path none of them
-claims falls through to the Flask app (`flask_app.py`) through a2wsgi. So a
-route group moves by registering its router here and deleting its blueprint
-there, and every PR in between still answers every route.
-
-What runs here, once, for both apps: CORS, the request log and its timing,
-and the last-resort 500. What runs per app: the error handlers — the same
-map (`api/errors.py`), so the bodies match.
+What runs here, once, for every route: CORS, the request log and its timing,
+the error handlers (one map, `api/errors.py`, so every refusal is an
+`ErrorBody`), and the last-resort 500.
 """
 
 from __future__ import annotations
@@ -18,7 +12,6 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from a2wsgi import WSGIMiddleware
 from fastapi import FastAPI, Request, Response
 from fastapi.dependencies.models import Dependant
 from fastapi.exceptions import RequestValidationError
@@ -26,6 +19,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.routing import APIRoute
 from insolvia_core.auth import AuthenticationError
 from insolvia_core.errors import ApiError
+from starlette.exceptions import HTTPException
 
 from insolvia_api import __version__
 from insolvia_api.api.auth import CLIENT, STAFF, member, staff_principal
@@ -33,12 +27,13 @@ from insolvia_api.api.client_auth import client, client_principal
 from insolvia_api.api.dependencies import ApiDependencies
 from insolvia_api.api.errors import (
     INTERNAL,
+    METHOD_NOT_ALLOWED,
+    NO_ROUTE,
     UNAUTHORIZED,
     ErrorBody,
     body_json,
     error_response,
 )
-from insolvia_api.api.flask_app import create_flask_app
 from insolvia_api.api.routes import (
     calendar,
     case_entities,
@@ -165,6 +160,19 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
         # The dependency that raised it already logged the category.
         return WireJSONResponse(body_json(UNAUTHORIZED), status_code=401)
 
+    @app.exception_handler(HTTPException)
+    def router_refusal(request: Request, error: Exception) -> Response:
+        # Only the router raises these: no route has the path (404), or the
+        # path's routes take other methods (405, with its Allow header).
+        assert isinstance(error, HTTPException)
+        bodies = {404: NO_ROUTE, 405: METHOD_NOT_ALLOWED}
+        body = bodies.get(error.status_code) or ErrorBody(
+            error="HTTPError", message=str(error.detail)
+        )
+        return WireJSONResponse(
+            body_json(body), status_code=error.status_code, headers=error.headers
+        )
+
     @app.exception_handler(RequestValidationError)
     def invalid_request(request: Request, error: Exception) -> Response:
         # FastAPI's own 422 body never reaches a client: a request that fails
@@ -183,9 +191,8 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
             request.method == "OPTIONS"
             and "Access-Control-Request-Method" in request.headers
         ):
-            # A CORS preflight is answered here, for every path. Behind the
-            # Flask mount a FastAPI route's path would otherwise fall through
-            # to Flask, which no longer has it, and 404.
+            # A CORS preflight is answered here, for every path: no route
+            # declares OPTIONS, so the router would answer it 405.
             response = Response(status_code=200)
         else:
             try:
@@ -233,14 +240,8 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
         )
         return response
 
-    # Last, so every FastAPI route above matches first. Kept on `state` for
-    # the one test that walks both route tables (test_portal_routes.py).
-    app.state.flask_app = create_flask_app(dependencies)
-    # The router's DEFAULT, not a mount: a mount at "/" matches every path in
-    # full and so outranks a FastAPI route that matches the path but not the
-    # method — a DELETE on a moved path would reach Flask and 404 instead of
-    # FastAPI's 405. No slash redirects either: Flask answers those paths.
-    app.router.default = WSGIMiddleware(app.state.flask_app)  # type: ignore[assignment]
+    # A path is exact: `/v1/cases/` is a 404, not a redirect to `/v1/cases`.
+    # Every client is generated from the spec and sends the declared path.
     app.router.redirect_slashes = False
     return app
 
@@ -259,7 +260,7 @@ def api_routes() -> list[APIRoute]:
 
 def validation_message(error: RequestValidationError) -> str:
     """One sentence for the first failure. A body that is not a JSON object
-    at all keeps the message the Flask routes gave it."""
+    at all says so, in the message the API has always given it."""
     first = error.errors()[0] if error.errors() else {}
     location = tuple(first.get("loc", ()))
     if location in (("body",), ()) or first.get("type") == "json_invalid":
@@ -278,9 +279,8 @@ def dependency_calls(dependant: Dependant) -> set[object]:
 
 
 def principal_classes(dependant: Dependant) -> set[str]:
-    """Which principal classes a route authenticates (`staff`, `client`).
-    The FastAPI half of the check tests/unit/test_portal_routes.py makes over
-    the Flask URL map."""
+    """Which principal classes a route authenticates (`staff`, `client`):
+    what tests/unit/test_portal_routes.py checks over every route."""
     calls = dependency_calls(dependant)
     classes = {STAFF: staff_principal, CLIENT: client_principal}
     return {name for name, call in classes.items() if call in calls}
