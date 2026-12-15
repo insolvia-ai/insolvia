@@ -47,27 +47,15 @@ from insolvia_api.api.routes.filing_credentials import (
     blueprint as filing_credentials_blueprint,
 )
 from insolvia_api.api.routes.filing_set import blueprint as filing_set_blueprint
-from insolvia_api.api.routes.firm import blueprint as firm_blueprint
-from insolvia_api.api.routes.firm_clients import blueprint as firm_clients_blueprint
-from insolvia_api.api.routes.firm_questionnaire import (
-    blueprint as firm_questionnaire_blueprint,
-)
 from insolvia_api.api.routes.forms_hub import blueprint as forms_hub_blueprint
 from insolvia_api.api.routes.jobs import blueprint as jobs_blueprint
-from insolvia_api.api.routes.library_creditors import (
-    blueprint as library_creditors_blueprint,
-)
 from insolvia_api.api.routes.liens import blueprint as liens_blueprint
 from insolvia_api.api.routes.means_test import blueprint as means_test_blueprint
 from insolvia_api.api.routes.notes import blueprint as notes_blueprint
 from insolvia_api.api.routes.packets import blueprint as packets_blueprint
 from insolvia_api.api.routes.plan import blueprint as plan_blueprint
-from insolvia_api.api.routes.portal import blueprint as portal_blueprint
 from insolvia_api.api.routes.portal_documents import (
     blueprint as portal_documents_blueprint,
-)
-from insolvia_api.api.routes.portal_invitations import (
-    blueprint as portal_invitations_blueprint,
 )
 from insolvia_api.api.routes.standards import blueprint as standards_blueprint
 from insolvia_api.api.routes.tasks import blueprint as tasks_blueprint
@@ -95,19 +83,9 @@ def create_flask_app(dependencies: ApiDependencies) -> Flask:
     # static-segment argument; the plan record itself is the `plans`
     # collection.
     app.register_blueprint(plan_blueprint)
-    app.register_blueprint(firm_blueprint)
     # The attorney's own CM/ECF credential (ADR 0024, guardrail 3) —
     # under /v1/me because the owner is always the token's subject.
     app.register_blueprint(filing_credentials_blueprint)
-    # /v1/firm/creditors — a static segment under the same firm-scoped
-    # namespace as firm_blueprint, registered as its own module for the same
-    # reason case_entities is its own module rather than a growing firm.py.
-    app.register_blueprint(library_creditors_blueprint)
-    # /v1/firm/clients (ADR 0022) — the client directory, the same shape.
-    app.register_blueprint(firm_clients_blueprint)
-    # /v1/firm/questionnaire (ADR 0023 PR 3) — which sections a firm's
-    # clients see; the client's own read is in portal_blueprint.
-    app.register_blueprint(firm_questionnaire_blueprint)
     app.register_blueprint(documents_blueprint)
     # /v1/firm/document-checklist and /v1/cases/<id>/document-requests (ADR
     # 0023 PR 5) — the client's side is portal_documents_blueprint.
@@ -147,15 +125,11 @@ def create_flask_app(dependencies: ApiDependencies) -> Flask:
     # /v1/calendar and /v1/me/calendar.ics — the latter is the one route
     # that authenticates by feed token; its module argues why.
     app.register_blueprint(calendar_blueprint)
-    # The client portal (ADR 0023). /v1/portal/* is the CLIENT principal
-    # class's whole surface — every rule there carries @require_client and
-    # no rule elsewhere does (tests/unit/test_portal_routes.py walks the URL
-    # map to hold that). The invitation routes beside it are STAFF routes
-    # under /v1/cases/<id>/portal/..., static segments that beat
-    # /<collection> for the same Werkzeug-ranking reason as the rest.
-    app.register_blueprint(portal_blueprint)
+    # The client portal's documents (ADR 0023). /v1/portal/* is the CLIENT
+    # principal class's whole surface — every rule there carries
+    # @require_client and no rule elsewhere does
+    # (tests/unit/test_portal_routes.py walks both route tables to hold that).
     app.register_blueprint(portal_documents_blueprint)
-    app.register_blueprint(portal_invitations_blueprint)
 
     @app.errorhandler(ApiError)
     def api_error(error: ApiError) -> ResponseReturnValue:

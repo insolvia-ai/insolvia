@@ -39,7 +39,19 @@ from insolvia_api.api.errors import (
     error_response,
 )
 from insolvia_api.api.flask_app import create_flask_app
-from insolvia_api.api.routes import courts, health, me, unsubscribe, waitlist
+from insolvia_api.api.routes import (
+    courts,
+    firm,
+    firm_clients,
+    firm_questionnaire,
+    health,
+    library_creditors,
+    me,
+    portal,
+    portal_invitations,
+    unsubscribe,
+    waitlist,
+)
 from insolvia_api.api.routing import WireJSONResponse
 from insolvia_api.core.cors import origin_allowed
 
@@ -54,7 +66,19 @@ request_logger = logging.getLogger("insolvia_api.request")
 
 # One router per route module, in no meaningful order: FastAPI matches the
 # first route whose path AND method fit, and none of these overlap.
-ROUTERS = (courts.router, health.router, me.router, unsubscribe.router, waitlist.router)
+ROUTERS = (
+    courts.router,
+    firm.router,
+    firm_clients.router,
+    firm_questionnaire.router,
+    health.router,
+    library_creditors.router,
+    me.router,
+    portal.router,
+    portal_invitations.router,
+    unsubscribe.router,
+    waitlist.router,
+)
 
 DESCRIPTION = """The Insolvia API. The app and the admin portal call it; it is
 not a public API, and prod does not serve this page.
@@ -162,7 +186,12 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
     # Last, so every FastAPI route above matches first. Kept on `state` for
     # the one test that walks both route tables (test_portal_routes.py).
     app.state.flask_app = create_flask_app(dependencies)
-    app.mount("/", WSGIMiddleware(app.state.flask_app))  # type: ignore[arg-type]
+    # The router's DEFAULT, not a mount: a mount at "/" matches every path in
+    # full and so outranks a FastAPI route that matches the path but not the
+    # method — a DELETE on a moved path would reach Flask and 404 instead of
+    # FastAPI's 405. No slash redirects either: Flask answers those paths.
+    app.router.default = WSGIMiddleware(app.state.flask_app)  # type: ignore[assignment]
+    app.router.redirect_slashes = False
     return app
 
 

@@ -1,9 +1,9 @@
 """The client portal's own routes (ADR 0023) — what a CLIENT reaches.
 
-EVERY ROUTE HERE CARRIES `@require_client` AND NOTHING ELSE AUTHENTICATES
-THEM. tests/unit/test_portal_routes.py walks the whole URL map to hold that
-down from both sides: every `/v1/portal/` rule admits the client class only,
-and no other rule admits it at all.
+EVERY ROUTE HERE TAKES `Client` AND NOTHING ELSE AUTHENTICATES THEM.
+tests/unit/test_portal_routes.py walks both route tables to hold that down
+from both sides: every `/v1/portal/` route admits the client class only, and
+no other route admits it at all.
 
 NO ROUTE HERE NAMES A CASE. The case is the binding's, resolved from the
 verified token — there is no case id for a client to guess, and nothing to
@@ -20,16 +20,12 @@ from __future__ import annotations
 
 import logging
 
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends
 from insolvia_core.access import ClientAccessor
 from insolvia_core.access_log import record_access
 from insolvia_core.candidates import PENDING, CandidateOrigin, withdraw
-from insolvia_core.clients import (
-    CasePublicStatus,
-    public_status_json,
-)
-from insolvia_core.errors import ConflictError, ForbiddenError, ValidationError
+from insolvia_core.clients import CasePublicStatus
+from insolvia_core.errors import ConflictError, ForbiddenError
 from insolvia_core.ports import AccessLog, CandidateStore, FirmStore
 from insolvia_core.questionnaire import ResolvedSection, resolve
 from insolvia_core.questions import CHANNEL as ANSWER_CHANNEL
@@ -44,38 +40,18 @@ from insolvia_core.questions import (
     revise_answer,
 )
 
-from insolvia_api.api.client_auth import (
-    current_client,
-    current_client_principal,
-    require_client,
-)
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.client_auth import Client, ClientPrincipal
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import responses
+from insolvia_api.api.routing import WireRoute, max_body
+from insolvia_api.api.schemas import portal as wire
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("portal", __name__)
+router = APIRouter(route_class=WireRoute, tags=["portal"])
 
 
-def portal_me_json(
-    client: ClientAccessor, status: CasePublicStatus
-) -> dict[str, object]:
-    """Who the portal says you are — the fixed read policy's smallest piece.
-
-    The name is the one the FIRM gave at invitation (the binding's), not
-    anything the token carries; the firm block is its name alone; the case
-    block is the public status — chapter and stage — and deliberately no case
-    id: see the module docstring.
-    """
-    return {
-        "subject": client.subject,
-        "displayName": client.binding.display_name,
-        "roles": list(client.roles),
-        "firm": {"name": client.firm.name},
-        "case": public_status_json(status),
-    }
-
-
-def _public_status(client: ClientAccessor) -> CasePublicStatus:
+def _public_status(deps: ApiDependencies, client: ClientAccessor) -> CasePublicStatus:
     """The bound case's chapter and stage, through the projection that takes
     the binding (`CaseStore.public_status`) — never `CaseStore.get`, which
     takes a staff `Accessor` and returns the whole record.
@@ -83,7 +59,7 @@ def _public_status(client: ClientAccessor) -> CasePublicStatus:
     A live binding whose case is gone is a 403, the same refusal as no
     binding at all: there is no case to reach through the portal, and which
     of the two it is belongs to the firm."""
-    store = dependencies().case_store
+    store = deps.case_store
     if store is None:
         raise RuntimeError("case store is not composed")
     status = store.public_status(client)
@@ -94,16 +70,20 @@ def _public_status(client: ClientAccessor) -> CasePublicStatus:
     return status
 
 
-@blueprint.get("/v1/portal/me")
-@require_client
-def portal_me_route() -> ResponseReturnValue:
+@router.get("/v1/portal/me")
+def portal_me(client: Client, deps: Deps) -> wire.PortalMe:
     """The portal's "is my session good, and whose portal is this?" probe.
+
+    Who the portal says you are — the fixed read policy's smallest piece.
+    The name is the one the FIRM gave at invitation (the binding's), not
+    anything the token carries; the firm block is its name alone; the case
+    block is the public status — chapter and stage — and deliberately no case
+    id: see the module docstring.
 
     Recorded as `portal.read` against the binding's case, with the client as
     principal — every portal request is on the access log (ADR 0023 § Audit).
     """
-    client = current_client()
-    access_log = dependencies().access_log
+    access_log = deps.access_log
     if access_log is None:
         raise RuntimeError("access log is not composed")
     access_log.record(
@@ -111,12 +91,18 @@ def portal_me_route() -> ResponseReturnValue:
             case_id=client.case_id, principal=client.subject, action="portal.read"
         )
     )
-    return jsonify(portal_me_json(client, _public_status(client))), 200
+    status = _public_status(deps, client)
+    return wire.PortalMe(
+        subject=client.subject,
+        display_name=client.binding.display_name,
+        roles=list(client.roles),
+        firm=wire.PortalFirm(name=client.firm.name),
+        case=wire.CasePublicStatus(chapter=status.chapter, stage=status.stage),
+    )
 
 
-@blueprint.get("/v1/portal/questionnaire")
-@require_client
-def portal_questionnaire_route() -> ResponseReturnValue:
+@router.get("/v1/portal/questionnaire")
+def portal_questionnaire(client: Client, deps: Deps) -> wire.PortalQuestionnaire:
     """The questionnaire's sections as this client's firm configured them —
     the enabled ones only, each with the instructions in force (ADR 0023
     PR 3). A section the firm switched off is simply absent: the answer
@@ -126,8 +112,6 @@ def portal_questionnaire_route() -> ResponseReturnValue:
     firm id on the ClientAccessor came from the binding row. Recorded as
     `portal.read` against the binding's case, like `/v1/portal/me`.
     """
-    client = current_client()
-    deps = dependencies()
     if deps.access_log is None:
         raise RuntimeError("access log is not composed")
     if deps.firm_store is None:
@@ -139,7 +123,7 @@ def portal_questionnaire_route() -> ResponseReturnValue:
         )
     )
     # Since ADR 0023 PR 4 each section carries its questions.
-    return jsonify(portal_sections_json(config)), 200
+    return wire.PortalQuestionnaire.model_validate(portal_sections_json(config))
 
 
 # ── Answers (ADR 0023 PR 4 / #363) ──────────────────────────────────
@@ -150,20 +134,12 @@ def portal_questionnaire_route() -> ResponseReturnValue:
 # person accepting it through `/v1/cases/<id>/extraction/candidates/…/review`.
 
 # An answer is a handful of short fields; a bigger body is a mistake.
-MAX_ANSWER_BYTES = 16 * 1024
+MAX_ANSWER_BODY = Depends(max_body(16 * 1024))
 
 
-def _answer_body() -> dict[str, object]:
-    if request.content_length and request.content_length > MAX_ANSWER_BYTES:
-        raise ValidationError("request body exceeds 16 KiB")
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        raise ValidationError("request body must be a JSON object")
-    return payload
-
-
-def _answer_stores() -> tuple[CandidateStore, AccessLog, FirmStore]:
-    deps = dependencies()
+def _answer_stores(
+    deps: ApiDependencies,
+) -> tuple[CandidateStore, AccessLog, FirmStore]:
     if deps.candidate_store is None or deps.access_log is None:
         raise RuntimeError("the candidate store and access log are not composed")
     if deps.firm_store is None:
@@ -193,44 +169,50 @@ def _log_answer(client: ClientAccessor, candidate_id: str, what: str) -> None:
     )
 
 
-@blueprint.get("/v1/portal/answers")
-@require_client
-def list_answers_route() -> ResponseReturnValue:
+@router.get("/v1/portal/answers")
+def list_answers(client: Client, deps: Deps) -> wire.Answers:
     """This client's own answers, every status — the questionnaire's resume
     state (ADR 0023: reviewed rows are immutable and a change is a new
     candidate, so there is no second draft store). Only `origin.subject ==
     self`, and only in sections the firm still shows: nobody else's
     candidates, and nothing about them, not even a count."""
-    client = current_client()
-    candidate_store, access_log, firm_store = _answer_stores()
+    candidate_store, access_log, firm_store = _answer_stores(deps)
     sections = _sections(firm_store, client)
     enabled = {resolved.section.id for resolved in sections if resolved.enabled}
-    answers: list[dict[str, object]] = []
+    answers: list[wire.Answer] = []
     for candidate in candidate_store.list_for_case(client.case_id):
         if not is_own_answer(candidate, subject=client.subject):
             continue
         ref = answer_ref(candidate)
         if ref is None or ref.question.section not in enabled:
             continue
-        answers.append(answer_json(candidate, ref))
+        answers.append(wire.Answer.model_validate(answer_json(candidate, ref)))
     _record(access_log, client, "portal.read")
-    return jsonify({"answers": answers}), 200
+    return wire.Answers(answers=answers)
 
 
-@blueprint.post("/v1/portal/answers")
-@require_client
-def create_answer_route() -> ResponseReturnValue:
+@router.post(
+    "/v1/portal/answers",
+    status_code=201,
+    dependencies=[MAX_ANSWER_BODY],
+    responses=responses(404, 409),
+)
+def create_answer_route(
+    body: wire.AnswerSubmission,
+    client: Client,
+    principal: ClientPrincipal,
+    deps: Deps,
+) -> wire.Answer:
     """Answer one question: `{questionId, filingRole?, value}` → 201 with
     the pending answer. The origin is the verified token's — channel
     `client`, the portal app client, the subject — never anything the body
     says. 409 when a one-answer question already has a pending answer
     from this client (change that one), or the pending bound is reached."""
-    client = current_client()
-    principal = current_client_principal()
-    candidate_store, access_log, firm_store = _answer_stores()
-    request_body = _answer_body()
+    candidate_store, access_log, firm_store = _answer_stores(deps)
     parsed = parse_answer(
-        request_body, sections=_sections(firm_store, client), roles=client.roles
+        body.model_dump(by_alias=True, exclude_unset=True),
+        sections=_sections(firm_store, client),
+        roles=client.roles,
     )
     candidate = create_answer(
         parsed,
@@ -248,41 +230,42 @@ def create_answer_route() -> ResponseReturnValue:
     ref = answer_ref(candidate)
     if ref is None:  # pragma: no cover - create_answer writes the locator
         raise RuntimeError("an answer was written without its question")
-    return jsonify(answer_json(candidate, ref)), 201
+    return wire.Answer.model_validate(answer_json(candidate, ref))
 
 
-@blueprint.put("/v1/portal/answers/<answer_id>")
-@require_client
-def update_answer_route(answer_id: str) -> ResponseReturnValue:
+@router.put(
+    "/v1/portal/answers/{answer_id}",
+    dependencies=[MAX_ANSWER_BODY],
+    responses=responses(404, 409),
+)
+def update_answer(
+    answer_id: str, body: wire.AnswerRevision, client: Client, deps: Deps
+) -> wire.Answer:
     """Change a PENDING answer's value: `{value}`. Edit-while-pending (ADR
     0023 § Writes) — once staff have acted on it, 409, and a change is a
     new answer. Someone else's candidate, or one in a section the firm has
     since switched off, is a 404. The CAS on `pending` means an edit that
     races a reviewer loses rather than rewriting what they just accepted."""
-    client = current_client()
-    candidate_store, access_log, firm_store = _answer_stores()
-    request_body = _answer_body()
+    candidate_store, access_log, firm_store = _answer_stores(deps)
     candidate, ref = own_answer_or_404(
         candidate_store.get(client.case_id, answer_id),
         subject=client.subject,
         sections=_sections(firm_store, client),
     )
-    revised = revise_answer(candidate, ref, request_body.get("value"))
+    revised = revise_answer(candidate, ref, body.value)
     if candidate_store.update(revised, expected_status=PENDING) is None:
         raise ConflictError("this answer has already been reviewed")
     _record(access_log, client, "portal.answer")
     _log_answer(client, revised.id, "updated")
-    return jsonify(answer_json(revised, ref)), 200
+    return wire.Answer.model_validate(answer_json(revised, ref))
 
 
-@blueprint.delete("/v1/portal/answers/<answer_id>")
-@require_client
-def withdraw_answer_route(answer_id: str) -> ResponseReturnValue:
+@router.delete("/v1/portal/answers/{answer_id}", responses=responses(404, 409))
+def withdraw_answer(answer_id: str, client: Client, deps: Deps) -> wire.Answer:
     """Withdraw a PENDING answer — the proposer's retraction
     (`candidates.withdraw`), retained like every other terminal state.
     409 once reviewed; 404 for anything not this client's own."""
-    client = current_client()
-    candidate_store, access_log, firm_store = _answer_stores()
+    candidate_store, access_log, firm_store = _answer_stores(deps)
     candidate, ref = own_answer_or_404(
         candidate_store.get(client.case_id, answer_id),
         subject=client.subject,
@@ -293,4 +276,4 @@ def withdraw_answer_route(answer_id: str) -> ResponseReturnValue:
         raise ConflictError("this answer has already been reviewed")
     _record(access_log, client, "portal.answer")
     _log_answer(client, withdrawn.id, "withdrawn")
-    return jsonify(answer_json(withdrawn, ref)), 200
+    return wire.Answer.model_validate(answer_json(withdrawn, ref))

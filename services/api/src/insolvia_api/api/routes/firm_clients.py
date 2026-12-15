@@ -29,18 +29,14 @@ that lists cases also needs `cases >= view_only` and applies
 from __future__ import annotations
 
 import logging
+from typing import Annotated
 
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends
+from insolvia_core.access import Accessor
 from insolvia_core.access_log import record_access
 from insolvia_core.cases import case_json
 from insolvia_core.client_merge import merge_clients
-from insolvia_core.errors import (
-    ConflictError,
-    FieldValidationError,
-    NotFoundError,
-    ValidationError,
-)
+from insolvia_core.errors import ConflictError, FieldValidationError, NotFoundError
 from insolvia_core.firm_clients import (
     FirmClient,
     create_firm_client,
@@ -55,41 +51,49 @@ from insolvia_core.firm_clients import (
 from insolvia_core.firms import ADD_EDIT, CASES, CLIENTS, VIEW_ONLY
 from insolvia_core.ports import AccessLog, FirmStore
 
-from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.auth import permitted
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import responses
+from insolvia_api.api.routing import WireRoute, max_body
+from insolvia_api.api.schemas import firm_clients as wire
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("firm_clients", __name__)
+router = APIRouter(route_class=WireRoute, tags=["clients"])
 
 # A name, two addresses, a handful of aliases and a few short fields — the
 # library creditor's order of magnitude.
-MAX_REQUEST_BYTES = 32 * 1024
+MAX_BODY = Depends(max_body(32 * 1024))
+
+Reader = Annotated[Accessor, Depends(permitted(CLIENTS, VIEW_ONLY))]
+Editor = Annotated[Accessor, Depends(permitted(CLIENTS, ADD_EDIT))]
+CaseReader = Annotated[Accessor, Depends(permitted(CASES, VIEW_ONLY))]
 
 _NOT_FOUND = "client not found"
 
 
-def _stores() -> tuple[FirmStore, AccessLog]:
-    deps = dependencies()
+def _stores(deps: ApiDependencies) -> tuple[FirmStore, AccessLog]:
     if deps.firm_store is None or deps.access_log is None:
         raise RuntimeError("firm store or access log is not composed")
     return deps.firm_store, deps.access_log
 
 
-def _json_body() -> dict[str, object]:
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 32 KiB")
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        raise ValidationError("request body must be a JSON object")
-    return payload
+def _wire(client: FirmClient) -> wire.FirmClient:
+    return wire.FirmClient.model_validate(firm_client_json(client))
 
 
-def _log(access_log: AccessLog, client_id: str, action: str, *, found: bool) -> None:
+def _log(
+    access_log: AccessLog,
+    accessor: Accessor,
+    client_id: str,
+    action: str,
+    *,
+    found: bool,
+) -> None:
     access_log.record(
         record_access(
             client_id=client_id,
-            principal=current_accessor().subject,
+            principal=accessor.subject,
             action=action,
             outcome="allowed" if found else "denied",
         )
@@ -97,65 +101,59 @@ def _log(access_log: AccessLog, client_id: str, action: str, *, found: bool) -> 
 
 
 def _write(
-    store: FirmStore, access_log: AccessLog, client: FirmClient
-) -> ResponseReturnValue:
+    store: FirmStore, access_log: AccessLog, accessor: Accessor, client: FirmClient
+) -> wire.FirmClient:
     """Write an edited client back and log it. A row removed or moved between
     the route's read and this write answers the same 404 as an id that never
     existed, rather than being resurrected."""
     written = store.update_client(client)
-    _log(access_log, client.id, "client.update", found=written is not None)
+    _log(access_log, accessor, client.id, "client.update", found=written is not None)
     if written is None:
         raise NotFoundError(_NOT_FOUND)
-    return jsonify(firm_client_json(written)), 200
+    return _wire(written)
 
 
-@blueprint.get("/v1/firm/clients")
-@require_auth
-@requires(CLIENTS, VIEW_ONLY)
-def list_clients_route() -> ResponseReturnValue:
-    store, _ = _stores()
-    clients = store.list_clients(current_accessor().firm_id)
-    return jsonify({"clients": [firm_client_json(c) for c in clients]}), 200
+@router.get("/v1/firm/clients")
+def list_clients(accessor: Reader, deps: Deps) -> wire.FirmClients:
+    store, _ = _stores(deps)
+    clients = store.list_clients(accessor.firm_id)
+    return wire.FirmClients(clients=[_wire(c) for c in clients])
 
 
-@blueprint.post("/v1/firm/clients")
-@require_auth
-@requires(CLIENTS, ADD_EDIT)
-def create_client_route() -> ResponseReturnValue:
-    store, access_log = _stores()
-    accessor = current_accessor()
-    draft = parse_firm_client(_json_body())
+@router.post("/v1/firm/clients", status_code=201, dependencies=[MAX_BODY])
+def create_client(
+    body: wire.FirmClientSave, accessor: Editor, deps: Deps
+) -> wire.FirmClient:
+    store, access_log = _stores(deps)
+    draft = parse_firm_client(body.model_dump(exclude_unset=True))
     client = create_firm_client(
         draft, firm_id=accessor.firm_id, created_by=accessor.subject
     )
     store.create_client(client)
-    _log(access_log, client.id, "client.create", found=True)
+    _log(access_log, accessor, client.id, "client.create", found=True)
 
     # GLBA: no name, no address — that a firm added SOMEONE is all a request
     # log needs.
     logger.info("client created")
-    return jsonify(firm_client_json(client)), 201
+    return _wire(client)
 
 
-@blueprint.get("/v1/firm/clients/<client_id>")
-@require_auth
-@requires(CLIENTS, VIEW_ONLY)
-def get_client_route(client_id: str) -> ResponseReturnValue:
+@router.get("/v1/firm/clients/{client_id}", responses=responses(404))
+def get_client(client_id: str, accessor: Reader, deps: Deps) -> wire.FirmClient:
     """One client. The refused read IS logged, as `GET /v1/cases/<id>` logs
     one: someone walking client ids is what the access log should show."""
-    store, access_log = _stores()
-    client = store.get_client(current_accessor().firm_id, client_id)
-    _log(access_log, client_id, "client.read", found=client is not None)
+    store, access_log = _stores(deps)
+    client = store.get_client(accessor.firm_id, client_id)
+    _log(access_log, accessor, client_id, "client.read", found=client is not None)
     if client is None:
         raise NotFoundError(_NOT_FOUND)
-    return jsonify(firm_client_json(client)), 200
+    return _wire(client)
 
 
-@blueprint.get("/v1/firm/clients/<client_id>/cases")
-@require_auth
-@requires(CLIENTS, VIEW_ONLY)
-@requires(CASES, VIEW_ONLY)
-def list_client_cases_route(client_id: str) -> ResponseReturnValue:
+@router.get("/v1/firm/clients/{client_id}/cases", responses=responses(404))
+def list_client_cases(
+    client_id: str, accessor: Reader, _cases: CaseReader, deps: Deps
+) -> wire.ClientCases:
     """The client's cases THAT THE CALLER MAY SEE, newest first, each with
     the role the client holds on it (ADR 0022).
 
@@ -174,63 +172,70 @@ def list_client_cases_route(client_id: str) -> ResponseReturnValue:
     is access-logged as a `client.read` (refused ones `denied`): another
     firm's id and an unknown one are the same 404.
     """
-    store, access_log = _stores()
-    accessor = current_accessor()
+    store, access_log = _stores(deps)
     client = store.get_client(accessor.firm_id, client_id)
-    _log(access_log, client_id, "client.read", found=client is not None)
+    _log(access_log, accessor, client_id, "client.read", found=client is not None)
     if client is None:
         raise NotFoundError(_NOT_FOUND)
-    case_store = dependencies().case_store
+    case_store = deps.case_store
     if case_store is None:
         raise RuntimeError("case store is not composed")
     entries = case_store.list_for_client(client.id, accessor=accessor)
-    return jsonify(
-        {
-            "cases": [
-                {"filing_role": entry.filing_role, "case": case_json(entry.case)}
-                for entry in entries
-            ]
-        }
-    ), 200
+    return wire.ClientCases(
+        cases=[
+            wire.ClientCase(filing_role=entry.filing_role, case=case_json(entry.case))
+            for entry in entries
+        ]
+    )
 
 
-@blueprint.put("/v1/firm/clients/<client_id>")
-@require_auth
-@requires(CLIENTS, ADD_EDIT)
-def update_client_route(client_id: str) -> ResponseReturnValue:
+@router.put(
+    "/v1/firm/clients/{client_id}",
+    dependencies=[MAX_BODY],
+    responses=responses(404, 409),
+)
+def update_client(
+    client_id: str, body: wire.FirmClientSave, accessor: Editor, deps: Deps
+) -> wire.FirmClient:
     """Replace a client's whole editable record. Keeps the status, the
     tax-id pointer and the `created_*` stamps; see `firm_clients`.
 
     Editing a client never touches a case: once cases copy from clients
     (ADR 0022's PR 2) the copy keeps its own values, and divergence is
     shown, not prevented."""
-    store, access_log = _stores()
-    draft = parse_firm_client(_json_body())
-    existing = store.get_client(current_accessor().firm_id, client_id)
+    store, access_log = _stores(deps)
+    draft = parse_firm_client(body.model_dump(exclude_unset=True))
+    existing = store.get_client(accessor.firm_id, client_id)
     if existing is None:
-        _log(access_log, client_id, "client.update", found=False)
+        _log(access_log, accessor, client_id, "client.update", found=False)
         raise NotFoundError(_NOT_FOUND)
     _refuse_merged(existing)
-    response = _write(store, access_log, replace_firm_client(existing, draft))
+    response = _write(store, access_log, accessor, replace_firm_client(existing, draft))
     logger.info("client updated")
     return response
 
 
-@blueprint.put("/v1/firm/clients/<client_id>/status")
-@require_auth
-@requires(CLIENTS, ADD_EDIT)
-def set_client_status_route(client_id: str) -> ResponseReturnValue:
+@router.put(
+    "/v1/firm/clients/{client_id}/status",
+    dependencies=[MAX_BODY],
+    responses=responses(404, 409),
+)
+def set_client_status(
+    client_id: str, body: wire.ClientStatusChange, accessor: Editor, deps: Deps
+) -> wire.FirmClient:
     """Archive a client (`{"status": "archived"}`), or bring one back
     (`"active"`). A status write, never a delete — ADR 0022. Logged as a
     `client.update`: archiving is an edit to the record, not a new verb."""
-    store, access_log = _stores()
-    status = parse_client_status(_json_body())
-    existing = store.get_client(current_accessor().firm_id, client_id)
+    store, access_log = _stores(deps)
+    status = parse_client_status(body.model_dump(exclude_unset=True))
+    existing = store.get_client(accessor.firm_id, client_id)
     if existing is None:
-        _log(access_log, client_id, "client.update", found=False)
+        _log(access_log, accessor, client_id, "client.update", found=False)
         raise NotFoundError(_NOT_FOUND)
     _refuse_merged(existing)
-    response = _write(store, access_log, set_firm_client_status(existing, status))
+    response = _write(
+        store, access_log, accessor, set_firm_client_status(existing, status)
+    )
     logger.info("client status changed", extra={"status": status})
     return response
 
@@ -238,10 +243,14 @@ def set_client_status_route(client_id: str) -> ResponseReturnValue:
 _RETAINED = "This client has been retained — the prospect funnel is behind them."
 
 
-@blueprint.put("/v1/firm/clients/<client_id>/prospect-stage")
-@require_auth
-@requires(CLIENTS, ADD_EDIT)
-def set_prospect_stage_route(client_id: str) -> ResponseReturnValue:
+@router.put(
+    "/v1/firm/clients/{client_id}/prospect-stage",
+    dependencies=[MAX_BODY],
+    responses=responses(404, 409),
+)
+def set_prospect_stage(
+    client_id: str, body: wire.ProspectStageChange, accessor: Editor, deps: Deps
+) -> wire.FirmClient:
     """Place a PROSPECT in the funnel — `{"prospect_stage": "<stage>"}` — or
     take them out of it with `null` (issue 14.3 / #355, the maintainer's
     decision of 2026-10-01: the funnel is the client's, a case starts
@@ -256,19 +265,19 @@ def set_prospect_stage_route(client_id: str) -> ResponseReturnValue:
     case opening is refused rather than left on a retained client. Logged
     as `client.update`, like the status route.
     """
-    store, access_log = _stores()
-    stage = parse_prospect_stage(_json_body())
-    firm_id = current_accessor().firm_id
+    store, access_log = _stores(deps)
+    stage = parse_prospect_stage(body.model_dump(exclude_unset=True))
+    firm_id = accessor.firm_id
     existing = store.get_client(firm_id, client_id)
     if existing is None:
-        _log(access_log, client_id, "client.update", found=False)
+        _log(access_log, accessor, client_id, "client.update", found=False)
         raise NotFoundError(_NOT_FOUND)
     _refuse_merged(existing)
     if not existing.prospect:
         raise ConflictError(_RETAINED)
 
     written = store.set_client_prospect_stage(firm_id, client_id, stage)
-    _log(access_log, client_id, "client.update", found=written is not None)
+    _log(access_log, accessor, client_id, "client.update", found=written is not None)
     if written is None:
         # The condition failed between the read and the write: retained (or
         # merged) underneath the caller is a 409, gone is the usual 404.
@@ -278,13 +287,17 @@ def set_prospect_stage_route(client_id: str) -> ResponseReturnValue:
         _refuse_merged(current)
         raise ConflictError(_RETAINED)
     logger.info("client prospect stage changed", extra={"stage": stage})
-    return jsonify(firm_client_json(written)), 200
+    return _wire(written)
 
 
-@blueprint.post("/v1/firm/clients/<client_id>/merge")
-@require_auth
-@requires(CLIENTS, ADD_EDIT)
-def merge_client_route(client_id: str) -> ResponseReturnValue:
+@router.post(
+    "/v1/firm/clients/{client_id}/merge",
+    dependencies=[MAX_BODY],
+    responses=responses(404, 409),
+)
+def merge_client(
+    client_id: str, body: wire.ClientMerge, accessor: Editor, deps: Deps
+) -> wire.MergedClients:
     """Fold another client INTO this one — `{"merged_client_id": "<id>"}`
     (ADR 0022's PR 7). The client in the URL survives and keeps its id; the
     merged one's cases are re-pointed here (their debtors' `client_id` and
@@ -312,32 +325,28 @@ def merge_client_route(client_id: str) -> ResponseReturnValue:
     Logged as `client.merge` under BOTH clients' ids — a refused one as
     `denied` under whichever could not be reached.
     """
-    store, access_log = _stores()
-    accessor = current_accessor()
-    merged_id = parse_client_merge(_json_body())
+    store, access_log = _stores(deps)
+    merged_id = parse_client_merge(body.model_dump(exclude_unset=True))
     survivor = store.get_client(accessor.firm_id, client_id)
     if survivor is None:
-        _log(access_log, client_id, "client.merge", found=False)
+        _log(access_log, accessor, client_id, "client.merge", found=False)
         raise NotFoundError(_NOT_FOUND)
     merged = store.get_client(accessor.firm_id, merged_id)
     if merged is None:
-        _log(access_log, merged_id, "client.merge", found=False)
+        _log(access_log, accessor, merged_id, "client.merge", found=False)
         raise FieldValidationError({"merged_client_id": "No such client."})
-    debtor_store = dependencies().debtor_store
+    debtor_store = deps.debtor_store
     if debtor_store is None:
         raise RuntimeError("debtor store is not composed")
 
     result = merge_clients(store, debtor_store, survivor=survivor, merged=merged)
-    _log(access_log, merged.id, "client.merge", found=True)
-    _log(access_log, survivor.id, "client.merge", found=True)
+    _log(access_log, accessor, merged.id, "client.merge", found=True)
+    _log(access_log, accessor, survivor.id, "client.merge", found=True)
     # GLBA: that two records became one — no name, no id.
     logger.info("clients merged")
-    return jsonify(
-        {
-            "client": firm_client_json(result.survivor),
-            "merged": firm_client_json(result.merged),
-        }
-    ), 200
+    return wire.MergedClients(
+        client=_wire(result.survivor), merged=_wire(result.merged)
+    )
 
 
 def _refuse_merged(client: FirmClient) -> None:

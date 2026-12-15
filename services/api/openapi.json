@@ -85,6 +85,171 @@
         "title": "Address",
         "type": "object"
       },
+      "Answer": {
+        "description": "A client's own answer: the value THEY gave and where it stands.",
+        "properties": {
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "filingRole": {
+            "title": "Filingrole",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "questionId": {
+            "title": "Questionid",
+            "type": "string"
+          },
+          "sectionId": {
+            "title": "Sectionid",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          },
+          "value": {
+            "additionalProperties": true,
+            "title": "Value",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "questionId",
+          "sectionId",
+          "filingRole",
+          "value",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "Answer",
+        "type": "object"
+      },
+      "AnswerInput": {
+        "properties": {
+          "help": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Help"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "type",
+          "required"
+        ],
+        "title": "AnswerInput",
+        "type": "object"
+      },
+      "AnswerRevision": {
+        "properties": {
+          "value": {
+            "title": "Value"
+          }
+        },
+        "title": "AnswerRevision",
+        "type": "object"
+      },
+      "AnswerSubmission": {
+        "description": "`insolvia_core.questions.parse_answer` owns the rules; `value`'s\nshape is the question's.",
+        "properties": {
+          "filingRole": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filingrole"
+          },
+          "questionId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questionid"
+          },
+          "value": {
+            "title": "Value"
+          }
+        },
+        "title": "AnswerSubmission",
+        "type": "object"
+      },
+      "Answers": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/Answer"
+            },
+            "title": "Answers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "title": "Answers",
+        "type": "object"
+      },
+      "CasePublicStatus": {
+        "description": "The bound case's chapter and stage \u2014 and nothing else.",
+        "properties": {
+          "chapter": {
+            "title": "Chapter",
+            "type": "integer"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chapter",
+          "stage"
+        ],
+        "title": "CasePublicStatus",
+        "type": "object"
+      },
       "CaseUpload": {
         "description": "Whether the court's Case Upload is proven, so a screen can say \"not\nyet proven for this court\".",
         "properties": {
@@ -109,6 +274,120 @@
           "verifiedAt"
         ],
         "title": "CaseUpload",
+        "type": "object"
+      },
+      "ClientCase": {
+        "properties": {
+          "case": {
+            "additionalProperties": true,
+            "title": "Case",
+            "type": "object"
+          },
+          "filing_role": {
+            "title": "Filing Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filing_role",
+          "case"
+        ],
+        "title": "ClientCase",
+        "type": "object"
+      },
+      "ClientCases": {
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/ClientCase"
+            },
+            "title": "Cases",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cases"
+        ],
+        "title": "ClientCases",
+        "type": "object"
+      },
+      "ClientMerge": {
+        "properties": {
+          "merged_client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merged Client Id"
+          }
+        },
+        "title": "ClientMerge",
+        "type": "object"
+      },
+      "ClientStatusChange": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "ClientStatusChange",
+        "type": "object"
+      },
+      "Colleague": {
+        "description": "A colleague as anyone in the firm may see them: enough to turn a\nsubject into a name, and the signature block the petition screen needs.",
+        "properties": {
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "firstName": {
+            "title": "Firstname",
+            "type": "string"
+          },
+          "lastName": {
+            "title": "Lastname",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "signatureBlock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignatureBlock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "firstName",
+          "lastName",
+          "displayName",
+          "role",
+          "signatureBlock"
+        ],
+        "title": "Colleague",
         "type": "object"
       },
       "County": {
@@ -353,6 +632,814 @@
         "title": "ErrorBody",
         "type": "object"
       },
+      "Firm": {
+        "description": "The firm as its OWN members see it \u2014 no provisioning metadata\n(`insolvia_core.firms.firm_summary_json` says why).",
+        "properties": {
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "defaultChapter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultchapter"
+          },
+          "defaultCourt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultcourt"
+          },
+          "defaultDivision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultdivision"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "letterhead": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Letterhead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "defaultCourt",
+          "defaultDivision",
+          "defaultChapter",
+          "letterhead",
+          "id",
+          "name",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "Firm",
+        "type": "object"
+      },
+      "FirmClient": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "first_retained_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Retained At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lead_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Source"
+          },
+          "mailing_address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Address"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "merged_into": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merged Into"
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mobile"
+          },
+          "name": {
+            "$ref": "#/components/schemas/PersonName"
+          },
+          "other_names_used": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OtherName"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Names Used"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "prospect_stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prospect Stage"
+          },
+          "referred_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referred By"
+          },
+          "residence_address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Address"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tax_id_last_four": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Id Last Four"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "created_at",
+          "updated_at",
+          "created_by",
+          "name"
+        ],
+        "title": "FirmClient",
+        "type": "object"
+      },
+      "FirmClientSave": {
+        "description": "The whole editable record, for POST and PUT alike.\n`insolvia_core.firm_clients.parse_firm_client` owns the rules.",
+        "properties": {
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "first_retained_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Retained At"
+          },
+          "lead_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Source"
+          },
+          "mailing_address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Address"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mobile"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "other_names_used": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OtherNameInput"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Names Used"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "referred_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referred By"
+          },
+          "residence_address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Address"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tax_id": {
+            "title": "Tax Id"
+          },
+          "tax_id_last_four": {
+            "title": "Tax Id Last Four"
+          },
+          "tax_id_ref": {
+            "title": "Tax Id Ref"
+          }
+        },
+        "title": "FirmClientSave",
+        "type": "object"
+      },
+      "FirmClients": {
+        "properties": {
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/FirmClient"
+            },
+            "title": "Clients",
+            "type": "array"
+          }
+        },
+        "required": [
+          "clients"
+        ],
+        "title": "FirmClients",
+        "type": "object"
+      },
+      "FirmDirectory": {
+        "properties": {
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/Colleague"
+            },
+            "title": "People",
+            "type": "array"
+          }
+        },
+        "required": [
+          "people"
+        ],
+        "title": "FirmDirectory",
+        "type": "object"
+      },
+      "FirmUpdate": {
+        "description": "Rename the firm, set its defaults or letterhead. Typed, not ruled:\n`insolvia_core.firms.parse_firm_update` reads which keys were sent.",
+        "properties": {
+          "defaultChapter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultchapter"
+          },
+          "defaultCourt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultcourt"
+          },
+          "defaultDivision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultdivision"
+          },
+          "letterhead": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Letterhead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "FirmUpdate",
+        "type": "object"
+      },
+      "FirmUser": {
+        "description": "The whole record, for the firm's administrators. `permissions` is the\nSTORED map, not the effective one (`firm_user_json` says why).",
+        "properties": {
+          "accessAllCases": {
+            "title": "Accessallcases",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "firstName": {
+            "title": "Firstname",
+            "type": "string"
+          },
+          "isAdmin": {
+            "title": "Isadmin",
+            "type": "boolean"
+          },
+          "lastName": {
+            "title": "Lastname",
+            "type": "string"
+          },
+          "permissions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "object"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "signatureBlock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignatureBlock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "firstName",
+          "lastName",
+          "displayName",
+          "role",
+          "signatureBlock",
+          "email",
+          "isAdmin",
+          "accessAllCases",
+          "permissions",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "FirmUser",
+        "type": "object"
+      },
+      "FirmUserCreation": {
+        "description": "Add a colleague. `parse_firm_user_creation` owns the rules.",
+        "properties": {
+          "accessAllCases": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accessallcases"
+          },
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayname"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "firstName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firstname"
+          },
+          "isAdmin": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isadmin"
+          },
+          "lastName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastname"
+          },
+          "permissions": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permissions"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "title": "FirmUserCreation",
+        "type": "object"
+      },
+      "FirmUserUpdate": {
+        "description": "Change a colleague. `parse_firm_user_update` reads which keys were sent.",
+        "properties": {
+          "accessAllCases": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accessallcases"
+          },
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayname"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "firstName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firstname"
+          },
+          "isAdmin": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isadmin"
+          },
+          "lastName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastname"
+          },
+          "permissions": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permissions"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "signatureBlock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignatureBlock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "FirmUserUpdate",
+        "type": "object"
+      },
+      "FirmUsers": {
+        "properties": {
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/FirmUser"
+            },
+            "title": "Users",
+            "type": "array"
+          }
+        },
+        "required": [
+          "users"
+        ],
+        "title": "FirmUsers",
+        "type": "object"
+      },
       "Health": {
         "properties": {
           "environment": {
@@ -380,6 +1467,50 @@
           "environment"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "Invitation": {
+        "additionalProperties": true,
+        "description": "`{email, displayName, roles?}`. Unknown keys are kept, not ignored:\n`insolvia_core.clients.parse_invitation` refuses them, because a caller\nsending `caseId` or `subject` believes it controls something it does not.",
+        "properties": {
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayname"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "roles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roles"
+          }
+        },
+        "title": "Invitation",
         "type": "object"
       },
       "Letterhead": {
@@ -429,6 +1560,142 @@
           }
         },
         "title": "Letterhead",
+        "type": "object"
+      },
+      "LibraryCreditor": {
+        "properties": {
+          "additional_notice_parties": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeParty"
+            },
+            "title": "Additional Notice Parties",
+            "type": "array"
+          },
+          "address": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "preferred": {
+            "title": "Preferred",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "additional_notice_parties",
+          "preferred",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "LibraryCreditor",
+        "type": "object"
+      },
+      "LibraryCreditorSave": {
+        "description": "The whole record, for POST and PUT alike.\n`insolvia_core.library_creditors.parse_library_creditor` owns the rules.",
+        "properties": {
+          "additional_notice_parties": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/NoticePartyInput"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Notice Parties"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Address"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "preferred": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred"
+          }
+        },
+        "title": "LibraryCreditorSave",
+        "type": "object"
+      },
+      "LibraryCreditors": {
+        "properties": {
+          "creditors": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryCreditor"
+            },
+            "title": "Creditors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "creditors"
+        ],
+        "title": "LibraryCreditors",
         "type": "object"
       },
       "Me": {
@@ -653,6 +1920,663 @@
           }
         },
         "title": "MeUpdate",
+        "type": "object"
+      },
+      "MergedClients": {
+        "properties": {
+          "client": {
+            "$ref": "#/components/schemas/FirmClient"
+          },
+          "merged": {
+            "$ref": "#/components/schemas/FirmClient"
+          }
+        },
+        "required": [
+          "client",
+          "merged"
+        ],
+        "title": "MergedClients",
+        "type": "object"
+      },
+      "NoticeParty": {
+        "description": "Someone else to notify about the debt. Pruned, but always carries its\nid and an address (`{}` when none is known).",
+        "properties": {
+          "account_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Last4"
+          },
+          "address": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "id",
+          "address"
+        ],
+        "title": "NoticeParty",
+        "type": "object"
+      },
+      "NoticePartyInput": {
+        "properties": {
+          "account_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Last4"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Address"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "NoticePartyInput",
+        "type": "object"
+      },
+      "OtherName": {
+        "description": "An 8-year-lookback alias, addressed by its own id.",
+        "properties": {
+          "business_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Name"
+          },
+          "given": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "middle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle"
+          },
+          "surname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surname"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "OtherName",
+        "type": "object"
+      },
+      "OtherNameInput": {
+        "properties": {
+          "business_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Name"
+          },
+          "given": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "middle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle"
+          },
+          "surname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surname"
+          }
+        },
+        "title": "OtherNameInput",
+        "type": "object"
+      },
+      "PersonName": {
+        "properties": {
+          "given": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given"
+          },
+          "middle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle"
+          },
+          "suffix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suffix"
+          },
+          "surname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surname"
+          }
+        },
+        "title": "PersonName",
+        "type": "object"
+      },
+      "PortalClient": {
+        "description": "What a firm user sees of a client on their case \u2014 never shown to the\nclient themselves.",
+        "properties": {
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "invitedBy": {
+            "title": "Invitedby",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "email",
+          "displayName",
+          "roles",
+          "status",
+          "invitedBy",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "PortalClient",
+        "type": "object"
+      },
+      "PortalClients": {
+        "properties": {
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/PortalClient"
+            },
+            "title": "Clients",
+            "type": "array"
+          }
+        },
+        "required": [
+          "clients"
+        ],
+        "title": "PortalClients",
+        "type": "object"
+      },
+      "PortalFirm": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "PortalFirm",
+        "type": "object"
+      },
+      "PortalMe": {
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/CasePublicStatus"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "firm": {
+            "$ref": "#/components/schemas/PortalFirm"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "displayName",
+          "roles",
+          "firm",
+          "case"
+        ],
+        "title": "PortalMe",
+        "type": "object"
+      },
+      "PortalQuestionnaire": {
+        "properties": {
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/PortalSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sections"
+        ],
+        "title": "PortalQuestionnaire",
+        "type": "object"
+      },
+      "PortalSection": {
+        "description": "An enabled section, with the instructions in force and its questions.\nA switched-off section is absent.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "instructions",
+          "questions"
+        ],
+        "title": "PortalSection",
+        "type": "object"
+      },
+      "ProspectStageChange": {
+        "properties": {
+          "prospect_stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prospect Stage"
+          }
+        },
+        "title": "ProspectStageChange",
+        "type": "object"
+      },
+      "Question": {
+        "properties": {
+          "help": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Help"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerInput"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "perDebtor": {
+            "title": "Perdebtor",
+            "type": "boolean"
+          },
+          "repeats": {
+            "title": "Repeats",
+            "type": "boolean"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "repeats",
+          "perDebtor",
+          "inputs"
+        ],
+        "title": "Question",
+        "type": "object"
+      },
+      "Questionnaire": {
+        "properties": {
+          "isDefault": {
+            "title": "Isdefault",
+            "type": "boolean"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionnaireSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat"
+          },
+          "updatedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedby"
+          }
+        },
+        "required": [
+          "isDefault",
+          "updatedAt",
+          "updatedBy",
+          "sections"
+        ],
+        "title": "Questionnaire",
+        "type": "object"
+      },
+      "QuestionnaireSave": {
+        "description": "The whole config: every catalogue section, once each.\n`insolvia_core.questionnaire.parse_questionnaire_update` owns the rules.",
+        "properties": {
+          "sections": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SectionSetting"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sections"
+          }
+        },
+        "title": "QuestionnaireSave",
+        "type": "object"
+      },
+      "QuestionnaireSection": {
+        "description": "Every section, switched off or not, with the firm's instructions\n(null: the default is in force) beside the default.",
+        "properties": {
+          "covers": {
+            "title": "Covers",
+            "type": "string"
+          },
+          "defaultInstructions": {
+            "title": "Defaultinstructions",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "switchable": {
+            "title": "Switchable",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "covers",
+          "switchable",
+          "enabled",
+          "instructions",
+          "defaultInstructions"
+        ],
+        "title": "QuestionnaireSection",
+        "type": "object"
+      },
+      "SectionSetting": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          }
+        },
+        "title": "SectionSetting",
         "type": "object"
       },
       "SignatureBlock": {
@@ -887,6 +2811,359 @@
         ]
       }
     },
+    "/v1/cases/{case_id}/portal/clients": {
+      "get": {
+        "description": "Everyone ever invited to this case's portal, revoked included \u2014\noldest first. Recorded as a `case.read`.",
+        "operationId": "list_portal_clients_v1_cases__case_id__portal_clients_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalClients"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Portal Clients",
+        "tags": [
+          "portal invitations"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/portal/clients/{subject}": {
+      "delete": {
+        "description": "Withdraw a client's access. The binding flips to `revoked` and its\nroles are released; the client's next request answers 403 with a\n`denied` row, bounded by their 1-hour access token. The Cognito account\nsurvives \u2014 this service holds no AdminDeleteUser \u2014 and the revoked row\nis kept as the record that access was once granted.",
+        "operationId": "revoke_portal_client_v1_cases__case_id__portal_clients__subject__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "subject",
+            "required": true,
+            "schema": {
+              "title": "Subject",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalClient"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Revoke Portal Client",
+        "tags": [
+          "portal invitations"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/portal/clients/{subject}/resend": {
+      "post": {
+        "description": "Re-send an invitation that has not been used yet.\n\nCognito re-sends its password mail (`MessageAction=RESEND`, a fresh\ntemporary password) \u2014 unless the account has already chosen a password,\nwhich is the refiled-case shape: then only our context mail goes, and it\nsays to use the existing password. A client who has already used the\nportal (`active`) has nothing to be re-invited to: 409.",
+        "operationId": "resend_portal_invitation_v1_cases__case_id__portal_clients__subject__resend_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "subject",
+            "required": true,
+            "schema": {
+              "title": "Subject",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Resend Portal Invitation",
+        "tags": [
+          "portal invitations"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/portal/invitation": {
+      "post": {
+        "description": "Invite a debtor: `{email, displayName, roles?}` \u2014 `roles` defaults to\n`[\"debtor_1\"]`; `[\"debtor_1\", \"debtor_2\"]` is the firm's explicit choice\nof one login for both spouses, and the access-log row records it.",
+        "operationId": "invite_portal_client_v1_cases__case_id__portal_invitation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Invitation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalClient"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Invite Portal Client",
+        "tags": [
+          "portal invitations"
+        ]
+      }
+    },
     "/v1/courts": {
       "get": {
         "operationId": "list_courts_v1_courts_get",
@@ -930,6 +3207,1627 @@
         "summary": "List Courts",
         "tags": [
           "courts"
+        ]
+      }
+    },
+    "/v1/firm": {
+      "get": {
+        "description": "The firm's own record, for the firm's own administrators (#217).\n\nThe tenant-facing shape \u2014 `firm_summary_json` owns why the provenance\nfields the admin portal sees (`createdBy`, `createdByEmail`) are not in\nit. The name here is the same row `/v1/me` reads, so what this returns is\nwhat every member's header already shows.",
+        "operationId": "read_firm_v1_firm_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Firm"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Firm",
+        "tags": [
+          "firm"
+        ]
+      },
+      "patch": {
+        "description": "Rename the firm. Name only, and the omission is load-bearing:\n\n`status` is refused by `parse_firm_update` (same \"no supported fields\"\nbranch as an empty body) because suspend/reactivate belongs to the admin\nservice \u2014 a firm suspending ITSELF is a lockout with no self-service\nrecovery, since self-signup is off and accessor resolution refuses every\nmember of a suspended firm, this route's caller included.\n\nThe new name reaches every member on their next `/v1/me` \u2014 it is the same\nrow \u2014 so there is no cache to invalidate and nothing else to write.",
+        "operationId": "update_firm_v1_firm_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirmUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Firm"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Update Firm",
+        "tags": [
+          "firm"
+        ]
+      }
+    },
+    "/v1/firm/clients": {
+      "get": {
+        "operationId": "list_clients_v1_firm_clients_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmClients"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Clients",
+        "tags": [
+          "clients"
+        ]
+      },
+      "post": {
+        "operationId": "create_client_v1_firm_clients_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirmClientSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmClient"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Create Client",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/v1/firm/clients/{client_id}": {
+      "get": {
+        "description": "One client. The refused read IS logged, as `GET /v1/cases/<id>` logs\none: someone walking client ids is what the access log should show.",
+        "operationId": "get_client_v1_firm_clients__client_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmClient"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Get Client",
+        "tags": [
+          "clients"
+        ]
+      },
+      "put": {
+        "description": "Replace a client's whole editable record. Keeps the status, the\ntax-id pointer and the `created_*` stamps; see `firm_clients`.\n\nEditing a client never touches a case: once cases copy from clients\n(ADR 0022's PR 2) the copy keeps its own values, and divergence is\nshown, not prevented.",
+        "operationId": "update_client_v1_firm_clients__client_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirmClientSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmClient"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Update Client",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/v1/firm/clients/{client_id}/cases": {
+      "get": {
+        "description": "The client's cases THAT THE CALLER MAY SEE, newest first, each with\nthe role the client holds on it (ADR 0022).\n\n`{\"cases\": [{\"filing_role\": \"debtor_1\", \"case\": {\u2026case_json\u2026}}]}` \u2014 the\ncase in `GET /v1/cases/<id>`'s own shape, so a client reads it with the\ndecoder it already has. A joint case appears in each of its clients'\nlists, once in each.\n\nFILTERED PER CASE, AND SILENT ABOUT THE REST. Every case goes through\n`access.may_see_case` (the store applies it, as `CaseStore.get` does),\nand one the caller may not see is simply absent \u2014 no count, no \"N more\".\nA count would tell a paralegal which clients have matters they are not\non, which is exactly what ADR 0009's 404 hides.\n\nThe client itself is resolved first, in the caller's firm, and the read\nis access-logged as a `client.read` (refused ones `denied`): another\nfirm's id and an unknown one are the same 404.",
+        "operationId": "list_client_cases_v1_firm_clients__client_id__cases_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientCases"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Client Cases",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/v1/firm/clients/{client_id}/merge": {
+      "post": {
+        "description": "Fold another client INTO this one \u2014 `{\"merged_client_id\": \"<id>\"}`\n(ADR 0022's PR 7). The client in the URL survives and keeps its id; the\nmerged one's cases are re-pointed here (their debtors' `client_id` and\n`by-client` entries, one conditional write per case \u2014 the copied\nidentity untouched) and it is archived with `merged_into`, never\ndeleted. `insolvia_core.client_merge` owns the rules and the claim that\nkeeps two merges into and out of one client from stranding a case.\n\nAnswers `{\"client\": <survivor>, \"merged\": <merged, archived>}` \u2014 and no\ncount of the cases moved, which would include cases the caller may not\nsee (a count is the enumeration ADR 0009's 404 hides).\n\n`clients >= add_edit`, like every other client write. It moves EVERY\ncase of the merged client, including ones the caller is not linked to:\na case left behind would name an archived client, and refusing because\nof a case the caller cannot see would reveal it. Nothing of those cases\nis returned.\n\n- survivor unknown or another firm's: 404 (the anti-oracle answer);\n- `merged_client_id` unknown, or the same id: 400 keyed to that field;\n- either client merged, archived, in another merge, or both of them\n  debtors on one case: 409 \u2014 the request is fine, the clients' state\n  does not admit it.\n\nLogged as `client.merge` under BOTH clients' ids \u2014 a refused one as\n`denied` under whichever could not be reached.",
+        "operationId": "merge_client_v1_firm_clients__client_id__merge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientMerge"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergedClients"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Merge Client",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/v1/firm/clients/{client_id}/prospect-stage": {
+      "put": {
+        "description": "Place a PROSPECT in the funnel \u2014 `{\"prospect_stage\": \"<stage>\"}` \u2014 or\ntake them out of it with `null` (issue 14.3 / #355, the maintainer's\ndecision of 2026-10-01: the funnel is the client's, a case starts\nretained).\n\nA client is a prospect while `first_retained_at` is unset; opening their\nfirst case sets it and clears the stage (`POST /v1/cases`, copy). A\nstage for a retained client is a 409, read from the record the caller\nis already looking at \u2014 never from the client's cases, which could\ninclude cases the caller may not see. The write is one UpdateItem\nconditioned on the client still being a prospect, so a stage racing a\ncase opening is refused rather than left on a retained client. Logged\nas `client.update`, like the status route.",
+        "operationId": "set_prospect_stage_v1_firm_clients__client_id__prospect_stage_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProspectStageChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmClient"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Set Prospect Stage",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/v1/firm/clients/{client_id}/status": {
+      "put": {
+        "description": "Archive a client (`{\"status\": \"archived\"}`), or bring one back\n(`\"active\"`). A status write, never a delete \u2014 ADR 0022. Logged as a\n`client.update`: archiving is an edit to the record, not a new verb.",
+        "operationId": "set_client_status_v1_firm_clients__client_id__status_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientStatusChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmClient"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Set Client Status",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/v1/firm/creditors": {
+      "get": {
+        "operationId": "list_library_creditors_v1_firm_creditors_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCreditors"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Library Creditors",
+        "tags": [
+          "firm"
+        ]
+      },
+      "post": {
+        "operationId": "add_library_creditor_v1_firm_creditors_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryCreditorSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCreditor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Add Library Creditor",
+        "tags": [
+          "firm"
+        ]
+      }
+    },
+    "/v1/firm/creditors/{creditor_id}": {
+      "delete": {
+        "operationId": "delete_library_creditor_v1_firm_creditors__creditor_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "creditor_id",
+            "required": true,
+            "schema": {
+              "title": "Creditor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Delete Library Creditor",
+        "tags": [
+          "firm"
+        ]
+      },
+      "get": {
+        "operationId": "get_library_creditor_v1_firm_creditors__creditor_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "creditor_id",
+            "required": true,
+            "schema": {
+              "title": "Creditor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCreditor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Get Library Creditor",
+        "tags": [
+          "firm"
+        ]
+      },
+      "put": {
+        "description": "Replace a library creditor's whole record \u2014 see\n`insolvia_core.library_creditors` for why this is PUT rather than PATCH.\n\nEditing the library never touches a case that already copied from it: the\ncopy carries its own values and only points back at this id in its\nprovenance (the module docstring's \"no live link\" rule).",
+        "operationId": "update_library_creditor_v1_firm_creditors__creditor_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "creditor_id",
+            "required": true,
+            "schema": {
+              "title": "Creditor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryCreditorSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCreditor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Update Library Creditor",
+        "tags": [
+          "firm"
+        ]
+      }
+    },
+    "/v1/firm/directory": {
+      "get": {
+        "description": "Everyone in the caller's firm, as names rather than records.\n\nThree fields per person \u2014 see the module docstring, and\ncore/firms.firm_user_summary_json for what is deliberately not here.\n\nDisabled colleagues are INCLUDED, and that is not an oversight: a case\nopened by somebody who has since left still says `createdBy: <their\nsubject>`, and dropping them from the directory would turn that into an\nunresolvable id. The client is rendering history, not offering a picker.",
+        "operationId": "firm_directory_v1_firm_directory_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmDirectory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Firm Directory",
+        "tags": [
+          "firm"
+        ]
+      }
+    },
+    "/v1/firm/questionnaire": {
+      "delete": {
+        "description": "Reset to defaults: delete the stored config. Idempotent \u2014 a firm\nalready on the defaults gets the same 200 and the same body, because\neither way that is where the firm now is.",
+        "operationId": "reset_questionnaire_v1_firm_questionnaire_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Questionnaire"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Reset Questionnaire",
+        "tags": [
+          "firm"
+        ]
+      },
+      "get": {
+        "description": "Every section, with the firm's switch and instructions beside the\ndefaults. A firm that never saved reads the defaults, `isDefault: true`.",
+        "operationId": "read_questionnaire_v1_firm_questionnaire_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Questionnaire"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Questionnaire",
+        "tags": [
+          "firm"
+        ]
+      },
+      "put": {
+        "description": "Save the whole config \u2014 every section, each with its switch and its\ninstructions. Answers with the staff view of what was saved, so the\nscreen renders the server's normalisation (blank instructions read back\nas the default) rather than what it sent.",
+        "operationId": "save_questionnaire_v1_firm_questionnaire_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionnaireSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Questionnaire"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Save Questionnaire",
+        "tags": [
+          "firm"
+        ]
+      }
+    },
+    "/v1/firm/users": {
+      "get": {
+        "operationId": "list_firm_users_v1_firm_users_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmUsers"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Firm Users",
+        "tags": [
+          "firm"
+        ]
+      },
+      "post": {
+        "description": "Add a colleague: create their pool account, then their firm-user row.\n\nTHE ORDER IS NOT ARBITRARY. Cognito first, because the subject it returns\nis half the key of the row \u2014 there is nothing to write until it exists.\n\nThe cost of that order is the failure in the middle: the account is created\nand the row write fails. What that leaves is a pool user in no firm, which\nis a state the system already handles (`/v1/me` reports no firm, everything\nelse answers 403) and which a retry of this same request resolves \u2014\nCognito answers 409 for the address, the admin sees \"already has an\naccount\", and support can attach the row. The other order has no such\nstory: a firm-user row keyed on a subject that does not exist is invisible\nto everyone and repairs nothing.\n\nThe invitation email is Cognito's, and no password is generated, returned\nor logged anywhere in this service.",
+        "operationId": "add_firm_user_v1_firm_users_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirmUserCreation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmUser"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Add Firm User",
+        "tags": [
+          "firm"
+        ]
+      }
+    },
+    "/v1/firm/users/{subject}": {
+      "delete": {
+        "description": "Remove a colleague from the firm.\n\nREMOVES THE MEMBERSHIP, NOT THE PERSON. The Cognito account survives \u2014 this\nservice holds no AdminDeleteUser and wants none \u2014 so what the removed user\ngets is a working sign-in and a 403 everywhere, which is the same state as\nsomebody who has not been added yet. That is deliberate: deleting an\nidentity is not reversible and is not a firm admin's call to make.\n\nTheir case ASSIGNMENTS survive too, in the case table, and are cleaned up\nby unassigning them from the matters they were on. Nothing here reaches\nacross into that table \u2014 see FirmStore.remove_user for why one store does\nnot clean up another's rows.\n\nDisabling is usually what a firm actually wants (`PATCH \u2026 {\"status\":\n\"disabled\"}`), because it keeps the record and the history. Removal is for\na row created by mistake.",
+        "operationId": "remove_firm_user_v1_firm_users__subject__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subject",
+            "required": true,
+            "schema": {
+              "title": "Subject",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Remove Firm User",
+        "tags": [
+          "firm"
+        ]
+      },
+      "patch": {
+        "description": "Change a colleague's role, admin flag, access scope, permissions or status.\n\nFirm-scoped by key, so an admin of one firm cannot reach a user of another\nby knowing their subject \u2014 and gets the same 404 as for a subject that does\nnot exist.",
+        "operationId": "update_firm_user_v1_firm_users__subject__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subject",
+            "required": true,
+            "schema": {
+              "title": "Subject",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirmUserUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmUser"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Update Firm User",
+        "tags": [
+          "firm"
         ]
       }
     },
@@ -1042,6 +4940,416 @@
         "summary": "Update Me",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/v1/portal/answers": {
+      "get": {
+        "description": "This client's own answers, every status \u2014 the questionnaire's resume\nstate (ADR 0023: reviewed rows are immutable and a change is a new\ncandidate, so there is no second draft store). Only `origin.subject ==\nself`, and only in sections the firm still shows: nobody else's\ncandidates, and nothing about them, not even a count.",
+        "operationId": "list_answers_v1_portal_answers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answers"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Answers",
+        "tags": [
+          "portal"
+        ]
+      },
+      "post": {
+        "description": "Answer one question: `{questionId, filingRole?, value}` \u2192 201 with\nthe pending answer. The origin is the verified token's \u2014 channel\n`client`, the portal app client, the subject \u2014 never anything the body\nsays. 409 when a one-answer question already has a pending answer\nfrom this client (change that one), or the pending bound is reached.",
+        "operationId": "create_answer_route_v1_portal_answers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerSubmission"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Create Answer Route",
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/v1/portal/answers/{answer_id}": {
+      "delete": {
+        "description": "Withdraw a PENDING answer \u2014 the proposer's retraction\n(`candidates.withdraw`), retained like every other terminal state.\n409 once reviewed; 404 for anything not this client's own.",
+        "operationId": "withdraw_answer_v1_portal_answers__answer_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "answer_id",
+            "required": true,
+            "schema": {
+              "title": "Answer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Withdraw Answer",
+        "tags": [
+          "portal"
+        ]
+      },
+      "put": {
+        "description": "Change a PENDING answer's value: `{value}`. Edit-while-pending (ADR\n0023 \u00a7 Writes) \u2014 once staff have acted on it, 409, and a change is a\nnew answer. Someone else's candidate, or one in a section the firm has\nsince switched off, is a 404. The CAS on `pending` means an edit that\nraces a reviewer loses rather than rewriting what they just accepted.",
+        "operationId": "update_answer_v1_portal_answers__answer_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "answer_id",
+            "required": true,
+            "schema": {
+              "title": "Answer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRevision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Update Answer",
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/v1/portal/me": {
+      "get": {
+        "description": "The portal's \"is my session good, and whose portal is this?\" probe.\n\nWho the portal says you are \u2014 the fixed read policy's smallest piece.\nThe name is the one the FIRM gave at invitation (the binding's), not\nanything the token carries; the firm block is its name alone; the case\nblock is the public status \u2014 chapter and stage \u2014 and deliberately no case\nid: see the module docstring.\n\nRecorded as `portal.read` against the binding's case, with the client as\nprincipal \u2014 every portal request is on the access log (ADR 0023 \u00a7 Audit).",
+        "operationId": "portal_me_v1_portal_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalMe"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Portal Me",
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/v1/portal/questionnaire": {
+      "get": {
+        "description": "The questionnaire's sections as this client's firm configured them \u2014\nthe enabled ones only, each with the instructions in force (ADR 0023\nPR 3). A section the firm switched off is simply absent: the answer\nsays nothing about what is hidden, not even that something is.\n\nRead from the binding's FIRM, never from anything in the request \u2014 the\nfirm id on the ClientAccessor came from the binding row. Recorded as\n`portal.read` against the binding's case, like `/v1/portal/me`.",
+        "operationId": "portal_questionnaire_v1_portal_questionnaire_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalQuestionnaire"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Portal Questionnaire",
+        "tags": [
+          "portal"
         ]
       }
     },
