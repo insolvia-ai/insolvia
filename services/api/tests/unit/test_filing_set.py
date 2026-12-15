@@ -17,7 +17,7 @@ import re
 from dataclasses import replace
 
 import pytest
-from insolvia_api.api.routes.filing_set import filing_set_json
+from insolvia_api.api.routes.filing_set import filing_set_view
 from insolvia_api.core.creditor_matrix import MATRIX_FILE_NAME
 from insolvia_api.core.filing_set import (
     B121_SERIES,
@@ -221,7 +221,7 @@ def test_b121_is_restricted_or_not_filed_never_public(code, packet):
 @pytest.mark.parametrize("code", DISTRICTS)
 def test_the_wire_shape_never_carries_a_tax_id(code, packet):
     data = reference_case_data()
-    body = json.dumps(filing_set_json(build(in_court(data, code), (packet,))))
+    body = filing_set_view(build(in_court(data, code), (packet,))).model_dump_json()
     # The packet's id is a random UUID, which can spell any four digits; it
     # is struck out before the last-four check, or this fails about one
     # module run in a thousand.
@@ -456,7 +456,9 @@ def test_a_filed_case_with_no_court_or_packet_is_still_just_filed():
 
 def test_the_filed_wire_shape_carries_the_one_item(packet):
     data = _filed(in_court(reference_case_data(), "gamb"), case_number="26-10001")
-    body = filing_set_json(build(data, (packet,)))
+    body = filing_set_view(build(data, (packet,))).model_dump(
+        by_alias=True, exclude_unset=True
+    )
     assert [i["id"] for i in body["checklist"]] == ["filed"]
     assert "link" not in body["checklist"][0]
 

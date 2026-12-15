@@ -16,91 +16,83 @@ packet record (core/pdf_measure.py).
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Annotated
 
-from flask import Blueprint, jsonify
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends
 from insolvia_core import courts
+from insolvia_core.access import Accessor
 from insolvia_core.access_log import record_access
 from insolvia_core.errors import NotFoundError
 from insolvia_core.firms import CASES, VIEW_ONLY
 
-from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import dependencies
-from insolvia_api.core.filing_set import (
-    ChecklistItem,
-    FilingDocument,
-    FilingSet,
-    build_filing_set,
-)
+from insolvia_api.api.auth import permitted
+from insolvia_api.api.dependencies import Deps
+from insolvia_api.api.errors import responses
+from insolvia_api.api.routing import WireRoute
+from insolvia_api.api.schemas import filing_set as wire
+from insolvia_api.core.filing_set import FilingSet, build_filing_set
 from insolvia_api.core.packet_assembly import read_case_data
 
-blueprint = Blueprint("filing_set", __name__)
+router = APIRouter(route_class=WireRoute, tags=["filing-set"])
 
 
-def _document_json(document: FilingDocument) -> dict[str, object]:
-    body: dict[str, object] = {
-        "key": document.key,
-        "title": document.title,
-        "fileName": document.file_name,
-        "source": document.source,
-        "handling": document.handling,
-        "checks": [
-            {"check": c.check, "outcome": c.outcome, "message": c.message}
-            for c in document.checks
-        ],
-    }
-    if document.note:
-        body["note"] = document.note
-    return body
-
-
-def _item_json(item: ChecklistItem) -> dict[str, object]:
-    body: dict[str, object] = {
-        "id": item.id,
-        "status": item.status,
-        "title": item.title,
-        "detail": item.detail,
-    }
-    if item.link is not None:
-        body["link"] = item.link
-    return body
-
-
-def filing_set_json(filing_set: FilingSet) -> dict[str, object]:
+def filing_set_view(filing_set: FilingSet) -> wire.FilingSet:
     """The wire shape. Optional keys absent, never null (the matrix route's
-    rule). Nothing here can carry a tax identifier: documents are named and
-    measured, never read."""
-    body: dict[str, object] = {
-        "registryRelease": filing_set.registry_release,
-        "filingMethod": filing_set.filing_method,
-        "orderBasis": filing_set.order_basis,
-        "namesBasis": filing_set.names_basis,
-        "maxBytes": filing_set.max_bytes,
-        "maxBytesBasis": filing_set.max_bytes_basis,
-        "documents": [_document_json(d) for d in filing_set.documents],
-        "checklist": [_item_json(i) for i in filing_set.checklist],
-    }
+    rule): an optional member is set only when it is known."""
+    view = wire.FilingSet(
+        registry_release=filing_set.registry_release,
+        filing_method=filing_set.filing_method,
+        order_basis=filing_set.order_basis,
+        names_basis=filing_set.names_basis,
+        max_bytes=filing_set.max_bytes,
+        max_bytes_basis=filing_set.max_bytes_basis,
+        documents=[
+            wire.FilingDocument(
+                key=d.key,
+                title=d.title,
+                file_name=d.file_name,
+                source=d.source,
+                handling=d.handling,
+                checks=[
+                    wire.DocumentCheck(
+                        check=c.check, outcome=c.outcome, message=c.message
+                    )
+                    for c in d.checks
+                ],
+                **({"note": d.note} if d.note else {}),
+            )
+            for d in filing_set.documents
+        ],
+        checklist=[
+            wire.ChecklistItem(
+                id=i.id,
+                status=i.status,
+                title=i.title,
+                detail=i.detail,
+                **({"link": i.link} if i.link is not None else {}),
+            )
+            for i in filing_set.checklist
+        ],
+    )
     if filing_set.court_code is not None and filing_set.court_name is not None:
-        court: dict[str, object] = {
-            "code": filing_set.court_code,
-            "name": filing_set.court_name,
-        }
+        court = wire.FilingCourt(code=filing_set.court_code, name=filing_set.court_name)
         if filing_set.division_name is not None:
-            court["divisionName"] = filing_set.division_name
-        body["court"] = court
+            court = court.model_copy(update={"division_name": filing_set.division_name})
+        view = view.model_copy(update={"court": court})
     if filing_set.packet is not None:
-        body["packet"] = {
-            "id": filing_set.packet.id,
-            "createdAt": filing_set.packet.created_at,
-        }
-    return body
+        packet = wire.FilingSetPacket(
+            id=filing_set.packet.id, created_at=filing_set.packet.created_at
+        )
+        view = view.model_copy(update={"packet": packet})
+    return view
 
 
-@blueprint.get("/v1/cases/<case_id>/filing-set")
-@require_auth
-@requires(CASES, VIEW_ONLY)
-def filing_set_route(case_id: str) -> ResponseReturnValue:
-    deps = dependencies()
+@router.get("/v1/cases/{case_id}/filing-set", responses=responses(404))
+def filing_set_route(
+    case_id: str,
+    accessor: Annotated[Accessor, Depends(permitted(CASES, VIEW_ONLY))],
+    deps: Deps,
+) -> wire.FilingSet:
     if (
         deps.case_store is None
         or deps.debtor_store is None
@@ -112,7 +104,6 @@ def filing_set_route(case_id: str) -> ResponseReturnValue:
             "case store, debtor store, entity store, packet store and access"
             " log are not composed"
         )
-    accessor = current_accessor()
     case = deps.case_store.get(case_id, accessor=accessor)
     deps.access_log.record(
         record_access(
@@ -135,4 +126,4 @@ def filing_set_route(case_id: str) -> ResponseReturnValue:
         release=courts.resolve(today),
         as_of=today,
     )
-    return jsonify(filing_set_json(filing_set)), 200
+    return filing_set_view(filing_set)

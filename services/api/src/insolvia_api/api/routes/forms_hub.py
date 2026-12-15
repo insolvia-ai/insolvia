@@ -35,9 +35,10 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Annotated
 
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends, Query
+from insolvia_core.access import Accessor
 from insolvia_core.access_log import record_access
 from insolvia_core.documents import expiry_timestamp
 from insolvia_core.errors import NotFoundError
@@ -53,8 +54,11 @@ from insolvia_core.ports import (
     TaxIdStore,
 )
 
-from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.auth import permitted
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import responses
+from insolvia_api.api.routing import WireRoute
+from insolvia_api.api.schemas import forms_hub as wire
 from insolvia_api.core.form_overlay import (
     output_options_json,
     parse_output_options_query,
@@ -77,7 +81,9 @@ from insolvia_api.core.packet_assembly import (
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("forms_hub", __name__)
+router = APIRouter(route_class=WireRoute, tags=["forms"])
+
+CaseViewer = Annotated[Accessor, Depends(permitted(CASES, VIEW_ONLY))]
 
 # The document/packet download route's TTL: the app asks for a URL at the
 # moment the preparer clicks "preview" and opens it immediately.
@@ -99,8 +105,7 @@ class _Stores:
     tax_id_cipher: TaxIdCipher
 
 
-def _stores() -> _Stores:
-    deps = dependencies()
+def _stores(deps: ApiDependencies) -> _Stores:
     if (
         deps.case_store is None
         or deps.debtor_store is None
@@ -144,31 +149,34 @@ def _open_task_counts(task_store: TaskStore, case_id: str) -> dict[str, int]:
     return counts
 
 
-def _form_summary_json(
-    summary: FormSummary, *, open_task_count: int
-) -> dict[str, object]:
-    body: dict[str, object] = {
-        "series": summary.series,
-        "form": summary.form,
-        "title": summary.title,
-        "officialNumber": summary.official_number,
-        "problems": [problem_json(p) for p in summary.problems],
+def _problems(problems: tuple[PacketProblem, ...]) -> list[wire.PacketProblem]:
+    return [wire.PacketProblem.model_validate(problem_json(p)) for p in problems]
+
+
+def _form_summary(summary: FormSummary, *, open_task_count: int) -> wire.FormSummary:
+    view = wire.FormSummary(
+        series=summary.series,
+        form=summary.form,
+        title=summary.title,
+        official_number=summary.official_number,
+        problems=_problems(summary.problems),
         # Present even at zero — a client asking "does this row have a task
         # count" gets one answer rather than treating absence as its own
         # falsy state, the same reasoning `metric` does NOT follow only
         # because a metric genuinely has no meaning for some forms (B101, the
         # declaration) where a task count always does.
-        "openTaskCount": open_task_count,
-    }
-    if summary.metric is not None:
-        body["metric"] = form_metric_json(summary.metric)
-    return body
+        open_task_count=open_task_count,
+    )
+    if summary.metric is None:
+        return view
+    metric = wire.FormMetric.model_validate(form_metric_json(summary.metric))
+    return view.model_copy(update={"metric": metric})
 
 
-@blueprint.get("/v1/cases/<case_id>/forms")
-@require_auth
-@requires(CASES, VIEW_ONLY)
-def list_case_forms_route(case_id: str) -> ResponseReturnValue:
+@router.get("/v1/cases/{case_id}/forms", responses=responses(404))
+def list_case_forms_route(
+    case_id: str, accessor: CaseViewer, deps: Deps
+) -> wire.CaseForms:
     """Every form this case's chapter and pin require, each with its item
     count or dollar total (where the issue defines one) and its own slice of
     the completeness gate's problem list.
@@ -177,8 +185,7 @@ def list_case_forms_route(case_id: str) -> ResponseReturnValue:
     for which forms, `completeness_problems` for what is wrong — grouped per
     form rather than flattened, never a second definition of either.
     """
-    stores = _stores()
-    accessor = current_accessor()
+    stores = _stores(deps)
 
     case = stores.case_store.get(case_id, accessor=accessor)
     stores.access_log.record(
@@ -197,23 +204,22 @@ def list_case_forms_route(case_id: str) -> ResponseReturnValue:
     )
     summaries = forms_hub(data, as_of=datetime.now(UTC).date())
     task_counts = _open_task_counts(stores.task_store, case_id)
-    return (
-        jsonify(
-            {
-                "forms": [
-                    _form_summary_json(s, open_task_count=task_counts.get(s.form, 0))
-                    for s in summaries
-                ]
-            }
-        ),
-        200,
+    return wire.CaseForms(
+        forms=[
+            _form_summary(s, open_task_count=task_counts.get(s.form, 0))
+            for s in summaries
+        ]
     )
 
 
-@blueprint.get("/v1/cases/<case_id>/forms/<form>/preview")
-@require_auth
-@requires(CASES, VIEW_ONLY)
-def form_preview_route(case_id: str, form: str) -> ResponseReturnValue:
+@router.get("/v1/cases/{case_id}/forms/{form}/preview", responses=responses(404))
+def form_preview_route(
+    case_id: str,
+    form: str,
+    query: Annotated[wire.OutputOptionsQuery, Query()],
+    accessor: CaseViewer,
+    deps: Deps,
+) -> wire.FormPreview:
     """Render exactly one form and mint a short-lived URL to the PDF — or
     return the reasons it cannot render yet. Never a partial form.
 
@@ -225,8 +231,7 @@ def form_preview_route(case_id: str, form: str) -> ResponseReturnValue:
     seat, that form simply is not part of this case, the same reading
     `assemble` gives it when it silently drops the series from the set.
     """
-    stores = _stores()
-    accessor = current_accessor()
+    stores = _stores(deps)
 
     case = stores.case_store.get(case_id, accessor=accessor)
     stores.access_log.record(
@@ -264,7 +269,10 @@ def form_preview_route(case_id: str, form: str) -> ResponseReturnValue:
     # Output options (issue 13.11): the query-string spelling of the same
     # OutputOptions packet assembly's job body carries. `allow_forms=False`
     # inside parse_output_options_query — this route already names one form.
-    options = parse_output_options_query(request.args)
+    options = parse_output_options_query(
+        query.model_dump(by_alias=True, exclude_unset=True, exclude_none=True)
+    )
+    options_view = wire.OutputOptions.model_validate(output_options_json(options))
 
     now = datetime.now(UTC)
     outcome = render_form_preview(
@@ -279,15 +287,7 @@ def form_preview_route(case_id: str, form: str) -> ResponseReturnValue:
             "form preview blocked",
             extra={"case_id": case.id, "series": series_id, "problems": len(problems)},
         )
-        return (
-            jsonify(
-                {
-                    "problems": [problem_json(p) for p in problems],
-                    "options": output_options_json(options),
-                }
-            ),
-            200,
-        )
+        return wire.FormPreview(problems=_problems(problems), options=options_view)
 
     content = outcome
     storage_ref = form_preview_object_key(case.id, new_preview_id())
@@ -298,17 +298,10 @@ def form_preview_route(case_id: str, form: str) -> ResponseReturnValue:
         "form preview rendered",
         extra={"case_id": case.id, "series": series_id},
     )
-    return (
-        jsonify(
-            {
-                "url": stores.blobs.download_url(
-                    storage_ref, expires_in=DOWNLOAD_URL_TTL_SECONDS
-                ),
-                "method": "GET",
-                "expiresAt": expiry_timestamp(DOWNLOAD_URL_TTL_SECONDS),
-                "problems": [],
-                "options": output_options_json(options),
-            }
-        ),
-        200,
+    return wire.FormPreview(
+        url=stores.blobs.download_url(storage_ref, expires_in=DOWNLOAD_URL_TTL_SECONDS),
+        method="GET",
+        expires_at=expiry_timestamp(DOWNLOAD_URL_TTL_SECONDS),
+        problems=[],
+        options=options_view,
     )

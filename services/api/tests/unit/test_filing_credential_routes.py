@@ -276,6 +276,41 @@ def test_status_lists_the_callers_own_and_carries_no_secret(world: World) -> Non
     assert "wrapped" not in raw.lower()
 
 
+def test_no_response_in_the_spec_can_carry_a_secret(world: World) -> None:
+    """The password and the seed are in the enrolment REQUEST alone, marked
+    writeOnly; no schema a response can reach names either, or the vault's
+    envelope."""
+    spec = world.client.app.openapi()  # type: ignore[attr-defined]
+    schemas = spec["components"]["schemas"]
+
+    def reachable(node: object, seen: set[str]) -> set[str]:
+        if isinstance(node, dict):
+            ref = node.get("$ref")
+            if isinstance(ref, str):
+                name = ref.rsplit("/", 1)[-1]
+                if name not in seen:
+                    seen.add(name)
+                    reachable(schemas[name], seen)
+            for value in node.values():
+                reachable(value, seen)
+        elif isinstance(node, list):
+            for value in node:
+                reachable(value, seen)
+        return seen
+
+    responses = [
+        operation["responses"]
+        for path in spec["paths"].values()
+        for operation in path.values()
+    ]
+    for name in reachable(responses, set()):
+        properties = set(schemas[name].get("properties", {}))
+        assert not properties & {"password", "totp_seed", "ciphertext", "envelope"}
+    enrolment = schemas["FilingCredentialEnrolment"]["properties"]
+    assert enrolment["password"]["writeOnly"] is True
+    assert enrolment["totp_seed"]["writeOnly"] is True
+
+
 def test_a_bad_enrolment_is_a_400_naming_the_field(world: World) -> None:
     response = enrol(world, seed="not-base32!")
     assert response.status_code == 400

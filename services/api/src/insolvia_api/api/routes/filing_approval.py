@@ -21,7 +21,7 @@ worker left it (`insolvia_core.filings.filing_json`) — once the worker has
 claimed it: its state, the court's confirmation, the hand-back note, the
 receipt document and the resolution.
 
-THE GATES, in the order they run: `@require_auth`; `cases` view (the case is
+THE GATES, in the order they run: the staff token; `cases` view (the case is
 resolved under the caller's accessor, an undistinguishing 404 otherwise, the
 read recorded); `electronic_filing` — hidden for every role until an admin
 grants it, so a paralegal is refused here before anything else (403); then,
@@ -51,14 +51,14 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Final
+from typing import Annotated, Any, Final
 
-from flask import Blueprint, Response, jsonify, request
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends, Response
+from insolvia_core.access import Accessor
 from insolvia_core.access_log import record_access
 from insolvia_core.auth import ReauthenticationRequiredError
 from insolvia_core.cases import Case
-from insolvia_core.errors import NotFoundError, ValidationError
+from insolvia_core.errors import NotFoundError
 from insolvia_core.filings import filing_json
 from insolvia_core.firms import ADD_EDIT, CASES, ELECTRONIC_FILING, VIEW_ONLY
 from insolvia_core.ports import (
@@ -69,14 +69,11 @@ from insolvia_core.ports import (
     FilingStore,
 )
 
-from insolvia_api.api.auth import (
-    current_accessor,
-    current_principal,
-    require_auth,
-    require_fresh_sign_in,
-    requires,
-)
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.auth import StaffPrincipal, fresh_sign_in, permitted
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import ErrorBody, body_json, responses
+from insolvia_api.api.routing import WireJSONResponse, WireRoute, max_body
+from insolvia_api.api.schemas import filing_approval as wire
 from insolvia_api.core.filing_approval import (
     APPROVAL_SIGN_IN_MAX_AGE_SECONDS,
     ApprovalBasis,
@@ -100,7 +97,7 @@ from insolvia_api.core.ports import FilingApprovalStore, PacketStore
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("filing_approval", __name__)
+router = APIRouter(route_class=WireRoute, tags=["filing-approval"])
 
 # The resolution route's clock — a seam so the unit tier can stand at a
 # far-future date the fixtures name (the lease, the petition-date window).
@@ -109,39 +106,28 @@ resolution_clock: Callable[[], float] = time.time
 # A digest and maybe a credential id. The cap refuses anything else first.
 MAX_REQUEST_BYTES: Final = 1024
 
+CaseViewer = Annotated[Accessor, Depends(permitted(CASES, VIEW_ONLY))]
+CaseEditor = Annotated[Accessor, Depends(permitted(CASES, ADD_EDIT))]
+FilingViewer = Annotated[Accessor, Depends(permitted(ELECTRONIC_FILING, VIEW_ONLY))]
+FilingEditor = Annotated[Accessor, Depends(permitted(ELECTRONIC_FILING, ADD_EDIT))]
+# A parameter, so it runs after the permission checks, as it did.
+BodyCap = Annotated[None, Depends(max_body(MAX_REQUEST_BYTES))]
 
-@blueprint.errorhandler(FilingSetNotReadyError)
-def _not_ready(error: FilingSetNotReadyError) -> ResponseReturnValue:
-    return (
-        jsonify(
-            {
-                "error": "FilingSetNotReady",
-                "message": str(error),
-                "blockers": list(error.blockers),
-            }
-        ),
-        409,
+_QUEUE_UNAVAILABLE: dict[int | str, dict[str, Any]] = {
+    503: {"model": ErrorBody, "description": "filing is unavailable"}
+}
+
+
+def _not_ready(error: FilingSetNotReadyError) -> WireJSONResponse:
+    body = wire.FilingSetNotReady(
+        error="FilingSetNotReady", message=str(error), blockers=list(error.blockers)
     )
+    return WireJSONResponse(body.model_dump(by_alias=True), status_code=409)
 
 
-@blueprint.errorhandler(ResolutionRefusedError)
-def _resolution_refused(error: ResolutionRefusedError) -> ResponseReturnValue:
-    return (
-        jsonify(
-            {
-                "error": "ResolutionRefused",
-                "message": str(error),
-                "reason": error.reason,
-            }
-        ),
-        409,
-    )
-
-
-@blueprint.errorhandler(FilingQueueUnavailableError)
-def _queue_unavailable(error: FilingQueueUnavailableError) -> ResponseReturnValue:
-    logger.error("filing queue send failed; the approval was voided")
-    return jsonify({"error": "FilingQueueUnavailable", "message": str(error)}), 503
+def _queue_unavailable(message: str, **headers: str) -> WireJSONResponse:
+    body = ErrorBody(error="FilingQueueUnavailable", message=message)
+    return WireJSONResponse(body_json(body), status_code=503, headers=headers)
 
 
 @dataclass(frozen=True)
@@ -155,8 +141,7 @@ class _Stores:
     access_log: AccessLog
 
 
-def _stores() -> _Stores:
-    deps = dependencies()
+def _stores(deps: ApiDependencies) -> _Stores:
     if (
         deps.case_store is None
         or deps.debtor_store is None
@@ -181,14 +166,11 @@ def _stores() -> _Stores:
     )
 
 
-def _no_store(response: Response, status: int = 200) -> Response:
+def _no_store(response: Response) -> None:
     response.headers["Cache-Control"] = "no-store"
-    response.status_code = status
-    return response
 
 
-def _case(deps: _Stores, case_id: str) -> Case:
-    accessor = current_accessor()
+def _case(deps: _Stores, case_id: str, accessor: Accessor) -> Case:
     case = deps.case_store.get(case_id, accessor=accessor)
     deps.access_log.record(
         record_access(
@@ -219,73 +201,89 @@ def _view(
     approval: FilingApproval | None,
     *,
     now: float,
-) -> dict[str, object]:
-    body: dict[str, object] = {"basis": basis_json(basis)}
-    if approval is not None:
-        body["approval"] = approval_json(approval, now=now)
-        filing = deps.filings.get(approval.case_id, approval.filing_id)
-        if filing is not None:
-            body["filing"] = filing_json(filing)
-    return body
+) -> wire.FilingApprovalView:
+    view = wire.FilingApprovalView(
+        basis=wire.ApprovalBasis.model_validate(basis_json(basis))
+    )
+    if approval is None:
+        return view
+    filing = deps.filings.get(approval.case_id, approval.filing_id)
+    return view.model_copy(
+        update={
+            "approval": wire.Approval.model_validate(approval_json(approval, now=now)),
+            **(
+                {"filing": wire.Filing.model_validate(filing_json(filing))}
+                if filing is not None
+                else {}
+            ),
+        }
+    )
 
 
-@blueprint.get("/v1/cases/<case_id>/filing-approval")
-@require_auth
-@requires(CASES, VIEW_ONLY)
-@requires(ELECTRONIC_FILING, VIEW_ONLY)
-def read_filing_approval(case_id: str) -> ResponseReturnValue:
-    deps = _stores()
-    case = _case(deps, case_id)
-    _, basis = _basis(deps, case)
+@router.get("/v1/cases/{case_id}/filing-approval", responses=responses(404))
+def read_filing_approval(
+    case_id: str,
+    accessor: CaseViewer,
+    _filing: FilingViewer,
+    deps: Deps,
+    response: Response,
+) -> wire.FilingApprovalView:
+    stores = _stores(deps)
+    case = _case(stores, case_id, accessor)
+    _, basis = _basis(stores, case)
     now = time.time()
     approval = current_approval(
         case.id,
         basis=basis,
-        principal=current_accessor().subject,
+        principal=accessor.subject,
         now=now,
-        approvals=deps.approvals,
-        access_log=deps.access_log,
+        approvals=stores.approvals,
+        access_log=stores.access_log,
     )
-    return _no_store(jsonify(_view(deps, basis, approval, now=now)))
+    _no_store(response)
+    return _view(stores, basis, approval, now=now)
 
 
-@blueprint.post("/v1/cases/<case_id>/filing-approval")
-@require_auth
-@requires(CASES, VIEW_ONLY)
-@requires(ELECTRONIC_FILING, ADD_EDIT)
-def approve_filing_route(case_id: str) -> ResponseReturnValue:
-    deps = _stores()
-    vault = dependencies()
-    if (
-        vault.filing_credential_store is None
-        or vault.filing_authorization_store is None
-    ):
+@router.post(
+    "/v1/cases/{case_id}/filing-approval",
+    status_code=201,
+    # Declared here rather than by the return annotation: the 409 and the
+    # 503 are answered as bodies of their own (`_not_ready`, the queue).
+    response_model=wire.FilingApprovalView,
+    responses={
+        **responses(404),
+        409: {"model": wire.FilingSetNotReady, "description": "not approvable"},
+        **_QUEUE_UNAVAILABLE,
+    },
+)
+def approve_filing_route(
+    case_id: str,
+    body: wire.ApprovalSubmission,
+    principal: StaffPrincipal,
+    accessor: CaseViewer,
+    _filing: FilingEditor,
+    _cap: BodyCap,
+    deps: Deps,
+    response: Response,
+) -> wire.FilingApprovalView | WireJSONResponse:
+    stores = _stores(deps)
+    if deps.filing_credential_store is None or deps.filing_authorization_store is None:
         raise RuntimeError("the filing-credential vault is not composed")
-    if vault.filing_queue is None:
+    if deps.filing_queue is None:
         # The image ahead of the infra (dependencies.py): refuse before
         # anything is recorded.
-        return _no_store(
-            jsonify(
-                {
-                    "error": "FilingQueueUnavailable",
-                    "message": "Filing is not configured in this environment.",
-                }
-            ),
-            503,
+        return _queue_unavailable(
+            "Filing is not configured in this environment.",
+            **{"Cache-Control": "no-store"},
         )
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 1 KiB")
-    payload = request.get_json(silent=True)
-    case = _case(deps, case_id)
-    accessor = current_accessor()
-    data, basis = _basis(deps, case)
+    case = _case(stores, case_id, accessor)
+    data, basis = _basis(stores, case)
     now = time.time()
     try:
-        # The route's own check, before the domain function repeats it — a
-        # stale session is refused before the body is even parsed.
-        require_fresh_sign_in(APPROVAL_SIGN_IN_MAX_AGE_SECONDS)
+        # The route's own check, before the domain function repeats it.
+        fresh_sign_in(principal, APPROVAL_SIGN_IN_MAX_AGE_SECONDS)
     except ReauthenticationRequiredError:
-        deps.access_log.record(
+        stores.access_log.record(
             record_access(
                 case_id=case.id,
                 principal=accessor.subject,
@@ -295,94 +293,122 @@ def approve_filing_route(case_id: str) -> ResponseReturnValue:
             )
         )
         raise
-    approval = approve_filing(
-        payload,
-        data=data,
-        basis=basis,
-        firm_id=accessor.firm_id,
-        attorney_id=accessor.subject,
-        role=accessor.user.role,
-        authenticated_at=current_principal().authenticated_at,
-        now=now,
-        credentials=vault.filing_credential_store,
-        authorizations=vault.filing_authorization_store,
-        approvals=deps.approvals,
-        filings=deps.filings,
-        queue=vault.filing_queue,
-        access_log=deps.access_log,
-    )
+    try:
+        approval = approve_filing(
+            body.model_dump(exclude_unset=True),
+            data=data,
+            basis=basis,
+            firm_id=accessor.firm_id,
+            attorney_id=accessor.subject,
+            role=accessor.user.role,
+            authenticated_at=principal.authenticated_at,
+            now=now,
+            credentials=deps.filing_credential_store,
+            authorizations=deps.filing_authorization_store,
+            approvals=stores.approvals,
+            filings=stores.filings,
+            queue=deps.filing_queue,
+            access_log=stores.access_log,
+        )
+    except FilingSetNotReadyError as error:
+        return _not_ready(error)
+    except FilingQueueUnavailableError as error:
+        logger.error("filing queue send failed; the approval was voided")
+        return _queue_unavailable(str(error))
     # Metadata only: that an approval happened, never who or which case.
     logger.info("filing approved and queued")
-    return _no_store(jsonify(_view(deps, basis, approval, now=now)), 201)
+    _no_store(response)
+    return _view(stores, basis, approval, now=now)
 
 
-@blueprint.delete("/v1/cases/<case_id>/filing-approval")
-@require_auth
-@requires(CASES, VIEW_ONLY)
-@requires(ELECTRONIC_FILING, VIEW_ONLY)
-def cancel_filing_approval(case_id: str) -> ResponseReturnValue:
+@router.delete("/v1/cases/{case_id}/filing-approval", responses=responses(404, 409))
+def cancel_filing_approval(
+    case_id: str,
+    accessor: CaseViewer,
+    _filing: FilingViewer,
+    deps: Deps,
+    response: Response,
+) -> wire.FilingApprovalView:
     """Cancel the pending approval. VIEW_ONLY, withdraw's reasoning: it only
     ever takes authority away, so anyone at the firm who can see the case
     and the feature may stop a filing — and no fresh sign-in is asked."""
-    deps = _stores()
-    case = _case(deps, case_id)
-    _, basis = _basis(deps, case)
+    stores = _stores(deps)
+    case = _case(stores, case_id, accessor)
+    _, basis = _basis(stores, case)
     now = time.time()
     voided = cancel_approval(
         case.id,
-        principal=current_accessor().subject,
+        principal=accessor.subject,
         now=now,
-        approvals=deps.approvals,
-        access_log=deps.access_log,
+        approvals=stores.approvals,
+        access_log=stores.access_log,
     )
     logger.info("filing approval cancelled")
-    return _no_store(jsonify(_view(deps, basis, voided, now=now)))
+    _no_store(response)
+    return _view(stores, basis, voided, now=now)
 
 
-@blueprint.post("/v1/cases/<case_id>/filings/<filing_id>/resolution")
-@require_auth
-@requires(CASES, ADD_EDIT)
-@requires(ELECTRONIC_FILING, ADD_EDIT)
-def resolve_filing_route(case_id: str, filing_id: str) -> ResponseReturnValue:
+@router.post(
+    "/v1/cases/{case_id}/filings/{filing_id}/resolution",
+    response_model=wire.FilingApprovalView,
+    responses={
+        **responses(404),
+        409: {"model": wire.ResolutionRefused, "description": "not resolvable"},
+    },
+)
+def resolve_filing_route(
+    case_id: str,
+    filing_id: str,
+    body: wire.ResolutionSubmission,
+    accessor: CaseEditor,
+    _filing: FilingEditor,
+    _cap: BodyCap,
+    deps: Deps,
+    response: Response,
+) -> wire.FilingApprovalView | WireJSONResponse:
     """Record what the court's docket shows for a handed-back or
     unknown-outcome filing (ADR 0024 PR 8). `cases` add/edit, because a
     `filed` outcome moves the case through its lifecycle as a PATCH would;
     the attorney check (only the filing's own) is the domain function's.
     No fresh sign-in: nothing here reaches a court (core/filing_outcome.py
     says why that is safe)."""
-    deps = _stores()
-    documents = dependencies().document_store
+    stores = _stores(deps)
+    documents = deps.document_store
     if documents is None:
         raise RuntimeError("the document store is not composed")
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 1 KiB")
-    case = _case(deps, case_id)
-    filing = deps.filings.get(case.id, filing_id)
+    case = _case(stores, case_id, accessor)
+    filing = stores.filings.get(case.id, filing_id)
     if filing is None:
         raise NotFoundError("filing not found")
-    resolution = parse_resolution(request.get_json(silent=True))
-    accessor = current_accessor()
+    resolution = parse_resolution(body.model_dump(exclude_unset=True))
     now = resolution_clock()
-    resolve_filing(
-        resolution,
-        filing=filing,
-        case=case,
-        principal=accessor.subject,
-        now=now,
-        filings=deps.filings,
-        documents=documents,
-        access_log=deps.access_log,
-    )
+    try:
+        resolve_filing(
+            resolution,
+            filing=filing,
+            case=case,
+            principal=accessor.subject,
+            now=now,
+            filings=stores.filings,
+            documents=documents,
+            access_log=stores.access_log,
+        )
+    except ResolutionRefusedError as error:
+        refused = wire.ResolutionRefused(
+            error="ResolutionRefused", message=str(error), reason=error.reason
+        )
+        return WireJSONResponse(refused.model_dump(by_alias=True), status_code=409)
     # Metadata only: that a resolution happened and which way, never who.
     logger.info("filing resolved: %s", resolution.outcome)
-    fresh = deps.case_store.get(case.id, accessor=accessor) or case
-    _, basis = _basis(deps, fresh)
+    fresh = stores.case_store.get(case.id, accessor=accessor) or case
+    _, basis = _basis(stores, fresh)
     approval = current_approval(
         fresh.id,
         basis=basis,
         principal=accessor.subject,
         now=now,
-        approvals=deps.approvals,
-        access_log=deps.access_log,
+        approvals=stores.approvals,
+        access_log=stores.access_log,
     )
-    return _no_store(jsonify(_view(deps, basis, approval, now=now)))
+    _no_store(response)
+    return _view(stores, basis, approval, now=now)

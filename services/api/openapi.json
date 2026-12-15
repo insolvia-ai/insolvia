@@ -231,6 +231,327 @@
         "title": "Answers",
         "type": "object"
       },
+      "Approval": {
+        "properties": {
+          "approvedAt": {
+            "title": "Approvedat",
+            "type": "string"
+          },
+          "approvedBy": {
+            "title": "Approvedby",
+            "type": "string"
+          },
+          "consumedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumedat"
+          },
+          "court": {
+            "title": "Court",
+            "type": "string"
+          },
+          "credentialId": {
+            "title": "Credentialid",
+            "type": "string"
+          },
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "division": {
+            "title": "Division",
+            "type": "string"
+          },
+          "expiresAt": {
+            "title": "Expiresat",
+            "type": "string"
+          },
+          "filingId": {
+            "title": "Filingid",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "packetId": {
+            "title": "Packetid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "consumed",
+              "voided",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "voidReason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "changed",
+                  "superseded",
+                  "cancelled",
+                  "enqueue_failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voidreason"
+          },
+          "voidedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voidedat"
+          }
+        },
+        "required": [
+          "id",
+          "filingId",
+          "status",
+          "digest",
+          "approvedBy",
+          "approvedAt",
+          "expiresAt",
+          "credentialId",
+          "court",
+          "division",
+          "packetId"
+        ],
+        "title": "Approval",
+        "type": "object"
+      },
+      "ApprovalBasis": {
+        "description": "What the attorney is shown, and what `digest` is over.",
+        "properties": {
+          "approvalTtlSeconds": {
+            "title": "Approvalttlseconds",
+            "type": "integer"
+          },
+          "blockers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "title": "Checklist",
+            "type": "array"
+          },
+          "court": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FilingCourt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalDocument"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "fee": {
+            "$ref": "#/components/schemas/FeeHandling"
+          },
+          "packet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalPacket"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "registryRelease": {
+            "title": "Registryrelease",
+            "type": "string"
+          },
+          "scheme": {
+            "title": "Scheme",
+            "type": "string"
+          },
+          "signInMaxAgeSeconds": {
+            "title": "Signinmaxageseconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scheme",
+          "digest",
+          "ready",
+          "blockers",
+          "registryRelease",
+          "documents",
+          "checklist",
+          "fee",
+          "signInMaxAgeSeconds",
+          "approvalTtlSeconds"
+        ],
+        "title": "ApprovalBasis",
+        "type": "object"
+      },
+      "ApprovalDocument": {
+        "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentFile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fileName": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "handling": {
+            "enum": [
+              "file",
+              "own_event",
+              "restricted",
+              "not_filed"
+            ],
+            "title": "Handling",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "packet",
+              "outside"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "key",
+          "title",
+          "fileName",
+          "source",
+          "handling"
+        ],
+        "title": "ApprovalDocument",
+        "type": "object"
+      },
+      "ApprovalPacket": {
+        "properties": {
+          "byteSize": {
+            "title": "Bytesize",
+            "type": "integer"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "sha256",
+          "byteSize"
+        ],
+        "title": "ApprovalPacket",
+        "type": "object"
+      },
+      "ApprovalSubmission": {
+        "description": "`{digest, credential_id?}` \u2014 the digest of the basis the client\nrendered.",
+        "properties": {
+          "credential_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential Id"
+          },
+          "digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest"
+          }
+        },
+        "title": "ApprovalSubmission",
+        "type": "object"
+      },
       "Asset": {
         "additionalProperties": true,
         "properties": {
@@ -910,6 +1231,101 @@
         "title": "Assignees",
         "type": "object"
       },
+      "AuthorizationSignature": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "signed_at": {
+            "title": "Signed At",
+            "type": "string"
+          },
+          "text_digest": {
+            "title": "Text Digest",
+            "type": "string"
+          },
+          "text_version": {
+            "title": "Text Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text_version",
+          "text_digest",
+          "signed_at"
+        ],
+        "title": "AuthorizationSignature",
+        "type": "object"
+      },
+      "AuthorizationSigning": {
+        "description": "`{text_version, text_digest}` \u2014 the pair the client rendered.",
+        "properties": {
+          "text_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Digest"
+          },
+          "text_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Version"
+          }
+        },
+        "title": "AuthorizationSigning",
+        "type": "object"
+      },
+      "AuthorizationText": {
+        "description": "The text an attorney signs, and the pair they post back.",
+        "properties": {
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "digest",
+          "text"
+        ],
+        "title": "AuthorizationText",
+        "type": "object"
+      },
+      "AuthorizationWithdrawal": {
+        "description": "How many stored logins withdrawing destroyed.",
+        "properties": {
+          "credentials_revoked": {
+            "title": "Credentials Revoked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "credentials_revoked"
+        ],
+        "title": "AuthorizationWithdrawal",
+        "type": "object"
+      },
       "BestInterests": {
         "properties": {
           "liquidationPercentage": {
@@ -1304,6 +1720,22 @@
         "title": "CaseArchiving",
         "type": "object"
       },
+      "CaseForms": {
+        "properties": {
+          "forms": {
+            "items": {
+              "$ref": "#/components/schemas/FormSummary"
+            },
+            "title": "Forms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "forms"
+        ],
+        "title": "CaseForms",
+        "type": "object"
+      },
       "CaseOpening": {
         "additionalProperties": true,
         "description": "`POST /v1/cases`. Typed, not ruled: `parse_case_creation` owns the\nrules and the per-field messages (a typed `district` is refused by name\n\u2014 send `court` and `division`).",
@@ -1381,7 +1813,7 @@
       "CaseSummary": {
         "properties": {
           "liens": {
-            "$ref": "#/components/schemas/Liens"
+            "$ref": "#/components/schemas/insolvia_api__api__schemas__case_summary__Liens"
           },
           "problems": {
             "items": {
@@ -1764,6 +2196,52 @@
           }
         },
         "title": "CharitableContribution",
+        "type": "object"
+      },
+      "ChecklistItem": {
+        "description": "`link` is an app segment under `/cases/<id>/`, absent when the step\nhappens outside Insolvia.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "missing",
+              "action",
+              "confirm"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "title",
+          "detail"
+        ],
+        "title": "ChecklistItem",
         "type": "object"
       },
       "Claim": {
@@ -2444,107 +2922,6 @@
           }
         },
         "title": "ClaimDraft",
-        "type": "object"
-      },
-      "ClaimLien": {
-        "description": "Money is a two-place string, never a JSON number. Absent members are\nleft out, not sent as null (`claim_lien_json`).",
-        "properties": {
-          "amount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "assetId": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Assetid"
-          },
-          "claimId": {
-            "title": "Claimid",
-            "type": "string"
-          },
-          "collateralDescription": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Collateraldescription"
-          },
-          "collateralValue": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Collateralvalue"
-          },
-          "lienPosition": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lienposition"
-          },
-          "securedAmount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Securedamount"
-          },
-          "seniorLiens": {
-            "title": "Seniorliens",
-            "type": "string"
-          },
-          "unsecuredAmount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unsecuredamount"
-          },
-          "unsecuredSource": {
-            "title": "Unsecuredsource",
-            "type": "string"
-          }
-        },
-        "required": [
-          "claimId",
-          "seniorLiens",
-          "unsecuredSource"
-        ],
-        "title": "ClaimLien",
         "type": "object"
       },
       "Claims": {
@@ -3472,6 +3849,55 @@
         "title": "CommunityPropertyResidence",
         "type": "object"
       },
+      "Confirmation": {
+        "description": "The court's confirmation. Its stored `pageRef` is never served.",
+        "properties": {
+          "caseNumber": {
+            "title": "Casenumber",
+            "type": "string"
+          },
+          "docketEntries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Docketentries",
+            "type": "array"
+          },
+          "feeDue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedue"
+          },
+          "filedAt": {
+            "title": "Filedat",
+            "type": "string"
+          },
+          "receiptNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receiptnumber"
+          }
+        },
+        "required": [
+          "caseNumber",
+          "filedAt",
+          "docketEntries"
+        ],
+        "title": "Confirmation",
+        "type": "object"
+      },
       "ConsultantPayment": {
         "additionalProperties": true,
         "properties": {
@@ -4044,6 +4470,48 @@
           }
         },
         "title": "CreditorDraft",
+        "type": "object"
+      },
+      "CreditorMatrix": {
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "creditorCount": {
+            "title": "Creditorcount",
+            "type": "integer"
+          },
+          "duplicatesOmitted": {
+            "title": "Duplicatesomitted",
+            "type": "integer"
+          },
+          "fileName": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixProblem"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fileName",
+          "creditorCount",
+          "duplicatesOmitted",
+          "problems"
+        ],
+        "title": "CreditorMatrix",
         "type": "object"
       },
       "CreditorPayment": {
@@ -4817,6 +5285,75 @@
           "counties"
         ],
         "title": "Division",
+        "type": "object"
+      },
+      "DocumentCheck": {
+        "properties": {
+          "check": {
+            "enum": [
+              "size",
+              "text_layer",
+              "page_size"
+            ],
+            "title": "Check",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "pass",
+              "fail",
+              "warn",
+              "unmeasured"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check",
+          "outcome",
+          "message"
+        ],
+        "title": "DocumentCheck",
+        "type": "object"
+      },
+      "DocumentFile": {
+        "properties": {
+          "byteSize": {
+            "title": "Bytesize",
+            "type": "integer"
+          },
+          "pageCount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pagecount"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          }
+        },
+        "required": [
+          "byteSize"
+        ],
+        "title": "DocumentFile",
         "type": "object"
       },
       "Election": {
@@ -6153,6 +6690,458 @@
         "title": "Feasibility",
         "type": "object"
       },
+      "FeeHandling": {
+        "properties": {
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "handling": {
+            "title": "Handling",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "handling",
+          "verified",
+          "detail"
+        ],
+        "title": "FeeHandling",
+        "type": "object"
+      },
+      "Filing": {
+        "description": "The worker's record of the current approval's filing.",
+        "properties": {
+          "approvalId": {
+            "title": "Approvalid",
+            "type": "string"
+          },
+          "attorneyId": {
+            "title": "Attorneyid",
+            "type": "string"
+          },
+          "claimedAt": {
+            "title": "Claimedat",
+            "type": "string"
+          },
+          "confirmation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confirmation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "court": {
+            "title": "Court",
+            "type": "string"
+          },
+          "driver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver"
+          },
+          "filingId": {
+            "title": "Filingid",
+            "type": "string"
+          },
+          "followUps": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Followups"
+          },
+          "handBack": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HandBack"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/FilingStep"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "receiptDocumentId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receiptdocumentid"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Resolution"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolvable": {
+            "title": "Resolvable",
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "claimed",
+              "signed_in",
+              "uploading",
+              "at_final_submit",
+              "submitted",
+              "filed",
+              "handed_back",
+              "outcome_unknown"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "unknownReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unknownreason"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filingId",
+          "approvalId",
+          "attorneyId",
+          "state",
+          "court",
+          "claimedAt",
+          "updatedAt",
+          "history",
+          "resolvable"
+        ],
+        "title": "Filing",
+        "type": "object"
+      },
+      "FilingApprovalView": {
+        "description": "The basis, and the case's current approval and its filing once there\nis one.",
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Approval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "basis": {
+            "$ref": "#/components/schemas/ApprovalBasis"
+          },
+          "filing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Filing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "basis"
+        ],
+        "title": "FilingApprovalView",
+        "type": "object"
+      },
+      "FilingAuthorization": {
+        "description": "The text as it ships, and the caller's signature (`null` when none),\n`current` saying whether it is over that text.",
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "current_version": {
+            "title": "Current Version",
+            "type": "string"
+          },
+          "signature": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorizationSignature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "$ref": "#/components/schemas/AuthorizationText"
+          }
+        },
+        "required": [
+          "text",
+          "current_version",
+          "current",
+          "signature"
+        ],
+        "title": "FilingAuthorization",
+        "type": "object"
+      },
+      "FilingCourt": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "divisionName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divisionname"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "FilingCourt",
+        "type": "object"
+      },
+      "FilingCredential": {
+        "description": "The status view of one stored login \u2014 and the only shape a client\never receives.",
+        "properties": {
+          "courts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Courts",
+            "type": "array"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "login",
+          "courts",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "FilingCredential",
+        "type": "object"
+      },
+      "FilingCredentialEnrolment": {
+        "description": "`{login, password, totp_seed, courts?}`. Core's parser is the rule\n(and never echoes a value in its messages).",
+        "properties": {
+          "courts": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courts"
+          },
+          "login": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Password",
+            "writeOnly": true
+          },
+          "totp_seed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Totp Seed",
+            "writeOnly": true
+          }
+        },
+        "title": "FilingCredentialEnrolment",
+        "type": "object"
+      },
+      "FilingCredentials": {
+        "properties": {
+          "credentials": {
+            "items": {
+              "$ref": "#/components/schemas/FilingCredential"
+            },
+            "title": "Credentials",
+            "type": "array"
+          }
+        },
+        "required": [
+          "credentials"
+        ],
+        "title": "FilingCredentials",
+        "type": "object"
+      },
+      "FilingDocument": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "fileName": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "handling": {
+            "enum": [
+              "file",
+              "own_event",
+              "restricted",
+              "not_filed"
+            ],
+            "title": "Handling",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source": {
+            "enum": [
+              "packet",
+              "outside"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "fileName",
+          "source",
+          "handling",
+          "checks"
+        ],
+        "title": "FilingDocument",
+        "type": "object"
+      },
       "FilingProfessional": {
         "additionalProperties": true,
         "properties": {
@@ -6634,6 +7623,170 @@
           "filing_professionals"
         ],
         "title": "FilingProfessionals",
+        "type": "object"
+      },
+      "FilingSet": {
+        "properties": {
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "title": "Checklist",
+            "type": "array"
+          },
+          "court": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FilingCourt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/FilingDocument"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "filingMethod": {
+            "const": "hand_off",
+            "title": "Filingmethod",
+            "type": "string"
+          },
+          "maxBytes": {
+            "title": "Maxbytes",
+            "type": "integer"
+          },
+          "maxBytesBasis": {
+            "enum": [
+              "court",
+              "court_unverified",
+              "default"
+            ],
+            "title": "Maxbytesbasis",
+            "type": "string"
+          },
+          "namesBasis": {
+            "enum": [
+              "court",
+              "court_unverified",
+              "default"
+            ],
+            "title": "Namesbasis",
+            "type": "string"
+          },
+          "orderBasis": {
+            "enum": [
+              "court",
+              "court_unverified",
+              "default"
+            ],
+            "title": "Orderbasis",
+            "type": "string"
+          },
+          "packet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FilingSetPacket"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "registryRelease": {
+            "title": "Registryrelease",
+            "type": "string"
+          }
+        },
+        "required": [
+          "registryRelease",
+          "filingMethod",
+          "orderBasis",
+          "namesBasis",
+          "maxBytes",
+          "maxBytesBasis",
+          "documents",
+          "checklist"
+        ],
+        "title": "FilingSet",
+        "type": "object"
+      },
+      "FilingSetNotReady": {
+        "description": "409: the filing set has a blocker; `blockers` are their ids.",
+        "properties": {
+          "blockers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "error": {
+            "const": "FilingSetNotReady",
+            "title": "Error",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "message",
+          "blockers"
+        ],
+        "title": "FilingSetNotReady",
+        "type": "object"
+      },
+      "FilingSetPacket": {
+        "properties": {
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt"
+        ],
+        "title": "FilingSetPacket",
+        "type": "object"
+      },
+      "FilingStep": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "claimed",
+              "signed_in",
+              "uploading",
+              "at_final_submit",
+              "submitted",
+              "filed",
+              "handed_back",
+              "outcome_unknown"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "at"
+        ],
+        "title": "FilingStep",
         "type": "object"
       },
       "FinancialStatementIssued": {
@@ -7472,6 +8625,134 @@
         "title": "FirmUsers",
         "type": "object"
       },
+      "FormMetric": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "count",
+              "total"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "value"
+        ],
+        "title": "FormMetric",
+        "type": "object"
+      },
+      "FormPreview": {
+        "description": "A URL (`problems` empty) or the reasons it could not render (no URL).",
+        "properties": {
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiresat"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "const": "GET",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "options": {
+            "$ref": "#/components/schemas/OutputOptions"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/PacketProblem"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "problems",
+          "options"
+        ],
+        "title": "FormPreview",
+        "type": "object"
+      },
+      "FormSummary": {
+        "properties": {
+          "form": {
+            "title": "Form",
+            "type": "string"
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FormMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "officialNumber": {
+            "title": "Officialnumber",
+            "type": "string"
+          },
+          "openTaskCount": {
+            "title": "Opentaskcount",
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/PacketProblem"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "series": {
+            "title": "Series",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "series",
+          "form",
+          "title",
+          "officialNumber",
+          "problems",
+          "openTaskCount"
+        ],
+        "title": "FormSummary",
+        "type": "object"
+      },
       "Funding": {
         "properties": {
           "basePayment": {
@@ -7611,6 +8892,50 @@
           }
         },
         "title": "Gift",
+        "type": "object"
+      },
+      "HandBack": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "courtSaid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courtsaid"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "stage",
+          "title",
+          "action",
+          "link"
+        ],
+        "title": "HandBack",
         "type": "object"
       },
       "HazardousProperty": {
@@ -9121,30 +10446,6 @@
         "title": "LibraryCreditors",
         "type": "object"
       },
-      "Liens": {
-        "properties": {
-          "assets": {
-            "items": {
-              "$ref": "#/components/schemas/AssetLiens"
-            },
-            "title": "Assets",
-            "type": "array"
-          },
-          "claims": {
-            "items": {
-              "$ref": "#/components/schemas/ClaimLien"
-            },
-            "title": "Claims",
-            "type": "array"
-          }
-        },
-        "required": [
-          "claims",
-          "assets"
-        ],
-        "title": "Liens",
-        "type": "object"
-      },
       "Liquidation": {
         "description": "The \u00a7 1325(a)(4) hypothetical Chapter 7.",
         "properties": {
@@ -9597,6 +10898,35 @@
           }
         },
         "title": "MaritalStatus",
+        "type": "object"
+      },
+      "MatrixProblem": {
+        "properties": {
+          "creditorId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creditorid"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ],
+        "title": "MatrixProblem",
         "type": "object"
       },
       "Me": {
@@ -11812,6 +13142,100 @@
           }
         },
         "title": "OtherSecuredPayment",
+        "type": "object"
+      },
+      "OutputOptions": {
+        "description": "core/form_overlay.output_options_json: always the full shape.",
+        "properties": {
+          "amendedOnly": {
+            "title": "Amendedonly",
+            "type": "boolean"
+          },
+          "draftWatermark": {
+            "title": "Draftwatermark",
+            "type": "boolean"
+          },
+          "forms": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forms"
+          },
+          "printDate": {
+            "title": "Printdate",
+            "type": "boolean"
+          },
+          "signElectronically": {
+            "title": "Signelectronically",
+            "type": "boolean"
+          },
+          "signaturePages": {
+            "enum": [
+              "all",
+              "only",
+              "omit"
+            ],
+            "title": "Signaturepages",
+            "type": "string"
+          }
+        },
+        "required": [
+          "draftWatermark",
+          "printDate",
+          "signaturePages",
+          "signElectronically",
+          "amendedOnly"
+        ],
+        "title": "OutputOptions",
+        "type": "object"
+      },
+      "PacketProblem": {
+        "description": "core/packet_assembly.problem_json: optional members absent, never null.",
+        "properties": {
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "itemId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Itemid"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "message"
+        ],
+        "title": "PacketProblem",
         "type": "object"
       },
       "Party": {
@@ -14475,6 +15899,159 @@
         "title": "Repossession",
         "type": "object"
       },
+      "Resolution": {
+        "properties": {
+          "caseNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Casenumber"
+          },
+          "confirmationDocumentId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmationdocumentid"
+          },
+          "docketCheckedAt": {
+            "title": "Docketcheckedat",
+            "type": "string"
+          },
+          "filedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filedat"
+          },
+          "outcome": {
+            "enum": [
+              "filed",
+              "not_filed"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "resolvedAt": {
+            "title": "Resolvedat",
+            "type": "string"
+          },
+          "resolvedBy": {
+            "title": "Resolvedby",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "resolvedBy",
+          "resolvedAt",
+          "docketCheckedAt"
+        ],
+        "title": "Resolution",
+        "type": "object"
+      },
+      "ResolutionRefused": {
+        "description": "409: the filing is not in a state that can be resolved.",
+        "properties": {
+          "error": {
+            "const": "ResolutionRefused",
+            "title": "Error",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "message",
+          "reason"
+        ],
+        "title": "ResolutionRefused",
+        "type": "object"
+      },
+      "ResolutionSubmission": {
+        "additionalProperties": true,
+        "description": "What the court's docket shows. Unknown keys are kept, so core's parser\ncan refuse them as it always has.",
+        "properties": {
+          "case_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Number"
+          },
+          "confirmation_document_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmation Document Id"
+          },
+          "docket_checked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docket Checked"
+          },
+          "filed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filed At"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          }
+        },
+        "title": "ResolutionSubmission",
+        "type": "object"
+      },
       "SafeDepositBox": {
         "additionalProperties": true,
         "properties": {
@@ -16424,6 +18001,131 @@
         "title": "PersonName",
         "type": "object"
       },
+      "insolvia_api__api__schemas__case_summary__ClaimLien": {
+        "description": "Money is a two-place string, never a JSON number. Absent members are\nleft out, not sent as null (`claim_lien_json`).",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "assetId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assetid"
+          },
+          "claimId": {
+            "title": "Claimid",
+            "type": "string"
+          },
+          "collateralDescription": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collateraldescription"
+          },
+          "collateralValue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collateralvalue"
+          },
+          "lienPosition": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lienposition"
+          },
+          "securedAmount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Securedamount"
+          },
+          "seniorLiens": {
+            "title": "Seniorliens",
+            "type": "string"
+          },
+          "unsecuredAmount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsecuredamount"
+          },
+          "unsecuredSource": {
+            "title": "Unsecuredsource",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claimId",
+          "seniorLiens",
+          "unsecuredSource"
+        ],
+        "title": "ClaimLien",
+        "type": "object"
+      },
+      "insolvia_api__api__schemas__case_summary__Liens": {
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetLiens"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/insolvia_api__api__schemas__case_summary__ClaimLien"
+            },
+            "title": "Claims",
+            "type": "array"
+          }
+        },
+        "required": [
+          "claims",
+          "assets"
+        ],
+        "title": "Liens",
+        "type": "object"
+      },
       "insolvia_api__api__schemas__debtors__OtherName": {
         "additionalProperties": true,
         "description": "A name used in the last eight years (B101 line 2).",
@@ -16633,6 +18335,130 @@
           "address"
         ],
         "title": "NoticeParty",
+        "type": "object"
+      },
+      "insolvia_api__api__schemas__liens__ClaimLien": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "assetId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assetid"
+          },
+          "claimId": {
+            "title": "Claimid",
+            "type": "string"
+          },
+          "collateralDescription": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collateraldescription"
+          },
+          "collateralValue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collateralvalue"
+          },
+          "lienPosition": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lienposition"
+          },
+          "securedAmount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Securedamount"
+          },
+          "seniorLiens": {
+            "title": "Seniorliens",
+            "type": "string"
+          },
+          "unsecuredAmount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsecuredamount"
+          },
+          "unsecuredSource": {
+            "title": "Unsecuredsource",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claimId",
+          "seniorLiens",
+          "unsecuredSource"
+        ],
+        "title": "ClaimLien",
+        "type": "object"
+      },
+      "insolvia_api__api__schemas__liens__Liens": {
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetLiens"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/insolvia_api__api__schemas__liens__ClaimLien"
+            },
+            "title": "Claims",
+            "type": "array"
+          }
+        },
+        "required": [
+          "claims",
+          "assets"
+        ],
+        "title": "Liens",
         "type": "object"
       },
       "insolvia_api__api__schemas__means_test__Household": {
@@ -19923,6 +21749,84 @@
         "summary": "Copy Case As New",
         "tags": [
           "cases"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/creditor-matrix": {
+      "get": {
+        "description": "Generate the matrix from the case's creditor records.\n\nVIEW_ONLY, not ADD_EDIT: generation writes nothing \u2014 it is a projection of\nrecords the caller can already read, exactly like listing the collection.\n\nThe case lookup is the only authorisation there is, the same rule as every\nentity route: the entity store enforces nothing, and a foreign or unknown\ncase answers the same 404 (the id-oracle argument in core/errors.py).",
+        "operationId": "creditor_matrix_route_v1_cases__case_id__creditor_matrix_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditorMatrix"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Creditor Matrix Route",
+        "tags": [
+          "creditor-matrix"
         ]
       }
     },
@@ -23222,6 +25126,351 @@
         ]
       }
     },
+    "/v1/cases/{case_id}/filing-approval": {
+      "delete": {
+        "description": "Cancel the pending approval. VIEW_ONLY, withdraw's reasoning: it only\never takes authority away, so anyone at the firm who can see the case\nand the feature may stop a filing \u2014 and no fresh sign-in is asked.",
+        "operationId": "cancel_filing_approval_v1_cases__case_id__filing_approval_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilingApprovalView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Cancel Filing Approval",
+        "tags": [
+          "filing-approval"
+        ]
+      },
+      "get": {
+        "operationId": "read_filing_approval_v1_cases__case_id__filing_approval_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilingApprovalView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Filing Approval",
+        "tags": [
+          "filing-approval"
+        ]
+      },
+      "post": {
+        "operationId": "approve_filing_route_v1_cases__case_id__filing_approval_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalSubmission"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilingApprovalView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilingSetNotReady"
+                }
+              }
+            },
+            "description": "not approvable"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "filing is unavailable"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Approve Filing Route",
+        "tags": [
+          "filing-approval"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/filing-set": {
+      "get": {
+        "operationId": "filing_set_route_v1_cases__case_id__filing_set_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilingSet"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Filing Set Route",
+        "tags": [
+          "filing-set"
+        ]
+      }
+    },
     "/v1/cases/{case_id}/filing_professionals": {
       "get": {
         "description": "Every record of the collection in one case, in creation order \u2014\nthe order the rows were added, which holds still while someone works\ndown the schedule.",
@@ -23662,6 +25911,374 @@
         "summary": "Replace Filing Professional",
         "tags": [
           "case collections"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/filings/{filing_id}/resolution": {
+      "post": {
+        "description": "Record what the court's docket shows for a handed-back or\nunknown-outcome filing (ADR 0024 PR 8). `cases` add/edit, because a\n`filed` outcome moves the case through its lifecycle as a PATCH would;\nthe attorney check (only the filing's own) is the domain function's.\nNo fresh sign-in: nothing here reaches a court (core/filing_outcome.py\nsays why that is safe).",
+        "operationId": "resolve_filing_route_v1_cases__case_id__filings__filing_id__resolution_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "filing_id",
+            "required": true,
+            "schema": {
+              "title": "Filing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolutionSubmission"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilingApprovalView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolutionRefused"
+                }
+              }
+            },
+            "description": "not resolvable"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Resolve Filing Route",
+        "tags": [
+          "filing-approval"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/forms": {
+      "get": {
+        "description": "Every form this case's chapter and pin require, each with its item\ncount or dollar total (where the issue defines one) and its own slice of\nthe completeness gate's problem list.\n\nBuilt entirely from `packet_assembly`'s own functions \u2014 `packet_form_series`\nfor which forms, `completeness_problems` for what is wrong \u2014 grouped per\nform rather than flattened, never a second definition of either.",
+        "operationId": "list_case_forms_route_v1_cases__case_id__forms_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseForms"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Case Forms Route",
+        "tags": [
+          "forms"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/forms/{form}/preview": {
+      "get": {
+        "description": "Render exactly one form and mint a short-lived URL to the PDF \u2014 or\nreturn the reasons it cannot render yet. Never a partial form.\n\n`form` is the short form key (`b101`, `b106ab`, \u2026, `release.form`), not\nthe `form/<x>` series id \u2014 the URL segment stays free of the slash that\nid carries. A form this case does not file (an unknown key, or one\n`packet_form_series` currently skips \u2014 B106J-2 with no separate\nhousehold, B122A-2 below the median) answers 404: from a preparer's\nseat, that form simply is not part of this case, the same reading\n`assemble` gives it when it silently drops the series from the set.",
+        "operationId": "form_preview_route_v1_cases__case_id__forms__form__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "form",
+            "required": true,
+            "schema": {
+              "title": "Form",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "draftWatermark",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Draftwatermark"
+            }
+          },
+          {
+            "in": "query",
+            "name": "printDate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Printdate"
+            }
+          },
+          {
+            "in": "query",
+            "name": "signaturePages",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Signaturepages"
+            }
+          },
+          {
+            "in": "query",
+            "name": "signElectronically",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Signelectronically"
+            }
+          },
+          {
+            "in": "query",
+            "name": "amendedOnly",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Amendedonly"
+            }
+          },
+          {
+            "in": "query",
+            "name": "forms",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Forms"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Form Preview Route",
+        "tags": [
+          "forms"
         ]
       }
     },
@@ -24548,6 +27165,84 @@
         "summary": "Replace Income Summary",
         "tags": [
           "case collections"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/liens": {
+      "get": {
+        "description": "The lien figures of one case.\n\n`VIEW_ONLY` on `INTAKE`, like the collection listings this is a read\nover: it reveals the claims and the assets, which is what the intake\npermission already grants. Reachability is resolved under the caller's\naccessor and logged either way, and an unreachable case answers the\nundistinguishing 404 the id-oracle rule requires.",
+        "operationId": "liens_route_v1_cases__case_id__liens_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/insolvia_api__api__schemas__liens__Liens"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Liens Route",
+        "tags": [
+          "liens"
         ]
       }
     },
@@ -32498,6 +35193,376 @@
         "summary": "Read Calendar Feed",
         "tags": [
           "calendar"
+        ]
+      }
+    },
+    "/v1/me/filing-authorization": {
+      "delete": {
+        "description": "WITHDRAW, which destroys every stored login. 200 with how many were\ndestroyed; 404 when nothing is signed.",
+        "operationId": "withdraw_filing_authorization_v1_me_filing_authorization_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationWithdrawal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Withdraw Filing Authorization",
+        "tags": [
+          "filing-credentials"
+        ]
+      },
+      "get": {
+        "description": "The text as it ships (version, digest, body) and the caller's\nsignature, with `current` saying whether it is over that text.",
+        "operationId": "read_filing_authorization_v1_me_filing_authorization_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilingAuthorization"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Filing Authorization",
+        "tags": [
+          "filing-credentials"
+        ]
+      },
+      "post": {
+        "description": "SIGN \u2014 `{text_version, text_digest}`, the pair the client rendered.\n201 with the view; 403 ReauthenticationRequired for a stale sign-in;\n409 for a text that is not the one that ships, or a second signature.",
+        "operationId": "sign_filing_authorization_v1_me_filing_authorization_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizationSigning"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilingAuthorization"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Sign Filing Authorization",
+        "tags": [
+          "filing-credentials"
+        ]
+      }
+    },
+    "/v1/me/filing-credentials": {
+      "get": {
+        "description": "STATUS \u2014 the caller's own credentials, plain attributes only. Opens\nnothing, so it writes no access row (access_log's note on why there is\nno credential.read).",
+        "operationId": "list_filing_credentials_v1_me_filing_credentials_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilingCredentials"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Filing Credentials",
+        "tags": [
+          "filing-credentials"
+        ]
+      },
+      "post": {
+        "description": "ENROL \u2014 seal and store. Answers the status view, never an echo.",
+        "operationId": "enrol_filing_credential_v1_me_filing_credentials_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilingCredentialEnrolment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilingCredential"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Enrol Filing Credential",
+        "tags": [
+          "filing-credentials"
+        ]
+      }
+    },
+    "/v1/me/filing-credentials/{credential_id}": {
+      "delete": {
+        "description": "REVOKE \u2014 destroy the item. 204; 404 when the caller has no such\ncredential (theirs never existed, or it is somebody else's).",
+        "operationId": "revoke_filing_credential_v1_me_filing_credentials__credential_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "credential_id",
+            "required": true,
+            "schema": {
+              "title": "Credential Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Revoke Filing Credential",
+        "tags": [
+          "filing-credentials"
         ]
       }
     },
