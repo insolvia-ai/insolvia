@@ -1,7 +1,7 @@
 [project]
 name = "insolvia-admin"
 version = "0.1.0"
-description = "The Insolvia admin service — cross-tenant firm administration (#212), Flask + Mangum on Lambda"
+description = "The Insolvia admin service — cross-tenant firm administration (#212), FastAPI + Mangum on Lambda"
 requires-python = ">=3.12"
 # Runtime dependencies are pinned in requirements.txt, mailer-style; the
 # Docker image and CI install from there rather than from this metadata.

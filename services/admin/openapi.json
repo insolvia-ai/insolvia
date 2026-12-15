@@ -1,0 +1,1154 @@
+{
+  "components": {
+    "schemas": {
+      "Address": {
+        "description": "Snake_case and pruned (absent members left out), exactly as\n`insolvia_core.firms` stores and sends it.",
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "county": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "County"
+          },
+          "line1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line1"
+          },
+          "line2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line2"
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "title": "Address",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "description": "`{error, message}` or, for per-field failures, `{error, fields}`.\n\n`error` is a stable code a client branches on (`ValidationError`,\n`NotFoundError`, `Unauthorized`, \u2026); `message` is for people; `fields`\nmaps a request's JSON field names to the message shown beside each.",
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fields"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Message"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "Firm": {
+        "description": "The whole firm record (`firm_json`), provisioning metadata included:\nexplicit nulls, never absent.",
+        "properties": {
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdby"
+          },
+          "createdByEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdbyemail"
+          },
+          "defaultChapter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultchapter"
+          },
+          "defaultCourt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultcourt"
+          },
+          "defaultDivision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultdivision"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "letterhead": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Letterhead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "createdAt",
+          "updatedAt",
+          "createdBy",
+          "createdByEmail",
+          "defaultCourt",
+          "defaultDivision",
+          "defaultChapter",
+          "letterhead"
+        ],
+        "title": "Firm",
+        "type": "object"
+      },
+      "FirmProvision": {
+        "description": "Provision a firm and its first administrator. `parse_firm_creation`\nowns the rules; `admin` absent is a per-field 400.",
+        "properties": {
+          "admin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FirstAdministrator"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "FirmProvision",
+        "type": "object"
+      },
+      "FirmStatusUpdate": {
+        "description": "Suspend or reactivate \u2014 `status` is the only writable field.",
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "FirmStatusUpdate",
+        "type": "object"
+      },
+      "FirmSummary": {
+        "description": "A firm with its seat count, as the firm list and the firm page show it.",
+        "properties": {
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdby"
+          },
+          "createdByEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdbyemail"
+          },
+          "defaultChapter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultchapter"
+          },
+          "defaultCourt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultcourt"
+          },
+          "defaultDivision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultdivision"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "letterhead": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Letterhead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          },
+          "userCount": {
+            "title": "Usercount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "createdAt",
+          "updatedAt",
+          "createdBy",
+          "createdByEmail",
+          "defaultCourt",
+          "defaultDivision",
+          "defaultChapter",
+          "letterhead",
+          "userCount"
+        ],
+        "title": "FirmSummary",
+        "type": "object"
+      },
+      "FirmUser": {
+        "description": "A firm's user, admin-shaped (`firm_user_json`). `permissions` is the\nSTORED map, not the effective one.",
+        "properties": {
+          "accessAllCases": {
+            "title": "Accessallcases",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "firstName": {
+            "title": "Firstname",
+            "type": "string"
+          },
+          "isAdmin": {
+            "title": "Isadmin",
+            "type": "boolean"
+          },
+          "lastName": {
+            "title": "Lastname",
+            "type": "string"
+          },
+          "permissions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "object"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "signatureBlock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignatureBlock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "email",
+          "firstName",
+          "lastName",
+          "displayName",
+          "role",
+          "isAdmin",
+          "accessAllCases",
+          "permissions",
+          "status",
+          "createdAt",
+          "updatedAt",
+          "signatureBlock"
+        ],
+        "title": "FirmUser",
+        "type": "object"
+      },
+      "FirmUsers": {
+        "properties": {
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/FirmUser"
+            },
+            "title": "Users",
+            "type": "array"
+          }
+        },
+        "required": [
+          "users"
+        ],
+        "title": "FirmUsers",
+        "type": "object"
+      },
+      "Firms": {
+        "properties": {
+          "firms": {
+            "items": {
+              "$ref": "#/components/schemas/FirmSummary"
+            },
+            "title": "Firms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "firms"
+        ],
+        "title": "Firms",
+        "type": "object"
+      },
+      "FirstAdministrator": {
+        "description": "The firm's first administrator. `parse_firm_user_creation` owns the\nrules; `displayName` is the one-release legacy spelling of the pair.",
+        "properties": {
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayname"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "firstName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firstname"
+          },
+          "lastName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastname"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "title": "FirstAdministrator",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "environment"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "Letterhead": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Address"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "title": "Letterhead",
+        "type": "object"
+      },
+      "Provisioned": {
+        "properties": {
+          "admin": {
+            "$ref": "#/components/schemas/FirmUser"
+          },
+          "firm": {
+            "$ref": "#/components/schemas/Firm"
+          }
+        },
+        "required": [
+          "firm",
+          "admin"
+        ],
+        "title": "Provisioned",
+        "type": "object"
+      },
+      "SignatureBlock": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Address"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bar_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Number"
+          },
+          "bar_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar State"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "firm_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firm Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "title": "SignatureBlock",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "google": {
+        "description": "A Google Workspace ID token",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "The Insolvia admin service: cross-tenant firm administration\nfor Insolvia staff. Its one client is the admin portal; prod does not serve\nthis page.\n\nStaff routes take a Google Workspace **ID** token as\n`Authorization: Bearer <token>`. Every error is `ErrorBody`:\n`{error, message}`, or `{error, fields}` for per-field failures.",
+    "title": "Insolvia admin API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "description": "Deliberately public \u2014 the deploy workflow's smoke check curls it and\nasserts the environment, before any staff token exists in CI.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/firms": {
+      "get": {
+        "description": "Every firm, with a seat count. The count is len(list_users) per firm \u2014\nhonest about its price at tens-of-firms scale, and the revisit trigger\nlives on the FirmStore.list_firms port, not here.",
+        "operationId": "list_firms_v1_firms_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Firms"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid staff ID token"
+          }
+        },
+        "security": [
+          {
+            "google": []
+          }
+        ],
+        "summary": "List Firms",
+        "tags": [
+          "firms"
+        ]
+      },
+      "post": {
+        "description": "Provision a firm and its first administrator \u2014 #178's whole subject.\n\n`admin.displayName` is still accepted in place of the pair, for one\nrelease \u2014 `parse_firm_user_creation` owns that transition arm and the\nreason it exists. The keys are forwarded rather than filtered so the arm\nstays reachable; this route does not need to know which spelling arrived.\n\nThe first administrator is an ADMIN BY CONSTRUCTION, not by request:\n`isAdmin` is forced true whatever the body says, because a firm whose\nfirst user cannot administer it is bricked at birth (the API refuses the\nedit that would fix it \u2014 ADR 0009's last-admin rule \u2014 and self-signup is\noff). Role defaults to attorney and is accepted from the body; the\npermission axes beyond that are the firm's own business later.\n\nORDER: pool account first, then rows, then audit \u2014 the same recovery\nstory as the tenant API's invite route. A duplicate address dies as a 409\nbefore any row exists; a row failure strands only a pool account, which\nis a handled state everywhere (no accessor resolves for it).",
+        "operationId": "provision_firm_v1_firms_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirmProvision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Provisioned"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid staff ID token"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "google": []
+          }
+        ],
+        "summary": "Provision Firm",
+        "tags": [
+          "firms"
+        ]
+      }
+    },
+    "/v1/firms/{firm_id}": {
+      "get": {
+        "operationId": "get_firm_v1_firms__firm_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "firm_id",
+            "required": true,
+            "schema": {
+              "title": "Firm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid staff ID token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found"
+          }
+        },
+        "security": [
+          {
+            "google": []
+          }
+        ],
+        "summary": "Get Firm",
+        "tags": [
+          "firms"
+        ]
+      },
+      "patch": {
+        "description": "Suspend or reactivate. `status` is the ONLY writable field here \u2014 the\nfirm's name belongs to the firm's own admins (issue #217), and keeping\nthis route single-purpose is what keeps its audit row unambiguous.\n\nEnforcement is immediate and free: the tenant API re-reads the firm on\nevery authenticated request precisely so a suspended firm is actually\nsuspended (ADR 0009), so there is no cache to bust and no propagation to\nwait out.",
+        "operationId": "update_firm_status_v1_firms__firm_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "firm_id",
+            "required": true,
+            "schema": {
+              "title": "Firm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirmStatusUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Firm"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid staff ID token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found"
+          }
+        },
+        "security": [
+          {
+            "google": []
+          }
+        ],
+        "summary": "Update Firm Status",
+        "tags": [
+          "firms"
+        ]
+      }
+    },
+    "/v1/firms/{firm_id}/users": {
+      "get": {
+        "description": "A firm's staff list, admin-shaped (the full firm_user_json \u2014 this\ncaller administers firms, which is exactly the reader that JSON's\ndocstring admits).",
+        "operationId": "list_firm_users_v1_firms__firm_id__users_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "firm_id",
+            "required": true,
+            "schema": {
+              "title": "Firm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmUsers"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid staff ID token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found"
+          }
+        },
+        "security": [
+          {
+            "google": []
+          }
+        ],
+        "summary": "List Firm Users",
+        "tags": [
+          "firms"
+        ]
+      }
+    },
+    "/v1/firms/{firm_id}/users/{subject}/resend-invite": {
+      "post": {
+        "description": "Re-send a stranded invitation with a fresh temporary password.\n\nThe user is resolved FIRM-SCOPED (get_user, both halves of the key), so a\nsubject from another firm answers the same 404 an unknown one does \u2014\ncross-tenant reach is this service's job, but every read still names the\nfirm it believes it is touching.\n\n409 for a user who has already signed in: Cognito refuses RESEND for\nCONFIRMED accounts, and the forgot-password flow is that user's way back\nin. The port's docstring owns the mapping.",
+        "operationId": "resend_invite_v1_firms__firm_id__users__subject__resend_invite_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "firm_id",
+            "required": true,
+            "schema": {
+              "title": "Firm Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "subject",
+            "required": true,
+            "schema": {
+              "title": "Subject",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid staff ID token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "google": []
+          }
+        ],
+        "summary": "Resend Invite",
+        "tags": [
+          "firms"
+        ]
+      }
+    }
+  }
+}

@@ -1,15 +1,16 @@
 from __future__ import annotations
 
-from flask import Blueprint, jsonify
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter
 
-from insolvia_admin.api.dependencies import dependencies
+from insolvia_admin.api.dependencies import Deps
+from insolvia_admin.api.routing import WireRoute
+from insolvia_admin.api.schemas.health import Health
 
-blueprint = Blueprint("health", __name__)
+router = APIRouter(route_class=WireRoute, tags=["health"])
 
 
-@blueprint.get("/health")
-def health() -> ResponseReturnValue:
+@router.get("/health")
+def health(deps: Deps) -> Health:
     """Deliberately public — the deploy workflow's smoke check curls it and
     asserts the environment, before any staff token exists in CI."""
-    return jsonify({"status": "ok", "environment": dependencies().config.environment})
+    return Health(status="ok", environment=deps.config.environment)

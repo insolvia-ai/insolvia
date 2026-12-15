@@ -21,11 +21,15 @@ in an append-only audit table naming who did what to which firm.
 | `POST /v1/firms/<id>/users/<subject>/resend-invite` | Fresh temp-password email for an un-onboarded user |
 | `GET /health` | Public; smoke checks assert the environment |
 
+FastAPI with typed request and response models; the committed
+[`openapi.json`](openapi.json) is the contract, and `/docs` renders it
+everywhere but prod.
+
 ## Running
 
 ```bash
 ./services/admin/scripts/dev-setup.sh   # venv with pinned deps
-./services/admin/scripts/dev-test.sh    # ruff + mypy + pytest (the CI gate)
+./services/admin/scripts/dev-test.sh    # ruff + mypy + spec check + pytest (the CI gate)
 ./services/admin/scripts/dev-up.sh      # compose stack on :8090
 ./services/admin/scripts/dev-down.sh    # stop it (containers outlive Ctrl-C)
 ```

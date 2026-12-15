@@ -1,7 +1,10 @@
-Flask==3.1.2
-gunicorn==23.0.0
+# FastAPI (ADR 0031), the same pins as services/api/requirements.txt.
+fastapi==0.168.1
+# Imported directly — every wire model is a pydantic model.
+pydantic==2.14.4
 mangum==0.17.0
-asgiref==3.8.1
+# The local server (Dockerfile development stage). Not imported by the Lambda.
+uvicorn==0.57.0
 # Pinned exact for the same reasons the API pins them: local, CI, and Lambda
 # must resolve one version of the code that talks to AWS and one version of
 # the code that decides whether a request is authenticated.

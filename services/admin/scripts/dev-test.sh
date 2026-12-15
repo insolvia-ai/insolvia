@@ -3,7 +3,7 @@
 # Run the admin service's lint + format + test gate locally — the same
 # commands, in the same order, as the `Admin service` job in
 # .github/workflows/admin-pr.yml:
-#   ruff check .  →  ruff format --check .  →  mypy  →  pytest
+#   ruff check .  →  ruff format --check .  →  mypy  →  spec check  →  pytest
 # (CI additionally builds the Lambda image; run that separately with
 #  `docker build --target lambda -f services/admin/Dockerfile .` FROM THE
 #  REPO ROOT when touching packaging — the context must see
@@ -27,5 +27,7 @@ cd "$ADMIN_DIR"
 "$VENV/bin/ruff" check .
 "$VENV/bin/ruff" format --check .
 "$VENV/bin/mypy"
+# The committed openapi.json must match the routes (ADR 0031).
+PYTHONPATH=src "$VENV/bin/python" -m insolvia_admin.openapi_doc --check
 "$VENV/bin/pytest"
-printf '\033[1;32m[ ok ]\033[0m lint, format, and tests all green.\n'
+printf '\033[1;32m[ ok ]\033[0m lint, format, types, spec, and tests all green.\n'

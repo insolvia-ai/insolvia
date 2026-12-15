@@ -33,7 +33,7 @@ def test_environment_dependency_boundaries() -> None:
             "insolvia_admin.entrypoints",
             "insolvia_core.adapters",
             "boto3",
-            "flask",
+            "fastapi",
         ),
         "api": (
             "insolvia_admin.adapters",
@@ -41,8 +41,8 @@ def test_environment_dependency_boundaries() -> None:
             "insolvia_core.adapters",
             "boto3",
         ),
-        "adapters": ("insolvia_admin.api", "insolvia_admin.entrypoints", "flask"),
-        "entrypoints": ("flask",),
+        "adapters": ("insolvia_admin.api", "insolvia_admin.entrypoints", "fastapi"),
+        "entrypoints": ("fastapi",),
     }
 
     for layer, prefixes in forbidden.items():

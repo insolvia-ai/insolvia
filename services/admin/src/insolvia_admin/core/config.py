@@ -47,6 +47,8 @@ class AppConfig:
     workspace_domain: str = WORKSPACE_DOMAIN
     cors_allowed_origins: tuple[str, ...] = ()
     cors_allow_localhost: bool = True
+    # FastAPI's /docs and /openapi.json (ADR 0031).
+    api_docs: bool = True
 
 
 def load_config(environ: Mapping[str, str] | None = None) -> AppConfig:
@@ -72,6 +74,11 @@ def load_config(environ: Mapping[str, str] | None = None) -> AppConfig:
     GOOGLE_CLIENT_ID — the environment's OAuth client id (a public value;
     it appears in every sign-in redirect the portal makes). Unset fails
     CLOSED: every staff route answers 401, never "allow".
+
+    API_DOCS (on|off) serves FastAPI's /docs page and /openapi.json (ADR
+    0031): Terraform writes `on` for staging and `off` for prod
+    (/insolvia/<env>/admin-api/api-docs). Unset is on everywhere but
+    production, so a prod namespace that lost the key stays closed.
     """
     env = dict(environ if environ is not None else os.environ)
 
@@ -94,4 +101,13 @@ def load_config(environ: Mapping[str, str] | None = None) -> AppConfig:
         google_client_id=optional("GOOGLE_CLIENT_ID"),
         cors_allowed_origins=_CORS_ALLOWED_ORIGINS[environment],
         cors_allow_localhost=environment != "production",
+        api_docs=_api_docs(optional("API_DOCS"), environment),
     )
+
+
+def _api_docs(value: str | None, environment: str) -> bool:
+    if not value:
+        return environment != "production"
+    if value not in ("on", "off"):
+        raise ValidationError(f"API_DOCS must be on or off, got {value!r}")
+    return value == "on"

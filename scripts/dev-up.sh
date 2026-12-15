@@ -350,10 +350,10 @@ banner() {
   # The portal is the odd one out: no Cognito, no account script — staff sign
   # in with their own @insolvia.ai Google Workspace account. And name the
   # split explicitly: someone WILL open 8090 in a browser expecting the admin
-  # UI, meet Flask's 404, and read it as broken.
+  # UI, meet a JSON 404, and read it as broken.
   printf '%s  The admin UI is the PORTAL (http://localhost:3100) — sign in with your%s\n' "$c_dim" "$c_reset"
   printf '%s  own @insolvia.ai Google account; nothing to create locally. The admin%s\n' "$c_dim" "$c_reset"
-  printf '%s  api on 8090 is JSON only: /health in a browser, everything else 404s.%s\n' "$c_dim" "$c_reset"
+  printf '%s  api on 8090 is JSON only: /health and /docs in a browser.%s\n' "$c_dim" "$c_reset"
   if [[ -n "$BANNER_ON_CTRL_T" ]]; then
     printf '%s  Scrolled away? Ctrl-T reprints this. Ctrl-C once stops everything.%s\n\n' "$c_dim" "$c_reset"
   else

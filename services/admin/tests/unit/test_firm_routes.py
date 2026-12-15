@@ -85,7 +85,7 @@ def test_a_personal_gmail_token_is_401(client):
 def test_health_is_public(client):
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.get_json()["environment"] == "local"
+    assert response.json()["environment"] == "local"
 
 
 # ── Provision ───────────────────────────────────────────────────────
@@ -96,7 +96,7 @@ def test_provisioning_creates_pool_account_rows_and_audit(
 ):
     response = provision(client, staff_headers)
     assert response.status_code == 201
-    body = response.get_json()
+    body = response.json()
 
     # Provenance is the staff caller, straight off the verified token.
     assert body["firm"]["createdBy"] == STAFF_SUB
@@ -138,7 +138,7 @@ def test_a_duplicate_admin_address_is_409_and_writes_nothing(
 def test_provisioning_without_an_admin_is_a_field_error(client, staff_headers):
     response = client.post("/v1/firms", json={"name": "Example"}, headers=staff_headers)
     assert response.status_code == 400
-    assert "admin" in response.get_json()["fields"]
+    assert "admin" in response.json()["fields"]
 
 
 def test_the_body_cannot_demote_the_first_admin(client, staff_headers, firm_store):
@@ -158,7 +158,7 @@ def test_the_body_cannot_demote_the_first_admin(client, staff_headers, firm_stor
         headers=staff_headers,
     )
     assert response.status_code == 201
-    assert response.get_json()["admin"]["isAdmin"] is True
+    assert response.json()["admin"]["isAdmin"] is True
 
 
 # ── List / get ──────────────────────────────────────────────────────
@@ -169,7 +169,7 @@ def test_the_firm_list_carries_counts_and_provenance(client, staff_headers, firm
     provision(client, staff_headers, name="Alpha & Co", email="a@example.test")
 
     response = client.get("/v1/firms", headers=staff_headers)
-    firms = response.get_json()["firms"]
+    firms = response.json()["firms"]
     assert [firm["name"] for firm in firms] == ["Alpha & Co", "Beta LLP"]
     assert all(firm["userCount"] == 1 for firm in firms)
     assert all(firm["createdBy"] == STAFF_SUB for firm in firms)
@@ -179,7 +179,7 @@ def test_a_seeded_firm_reads_back_authorless(client, staff_headers, firm_store):
     """Pre-portal rows carry no provenance; the list must say null, not
     invent an author."""
     firm_store.create_firm(create_firm(parse_firm_creation({"name": "Seeded LLP"})))
-    firms = client.get("/v1/firms", headers=staff_headers).get_json()["firms"]
+    firms = client.get("/v1/firms", headers=staff_headers).json()["firms"]
     assert firms[0]["createdBy"] is None
 
 
@@ -193,18 +193,18 @@ def test_an_unknown_firm_is_404(client, staff_headers):
 def test_suspend_then_reactivate_audits_each_transition(
     client, staff_headers, audit_log
 ):
-    firm_id = provision(client, staff_headers).get_json()["firm"]["id"]
+    firm_id = provision(client, staff_headers).json()["firm"]["id"]
 
     suspended = client.patch(
         f"/v1/firms/{firm_id}", json={"status": "suspended"}, headers=staff_headers
     )
     assert suspended.status_code == 200
-    assert suspended.get_json()["status"] == "suspended"
+    assert suspended.json()["status"] == "suspended"
 
     reactivated = client.patch(
         f"/v1/firms/{firm_id}", json={"status": "active"}, headers=staff_headers
     )
-    assert reactivated.get_json()["status"] == "active"
+    assert reactivated.json()["status"] == "active"
 
     assert [event.action for event in audit_log.events] == [
         "firm.provision",
@@ -214,12 +214,12 @@ def test_suspend_then_reactivate_audits_each_transition(
 
 
 def test_an_unknown_status_is_a_field_error(client, staff_headers):
-    firm_id = provision(client, staff_headers).get_json()["firm"]["id"]
+    firm_id = provision(client, staff_headers).json()["firm"]["id"]
     response = client.patch(
         f"/v1/firms/{firm_id}", json={"status": "disabled"}, headers=staff_headers
     )
     assert response.status_code == 400
-    assert "status" in response.get_json()["fields"]
+    assert "status" in response.json()["fields"]
 
 
 def test_suspending_an_unknown_firm_is_404(client, staff_headers, audit_log):
@@ -234,8 +234,8 @@ def test_suspending_an_unknown_firm_is_404(client, staff_headers, audit_log):
 
 
 def test_a_firms_users_are_admin_shaped(client, staff_headers):
-    firm_id = provision(client, staff_headers).get_json()["firm"]["id"]
-    users = client.get(f"/v1/firms/{firm_id}/users", headers=staff_headers).get_json()[
+    firm_id = provision(client, staff_headers).json()["firm"]["id"]
+    users = client.get(f"/v1/firms/{firm_id}/users", headers=staff_headers).json()[
         "users"
     ]
     assert len(users) == 1
@@ -249,7 +249,7 @@ def test_a_firms_users_are_admin_shaped(client, staff_headers):
 
 
 def test_resend_reinvites_and_audits(client, staff_headers, user_directory, audit_log):
-    body = provision(client, staff_headers).get_json()
+    body = provision(client, staff_headers).json()
     firm_id, subject = body["firm"]["id"], body["admin"]["subject"]
 
     response = client.post(
@@ -264,7 +264,7 @@ def test_resend_reinvites_and_audits(client, staff_headers, user_directory, audi
 def test_resend_is_firm_scoped(client, staff_headers, firm_store):
     """A real subject under the WRONG firm id answers the same 404 an unknown
     one does — cross-tenant reach never becomes cross-tenant confusion."""
-    body = provision(client, staff_headers).get_json()
+    body = provision(client, staff_headers).json()
     other = create_firm(parse_firm_creation({"name": "Other LLP"}))
     firm_store.create_firm(other)
     response = client.post(
@@ -277,7 +277,7 @@ def test_resend_is_firm_scoped(client, staff_headers, firm_store):
 def test_resending_to_a_confirmed_user_is_409(
     client, staff_headers, user_directory, audit_log
 ):
-    body = provision(client, staff_headers).get_json()
+    body = provision(client, staff_headers).json()
     user_directory.confirmed.add("admin@example.test")
     response = client.post(
         f"/v1/firms/{body['firm']['id']}/users/{body['admin']['subject']}/resend-invite",

@@ -60,6 +60,13 @@ variable "google_client_id" {
   type        = string
 }
 
+# ADR 0031: FastAPI's /docs page and /openapi.json. No default, so each
+# environment says which it is.
+variable "api_docs" {
+  description = "Serve /docs and /openapi.json (written to SSM as API_DOCS)."
+  type        = bool
+}
+
 variable "tags" {
   description = "Common tags applied to all resources."
   type        = map(string)

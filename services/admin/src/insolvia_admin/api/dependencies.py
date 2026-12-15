@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import cast
+from typing import Annotated, cast
 
-from flask import current_app
+from fastapi import Depends, Request
 from insolvia_core.ports import FirmStore, JwksProvider, UserDirectory
 
 from insolvia_admin.core.audit import AuditLog
@@ -28,8 +28,9 @@ class AdminDependencies:
     audit_log: AuditLog
 
 
-def dependencies() -> AdminDependencies:
-    return cast(
-        AdminDependencies,
-        current_app.extensions["insolvia_admin_dependencies"],
-    )
+def request_dependencies(request: Request) -> AdminDependencies:
+    return cast(AdminDependencies, request.app.state.dependencies)
+
+
+#: How a route reaches its ports: a `deps: Deps` parameter.
+Deps = Annotated[AdminDependencies, Depends(request_dependencies)]

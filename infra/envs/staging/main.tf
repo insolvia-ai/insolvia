@@ -119,6 +119,7 @@ module "admin_service" {
   image_tag           = local.environment
   firm_user_pool_id   = module.auth.user_pool_id
   google_client_id    = var.google_admin_client_id
+  api_docs            = true
 
   # Staging's audit rows are test provisioning of test firms; the table must
   # be destroyable with the environment.
