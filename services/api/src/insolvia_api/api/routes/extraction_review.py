@@ -6,7 +6,7 @@ The feature is `extraction_review`, which has sat in the permission list
 defaulting to `hidden` since before this code existed (ADR 0009's
 list-before-build rule), so it arrives invisible and a firm turns it on:
 
-    hidden     → 403 on every route here (@requires resolves it)
+    hidden     → 403 on every route here (`permitted` resolves it)
     view_only  → the queue is readable; every review POST is 403
     add_edit   → the queue is readable and reviewable
 
@@ -24,14 +24,15 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Mapping
+from typing import Annotated
 
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends
+from insolvia_core.access import Accessor
 from insolvia_core.access_log import record_access
 from insolvia_core.candidates import PENDING, Candidate, candidate_json
 from insolvia_core.case_entities import create_entity, entity_json
 from insolvia_core.debtors import debtor_json, replace_debtor
-from insolvia_core.errors import ConflictError, NotFoundError, ValidationError
+from insolvia_core.errors import ConflictError, NotFoundError
 from insolvia_core.expenses import HOUSEHOLD
 from insolvia_core.firms import ADD_EDIT, EXTRACTION_REVIEW, VIEW_ONLY
 from insolvia_core.ports import (
@@ -43,8 +44,11 @@ from insolvia_core.ports import (
 )
 from insolvia_core.questions import answer_ref, review_question_json
 
-from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.auth import permitted
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import responses
+from insolvia_api.api.routing import WireRoute, max_body
+from insolvia_api.api.schemas import extraction_review as wire
 from insolvia_api.core.extraction_review import (
     CLIENT_LINKS,
     accept,
@@ -63,14 +67,18 @@ from insolvia_api.core.extraction_review import (
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("extraction_review", __name__)
+router = APIRouter(route_class=WireRoute, tags=["extraction-review"])
+
+Viewer = Annotated[Accessor, Depends(permitted(EXTRACTION_REVIEW, VIEW_ONLY))]
+Reviewer = Annotated[Accessor, Depends(permitted(EXTRACTION_REVIEW, ADD_EDIT))]
 
 # The corrected payload is an entity body — the entity routes' own ceiling.
 MAX_REQUEST_BYTES = 256 * 1024
 
 
-def _stores() -> tuple[CaseStore, CandidateStore, CaseEntityStore, AccessLog]:
-    deps = dependencies()
+def _stores(
+    deps: ApiDependencies,
+) -> tuple[CaseStore, CandidateStore, CaseEntityStore, AccessLog]:
     if (
         deps.case_store is None
         or deps.candidate_store is None
@@ -88,21 +96,13 @@ def _stores() -> tuple[CaseStore, CandidateStore, CaseEntityStore, AccessLog]:
     )
 
 
-def _json_body() -> dict[str, object]:
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 256 KiB")
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        raise ValidationError("request body must be a JSON object")
-    return payload
-
-
-def _reachable_case_or_404(case_id: str, action: str) -> None:
+def _reachable_case_or_404(
+    deps: ApiDependencies, accessor: Accessor, case_id: str, action: str
+) -> None:
     """Resolve the case first and record the attempt — the entity routes'
     rule verbatim, because a candidate holds the same case-shaped values its
     target record would."""
-    case_store, _, _, access_log = _stores()
-    accessor = current_accessor()
+    case_store, _, _, access_log = _stores(deps)
     case = case_store.get(case_id, accessor=accessor)
     access_log.record(
         record_access(
@@ -116,12 +116,12 @@ def _reachable_case_or_404(case_id: str, action: str) -> None:
         raise NotFoundError("case not found")
 
 
-def _client_names(case_id: str) -> dict[str, str]:
+def _client_names(deps: ApiDependencies, case_id: str) -> dict[str, str]:
     """subject → the display name the FIRM gave at invitation, for every
     binding the case has ever had (revoked ones too: an answer outlives
     its author's access). From the binding, never a token — ADR 0023 §
     Writes: a client cannot rename themselves in the review queue."""
-    store = dependencies().client_binding_store
+    store = deps.client_binding_store
     if store is None:
         return {}
     return {
@@ -130,52 +130,67 @@ def _client_names(case_id: str) -> dict[str, str]:
     }
 
 
-def _queue_json(candidate: Candidate, names: Mapping[str, str]) -> dict[str, object]:
+def _queue_row(candidate: Candidate, names: Mapping[str, str]) -> wire.Candidate:
     """One queue row: the candidate, and — for a client's portal answer —
     the question it answers (section, text, the debtor it is for) and who
     the firm says gave it. ADR 0023 § Writes: "From the client", the
     display name from the binding, and the section and question answered."""
-    body = candidate_json(candidate)
+    row = _candidate(candidate)
     ref = answer_ref(candidate)
-    if ref is not None:
-        body["question"] = review_question_json(ref)
-        name = names.get(candidate.origin.subject)
-        if name is not None:
-            body["client"] = {"displayName": name}
-    return body
+    if ref is None:
+        return row
+    question = wire.ReviewQuestion.model_validate(review_question_json(ref))
+    name = names.get(candidate.origin.subject)
+    if name is None:
+        return row.model_copy(update={"question": question})
+    client = wire.CandidateClient(display_name=name)
+    return row.model_copy(update={"question": question, "client": client})
 
 
-@blueprint.get("/v1/cases/<case_id>/extraction/candidates")
-@require_auth
-@requires(EXTRACTION_REVIEW, VIEW_ONLY)
-def list_candidates_route(case_id: str) -> ResponseReturnValue:
+def _candidate(candidate: Candidate) -> wire.Candidate:
+    return wire.Candidate.model_validate(candidate_json(candidate))
+
+
+@router.get("/v1/cases/{case_id}/extraction/candidates", responses=responses(404))
+def list_candidates_route(
+    case_id: str, accessor: Viewer, deps: Deps, status: str | None = None
+) -> wire.CandidateQueue:
     """The case's review queue, creation order, both streams — extraction's
     and the MCP surface's — distinguishable only by the origin each row
     displays. `?status=` narrows (the review screen reads `pending`);
     unfiltered is the full history, corrections and rejections included,
     because they are the quality feedback loop and are retained on purpose.
     """
-    _, candidate_store, _, _ = _stores()
-    status = parse_status_filter(request.args.get("status"))
-    _reachable_case_or_404(case_id, "extraction.read")
+    _, candidate_store, _, _ = _stores(deps)
+    wanted = parse_status_filter(status)
+    _reachable_case_or_404(deps, accessor, case_id, "extraction.read")
     listed = [
         candidate
         for candidate in candidate_store.list_for_case(case_id)
-        if status is None or candidate.status == status
+        if wanted is None or candidate.status == wanted
     ]
     names = (
-        _client_names(case_id)
+        _client_names(deps, case_id)
         if any(candidate.origin.channel == "client" for candidate in listed)
         else {}
     )
-    candidates = [_queue_json(candidate, names) for candidate in listed]
-    return jsonify({"candidates": candidates}), 200
+    return wire.CandidateQueue(
+        candidates=[_queue_row(candidate, names) for candidate in listed]
+    )
 
 
-@blueprint.post("/v1/cases/<case_id>/extraction/candidates/<candidate_id>/review")
-@require_auth
-@requires(EXTRACTION_REVIEW, ADD_EDIT)
-def review_candidate_route(case_id: str, candidate_id: str) -> ResponseReturnValue:
+@router.post(
+    "/v1/cases/{case_id}/extraction/candidates/{candidate_id}/review",
+    dependencies=[Depends(max_body(MAX_REQUEST_BYTES))],
+    responses=responses(404, 409),
+)
+def review_candidate_route(
+    case_id: str,
+    candidate_id: str,
+    body: wire.CandidateReview,
+    accessor: Reviewer,
+    deps: Deps,
+) -> wire.ReviewOutcome:
     """Accept (optionally corrected) or reject ONE pending candidate.
 
     Acceptance writes the case record through the same parse as every
@@ -185,11 +200,10 @@ def review_candidate_route(case_id: str, candidate_id: str) -> ResponseReturnVal
     409: the row exists, the caller may see it, and its state refuses — a
     second reviewer must learn they lost, not overwrite the outcome.
     """
-    _, candidate_store, entity_store, _ = _stores()
-    accessor = current_accessor()
+    _, candidate_store, entity_store, _ = _stores(deps)
 
-    decision = parse_review(_json_body())
-    _reachable_case_or_404(case_id, "extraction.review")
+    decision = parse_review(body.model_dump(by_alias=True, exclude_unset=True))
+    _reachable_case_or_404(deps, accessor, case_id, "extraction.review")
 
     candidate = candidate_store.get(case_id, candidate_id)
     if candidate is None:
@@ -205,10 +219,12 @@ def review_candidate_route(case_id: str, candidate_id: str) -> ResponseReturnVal
         if candidate_store.update(rejected, expected_status=PENDING) is None:
             raise ConflictError("candidate was reviewed by someone else")
         _log_reviewed(rejected.case_id, rejected.id, "rejected")
-        return jsonify({"candidate": candidate_json(rejected)}), 200
+        return wire.ReviewOutcome(candidate=_candidate(rejected))
 
     if is_debtor_answer(candidate):
-        return _accept_debtor_answer(candidate, decision.corrected_payload, moment)
+        return _accept_debtor_answer(
+            deps, accessor, candidate, decision.corrected_payload, moment
+        )
 
     # Accept. Kind first (an unreviewable type is a 400 before any write),
     # then references, then the draft with its minted provenance.
@@ -225,7 +241,7 @@ def review_candidate_route(case_id: str, candidate_id: str) -> ResponseReturnVal
         else candidate.payload,
         siblings=siblings,
     )
-    payload = _with_client_links(candidate, payload)
+    payload = _with_client_links(deps, candidate, payload)
     draft = build_accepted_draft(
         candidate, payload, confirmed_by=accessor.subject, confirmed_at=moment
     )
@@ -245,21 +261,20 @@ def review_candidate_route(case_id: str, candidate_id: str) -> ResponseReturnVal
     entity_store.create(entity)
 
     _log_reviewed(case_id, candidate.id, reviewed.status)
-    return (
-        jsonify({"candidate": candidate_json(reviewed), "record": entity_json(entity)}),
-        200,
+    return wire.ReviewOutcome(
+        candidate=_candidate(reviewed), record=entity_json(entity)
     )
 
 
-def _debtor_store() -> DebtorStore:
-    store = dependencies().debtor_store
+def _debtor_store(deps: ApiDependencies) -> DebtorStore:
+    store = deps.debtor_store
     if store is None:
         raise RuntimeError("the debtor store is not composed")
     return store
 
 
 def _with_client_links(
-    candidate: Candidate, payload: Mapping[str, object]
+    deps: ApiDependencies, candidate: Candidate, payload: Mapping[str, object]
 ) -> Mapping[str, object]:
     """A client record answer's link, from the case: the answering debtor's
     record for an employment, the main household for an expense
@@ -271,12 +286,12 @@ def _with_client_links(
     debtor_id: str | None = None
     household_id: str | None = None
     if field == "debtor_id":
-        debtor = _debtor_store().get(
+        debtor = _debtor_store(deps).get(
             candidate.case_id, filing_role=answer_filing_role(candidate)
         )
         debtor_id = debtor.id if debtor is not None else None
     else:
-        _, _, entity_store, _ = _stores()
+        _, _, entity_store, _ = _stores(deps)
         household_id = next(
             (
                 household.id
@@ -293,10 +308,12 @@ def _with_client_links(
 
 
 def _accept_debtor_answer(
+    deps: ApiDependencies,
+    accessor: Accessor,
     candidate: Candidate,
     corrected_payload: Mapping[str, object] | None,
     moment: str,
-) -> ResponseReturnValue:
+) -> wire.ReviewOutcome:
     """Accept a client's answer about a debtor's own fields by MERGING it
     into that debtor's record (core.extraction_review.build_accepted_debtor)
     — the debtor is keyed by filing role and already exists from the moment
@@ -308,9 +325,8 @@ def _accept_debtor_answer(
     for the two-reviewers race. Two different answers accepted at the same
     moment are last-write-wins on the debtor row, the same as two staff
     saves of the questionnaire."""
-    _, candidate_store, _, _ = _stores()
-    accessor = current_accessor()
-    debtor_store = _debtor_store()
+    _, candidate_store, _, _ = _stores(deps)
+    debtor_store = _debtor_store(deps)
     role = answer_filing_role(candidate)
     stored = debtor_store.get(candidate.case_id, filing_role=role)
     if stored is None:
@@ -336,9 +352,8 @@ def _accept_debtor_answer(
         raise ConflictError("candidate was reviewed by someone else")
     debtor_store.put(debtor)
     _log_reviewed(candidate.case_id, candidate.id, reviewed.status)
-    return (
-        jsonify({"candidate": candidate_json(reviewed), "record": debtor_json(debtor)}),
-        200,
+    return wire.ReviewOutcome(
+        candidate=_candidate(reviewed), record=debtor_json(debtor)
     )
 
 

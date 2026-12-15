@@ -231,6 +231,31 @@
         "title": "Answers",
         "type": "object"
       },
+      "AppliedChecklist": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentRequest"
+            },
+            "title": "Requests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requests",
+          "progress",
+          "added"
+        ],
+        "title": "AppliedChecklist",
+        "type": "object"
+      },
       "Approval": {
         "properties": {
           "approvedAt": {
@@ -355,7 +380,7 @@
           },
           "checklist": {
             "items": {
-              "$ref": "#/components/schemas/ChecklistItem"
+              "$ref": "#/components/schemas/insolvia_api__api__schemas__filing_set__ChecklistItem"
             },
             "title": "Checklist",
             "type": "array"
@@ -1512,6 +1537,253 @@
         "title": "CalendarWindow",
         "type": "object"
       },
+      "Candidate": {
+        "description": "`insolvia_core.candidates.candidate_json`; absent values are left out.\n`question` and `client` are the queue's, on a client's answer only.",
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CandidateClient"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confirmedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmedat"
+          },
+          "confirmedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmedby"
+          },
+          "correctedPayload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correctedpayload"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "documentId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentid"
+          },
+          "entityType": {
+            "title": "Entitytype",
+            "type": "string"
+          },
+          "externalRef": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExternalRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "locator": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locator"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/CandidateOrigin"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewQuestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resultingRecordId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resultingrecordid"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "entityType",
+          "status",
+          "payload",
+          "origin",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "Candidate",
+        "type": "object"
+      },
+      "CandidateClient": {
+        "description": "Who answered, by the name the firm gave at invitation.",
+        "properties": {
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName"
+        ],
+        "title": "CandidateClient",
+        "type": "object"
+      },
+      "CandidateOrigin": {
+        "properties": {
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "clientId": {
+            "title": "Clientid",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "clientId",
+          "subject"
+        ],
+        "title": "CandidateOrigin",
+        "type": "object"
+      },
+      "CandidateQueue": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "candidates"
+        ],
+        "title": "CandidateQueue",
+        "type": "object"
+      },
+      "CandidateReview": {
+        "description": "`accept` (optionally with `correctedPayload`) or `reject`. Typed, not\nruled: `core.extraction_review.parse_review` owns the rules.",
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "correctedPayload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correctedpayload"
+          }
+        },
+        "title": "CandidateReview",
+        "type": "object"
+      },
       "Case": {
         "properties": {
           "archivedAt": {
@@ -2198,18 +2470,9 @@
         "title": "CharitableContribution",
         "type": "object"
       },
-      "ChecklistItem": {
-        "description": "`link` is an app segment under `/cases/<id>/`, absent when the step\nhappens outside Insolvia.",
+      "ChecklistEntry": {
         "properties": {
-          "detail": {
-            "title": "Detail",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "link": {
+          "description": {
             "anyOf": [
               {
                 "type": "string"
@@ -2218,30 +2481,53 @@
                 "type": "null"
               }
             ],
-            "title": "Link"
+            "title": "Description"
           },
-          "status": {
-            "enum": [
-              "ready",
-              "missing",
-              "action",
-              "confirm"
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Status",
-            "type": "string"
+            "title": "Kind"
           },
           "title": {
-            "title": "Title",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           }
         },
-        "required": [
-          "id",
-          "status",
-          "title",
-          "detail"
-        ],
-        "title": "ChecklistItem",
+        "title": "ChecklistEntry",
+        "type": "object"
+      },
+      "ChecklistUpdate": {
+        "description": "Typed, not ruled: `parse_checklist_update` owns the rules.",
+        "properties": {
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ChecklistEntry"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items"
+          }
+        },
+        "title": "ChecklistUpdate",
         "type": "object"
       },
       "Claim": {
@@ -3898,6 +4184,18 @@
         "title": "Confirmation",
         "type": "object"
       },
+      "ConfirmedDocument": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/Document"
+          }
+        },
+        "required": [
+          "document"
+        ],
+        "title": "ConfirmedDocument",
+        "type": "object"
+      },
       "ConsultantPayment": {
         "additionalProperties": true,
         "properties": {
@@ -5287,6 +5585,72 @@
         "title": "Division",
         "type": "object"
       },
+      "Document": {
+        "description": "`insolvia_core.documents.document_json`: staff's view of a document.",
+        "properties": {
+          "byteSize": {
+            "title": "Bytesize",
+            "type": "integer"
+          },
+          "caseId": {
+            "title": "Caseid",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "contentType": {
+            "title": "Contenttype",
+            "type": "string"
+          },
+          "fileName": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "uploadedAt": {
+            "title": "Uploadedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "caseId",
+          "kind",
+          "fileName",
+          "contentType",
+          "byteSize",
+          "uploadedAt",
+          "status",
+          "channel",
+          "requestId"
+        ],
+        "title": "Document",
+        "type": "object"
+      },
       "DocumentCheck": {
         "properties": {
           "check": {
@@ -5319,6 +5683,60 @@
           "message"
         ],
         "title": "DocumentCheck",
+        "type": "object"
+      },
+      "DocumentChecklist": {
+        "description": "The checklist in force and the shipped default. `updatedAt` and\n`updatedBy` are explicit nulls while `isDefault`.",
+        "properties": {
+          "defaultItems": {
+            "items": {
+              "$ref": "#/components/schemas/insolvia_api__api__schemas__document_requests__ChecklistItem"
+            },
+            "title": "Defaultitems",
+            "type": "array"
+          },
+          "isDefault": {
+            "title": "Isdefault",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/insolvia_api__api__schemas__document_requests__ChecklistItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat"
+          },
+          "updatedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedby"
+          }
+        },
+        "required": [
+          "isDefault",
+          "updatedAt",
+          "updatedBy",
+          "items",
+          "defaultItems"
+        ],
+        "title": "DocumentChecklist",
         "type": "object"
       },
       "DocumentFile": {
@@ -5354,6 +5772,286 @@
           "byteSize"
         ],
         "title": "DocumentFile",
+        "type": "object"
+      },
+      "DocumentList": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/Document"
+            },
+            "title": "Documents",
+            "type": "array"
+          }
+        },
+        "required": [
+          "documents"
+        ],
+        "title": "DocumentList",
+        "type": "object"
+      },
+      "DocumentRequest": {
+        "properties": {
+          "caseId": {
+            "title": "Caseid",
+            "type": "string"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "documentIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Documentids",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "receivedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receivedat"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "caseId",
+          "title",
+          "kind",
+          "description",
+          "status",
+          "documentIds",
+          "createdAt",
+          "updatedAt",
+          "receivedAt"
+        ],
+        "title": "DocumentRequest",
+        "type": "object"
+      },
+      "DocumentRequestCreation": {
+        "description": "Typed, not ruled: `parse_request_creation` owns the rules.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "DocumentRequestCreation",
+        "type": "object"
+      },
+      "DocumentRequestUpdate": {
+        "description": "`waived` or `requested`; `parse_request_update` owns the rule.",
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "DocumentRequestUpdate",
+        "type": "object"
+      },
+      "DocumentRequests": {
+        "properties": {
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentRequest"
+            },
+            "title": "Requests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requests",
+          "progress"
+        ],
+        "title": "DocumentRequests",
+        "type": "object"
+      },
+      "DocumentUploadRequest": {
+        "description": "Typed, not ruled: `parse_document_upload` owns the rules and the\nper-field messages. `provenance` is here only so a sent one reaches the\nparser, which refuses it.",
+        "properties": {
+          "byteSize": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytesize"
+          },
+          "contentType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contenttype"
+          },
+          "fileName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "provenance": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provenance"
+          },
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          }
+        },
+        "title": "DocumentUploadRequest",
+        "type": "object"
+      },
+      "DocumentUploadTicket": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/Document"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/Upload"
+          }
+        },
+        "required": [
+          "document",
+          "upload"
+        ],
+        "title": "DocumentUploadTicket",
+        "type": "object"
+      },
+      "DownloadUrl": {
+        "description": "A short-lived GET for one object's bytes.",
+        "properties": {
+          "expiresAt": {
+            "title": "Expiresat",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "method",
+          "expiresAt"
+        ],
+        "title": "DownloadUrl",
         "type": "object"
       },
       "Election": {
@@ -6619,6 +7317,35 @@
         "title": "Expenses",
         "type": "object"
       },
+      "ExternalRef": {
+        "properties": {
+          "externalId": {
+            "title": "Externalid",
+            "type": "string"
+          },
+          "externalUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Externalurl"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          }
+        },
+        "required": [
+          "system",
+          "externalId"
+        ],
+        "title": "ExternalRef",
+        "type": "object"
+      },
       "Feasibility": {
         "properties": {
           "exceedsScheduleJ": {
@@ -7629,7 +8356,7 @@
         "properties": {
           "checklist": {
             "items": {
-              "$ref": "#/components/schemas/ChecklistItem"
+              "$ref": "#/components/schemas/insolvia_api__api__schemas__filing_set__ChecklistItem"
             },
             "title": "Checklist",
             "type": "array"
@@ -8674,7 +9401,7 @@
             "title": "Method"
           },
           "options": {
-            "$ref": "#/components/schemas/OutputOptions"
+            "$ref": "#/components/schemas/insolvia_api__api__schemas__forms_hub__OutputOptions"
           },
           "problems": {
             "items": {
@@ -10161,6 +10888,154 @@
           }
         },
         "title": "Invitation",
+        "type": "object"
+      },
+      "Job": {
+        "description": "`core.jobs.job_json`. `documentId`, `options`, `failure` and `result`\nappear only when set, so \"no result yet\" differs from an empty one.",
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "title": "Createdby",
+            "type": "string"
+          },
+          "documentId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentid"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobFailure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "createdBy",
+          "attempts",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "Job",
+        "type": "object"
+      },
+      "JobAcceptance": {
+        "description": "Typed, not ruled: `core.jobs.parse_job_acceptance` and\n`parse_output_options` own the rules and the per-field messages, so\n`options` is open here.",
+        "properties": {
+          "documentId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentid"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          }
+        },
+        "title": "JobAcceptance",
+        "type": "object"
+      },
+      "JobFailure": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "message"
+        ],
+        "title": "JobFailure",
         "type": "object"
       },
       "Jurisdiction": {
@@ -13144,57 +14019,95 @@
         "title": "OtherSecuredPayment",
         "type": "object"
       },
-      "OutputOptions": {
-        "description": "core/form_overlay.output_options_json: always the full shape.",
+      "Packet": {
         "properties": {
-          "amendedOnly": {
-            "title": "Amendedonly",
-            "type": "boolean"
+          "byteSize": {
+            "title": "Bytesize",
+            "type": "integer"
           },
-          "draftWatermark": {
-            "title": "Draftwatermark",
-            "type": "boolean"
+          "caseId": {
+            "title": "Caseid",
+            "type": "string"
           },
-          "forms": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Forms"
+          "constantsSetId": {
+            "title": "Constantssetid",
+            "type": "string"
           },
-          "printDate": {
-            "title": "Printdate",
-            "type": "boolean"
+          "contentType": {
+            "title": "Contenttype",
+            "type": "string"
           },
-          "signElectronically": {
-            "title": "Signelectronically",
-            "type": "boolean"
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
           },
-          "signaturePages": {
-            "enum": [
-              "all",
-              "only",
-              "omit"
-            ],
-            "title": "Signaturepages",
+          "createdBy": {
+            "title": "Createdby",
+            "type": "string"
+          },
+          "creditorCount": {
+            "title": "Creditorcount",
+            "type": "integer"
+          },
+          "fileName": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "formRevisions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Formrevisions",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "jobId": {
+            "title": "Jobid",
+            "type": "string"
+          },
+          "options": {
+            "$ref": "#/components/schemas/insolvia_api__api__schemas__packets__OutputOptions"
+          },
+          "sha256": {
+            "title": "Sha256",
             "type": "string"
           }
         },
         "required": [
-          "draftWatermark",
-          "printDate",
-          "signaturePages",
-          "signElectronically",
-          "amendedOnly"
+          "id",
+          "caseId",
+          "jobId",
+          "fileName",
+          "contentType",
+          "byteSize",
+          "sha256",
+          "formRevisions",
+          "constantsSetId",
+          "creditorCount",
+          "createdBy",
+          "createdAt",
+          "options"
         ],
-        "title": "OutputOptions",
+        "title": "Packet",
+        "type": "object"
+      },
+      "PacketList": {
+        "properties": {
+          "packets": {
+            "items": {
+              "$ref": "#/components/schemas/Packet"
+            },
+            "title": "Packets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "packets"
+        ],
+        "title": "PacketList",
         "type": "object"
       },
       "PacketProblem": {
@@ -14797,6 +15710,213 @@
         "title": "PortalClients",
         "type": "object"
       },
+      "PortalConfirmedDocument": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/PortalDocument"
+          }
+        },
+        "required": [
+          "document"
+        ],
+        "title": "PortalConfirmedDocument",
+        "type": "object"
+      },
+      "PortalDocument": {
+        "description": "`insolvia_core.documents.portal_document_json`: a client's own upload.",
+        "properties": {
+          "byteSize": {
+            "title": "Bytesize",
+            "type": "integer"
+          },
+          "contentType": {
+            "title": "Contenttype",
+            "type": "string"
+          },
+          "fileName": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "uploadedAt": {
+            "title": "Uploadedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "requestId",
+          "fileName",
+          "contentType",
+          "byteSize",
+          "uploadedAt",
+          "status"
+        ],
+        "title": "PortalDocument",
+        "type": "object"
+      },
+      "PortalDocumentRequest": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "uploads": {
+            "items": {
+              "$ref": "#/components/schemas/PortalDocument"
+            },
+            "title": "Uploads",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "description",
+          "status",
+          "uploads"
+        ],
+        "title": "PortalDocumentRequest",
+        "type": "object"
+      },
+      "PortalDocumentRequests": {
+        "properties": {
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/PortalDocumentRequest"
+            },
+            "title": "Requests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requests",
+          "progress"
+        ],
+        "title": "PortalDocumentRequests",
+        "type": "object"
+      },
+      "PortalDocumentUploadRequest": {
+        "description": "Typed, not ruled. The kind is the request's, so none is read here;\n`provenance` reaches the parser only to be refused.",
+        "properties": {
+          "byteSize": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytesize"
+          },
+          "contentType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contenttype"
+          },
+          "fileName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "provenance": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provenance"
+          },
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          }
+        },
+        "title": "PortalDocumentUploadRequest",
+        "type": "object"
+      },
+      "PortalDocumentUploadTicket": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/PortalDocument"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/Upload"
+          }
+        },
+        "required": [
+          "document",
+          "upload"
+        ],
+        "title": "PortalDocumentUploadTicket",
+        "type": "object"
+      },
       "PortalFirm": {
         "properties": {
           "name": {
@@ -15193,6 +16313,34 @@
           "message"
         ],
         "title": "Problem",
+        "type": "object"
+      },
+      "Progress": {
+        "properties": {
+          "outstanding": {
+            "title": "Outstanding",
+            "type": "integer"
+          },
+          "received": {
+            "title": "Received",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "waived": {
+            "title": "Waived",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "received",
+          "outstanding",
+          "waived"
+        ],
+        "title": "Progress",
         "type": "object"
       },
       "PropertyTransfer": {
@@ -16050,6 +17198,64 @@
           }
         },
         "title": "ResolutionSubmission",
+        "type": "object"
+      },
+      "ReviewOutcome": {
+        "properties": {
+          "candidate": {
+            "$ref": "#/components/schemas/Candidate"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record"
+          }
+        },
+        "required": [
+          "candidate"
+        ],
+        "title": "ReviewOutcome",
+        "type": "object"
+      },
+      "ReviewQuestion": {
+        "description": "The question a client's portal answer answers, as the client read it.",
+        "properties": {
+          "filingRole": {
+            "title": "Filingrole",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "sectionId": {
+            "title": "Sectionid",
+            "type": "string"
+          },
+          "sectionTitle": {
+            "title": "Sectiontitle",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sectionId",
+          "sectionTitle",
+          "text",
+          "filingRole"
+        ],
+        "title": "ReviewQuestion",
         "type": "object"
       },
       "SafeDepositBox": {
@@ -17631,6 +18837,38 @@
         "title": "Unsubscribed",
         "type": "object"
       },
+      "Upload": {
+        "description": "The presigned PUT: send `headers` exactly, or S3 refuses the\nsignature. `Content-Type` and `x-amz-tagging`, as given.",
+        "properties": {
+          "expiresAt": {
+            "title": "Expiresat",
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "method",
+          "headers",
+          "expiresAt"
+        ],
+        "title": "Upload",
+        "type": "object"
+      },
       "Venue": {
         "additionalProperties": true,
         "properties": {
@@ -18189,6 +19427,82 @@
         "title": "OtherName",
         "type": "object"
       },
+      "insolvia_api__api__schemas__document_requests__ChecklistItem": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "kind",
+          "description"
+        ],
+        "title": "ChecklistItem",
+        "type": "object"
+      },
+      "insolvia_api__api__schemas__filing_set__ChecklistItem": {
+        "description": "`link` is an app segment under `/cases/<id>/`, absent when the step\nhappens outside Insolvia.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "missing",
+              "action",
+              "confirm"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "title",
+          "detail"
+        ],
+        "title": "ChecklistItem",
+        "type": "object"
+      },
       "insolvia_api__api__schemas__firm_clients__OtherName": {
         "description": "An 8-year-lookback alias, addressed by its own id.",
         "properties": {
@@ -18295,6 +19609,59 @@
           }
         },
         "title": "PersonName",
+        "type": "object"
+      },
+      "insolvia_api__api__schemas__forms_hub__OutputOptions": {
+        "description": "core/form_overlay.output_options_json: always the full shape.",
+        "properties": {
+          "amendedOnly": {
+            "title": "Amendedonly",
+            "type": "boolean"
+          },
+          "draftWatermark": {
+            "title": "Draftwatermark",
+            "type": "boolean"
+          },
+          "forms": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forms"
+          },
+          "printDate": {
+            "title": "Printdate",
+            "type": "boolean"
+          },
+          "signElectronically": {
+            "title": "Signelectronically",
+            "type": "boolean"
+          },
+          "signaturePages": {
+            "enum": [
+              "all",
+              "only",
+              "omit"
+            ],
+            "title": "Signaturepages",
+            "type": "string"
+          }
+        },
+        "required": [
+          "draftWatermark",
+          "printDate",
+          "signaturePages",
+          "signElectronically",
+          "amendedOnly"
+        ],
+        "title": "OutputOptions",
         "type": "object"
       },
       "insolvia_api__api__schemas__library_creditors__NoticeParty": {
@@ -18508,6 +19875,54 @@
           "childrenUnder18"
         ],
         "title": "Household",
+        "type": "object"
+      },
+      "insolvia_api__api__schemas__packets__OutputOptions": {
+        "description": "`core.form_overlay.output_options_json`: always the full shape;\n`forms` only when a subset was asked for.",
+        "properties": {
+          "amendedOnly": {
+            "title": "Amendedonly",
+            "type": "boolean"
+          },
+          "draftWatermark": {
+            "title": "Draftwatermark",
+            "type": "boolean"
+          },
+          "forms": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forms"
+          },
+          "printDate": {
+            "title": "Printdate",
+            "type": "boolean"
+          },
+          "signElectronically": {
+            "title": "Signelectronically",
+            "type": "boolean"
+          },
+          "signaturePages": {
+            "title": "Signaturepages",
+            "type": "string"
+          }
+        },
+        "required": [
+          "draftWatermark",
+          "printDate",
+          "signaturePages",
+          "signElectronically",
+          "amendedOnly"
+        ],
+        "title": "OutputOptions",
         "type": "object"
       },
       "insolvia_api__api__schemas__plan__LumpSum": {
@@ -23202,6 +24617,851 @@
         ]
       }
     },
+    "/v1/cases/{case_id}/document-requests": {
+      "get": {
+        "description": "Every request of the case, in the order asked, with the progress the\ncase overview shows \u2014 arrived against outstanding.",
+        "operationId": "list_requests_route_v1_cases__case_id__document_requests_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentRequests"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Requests Route",
+        "tags": [
+          "document-requests"
+        ]
+      },
+      "post": {
+        "description": "Ask for one more document, outside the checklist.",
+        "operationId": "create_request_route_v1_cases__case_id__document_requests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentRequestCreation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentRequest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Create Request Route",
+        "tags": [
+          "document-requests"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/document-requests/from-checklist": {
+      "post": {
+        "description": "Request every entry of the firm's checklist the case has not already\nrequested (by title, waived included). Safe to repeat: a second call adds\nnothing, and one after the firm extended its list adds the new entries.\nAnswers with the whole list, its progress, and how many were added.",
+        "operationId": "apply_checklist_route_v1_cases__case_id__document_requests_from_checklist_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppliedChecklist"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Apply Checklist Route",
+        "tags": [
+          "document-requests"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/document-requests/{request_id}": {
+      "delete": {
+        "description": "Withdraw a request entirely \u2014 asked in error, rather than not needed\n(that is a waiver, which stays on the record). The documents uploaded\nagainst it stay on the case; they were never the request's to delete.",
+        "operationId": "delete_request_route_v1_cases__case_id__document_requests__request_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Delete Request Route",
+        "tags": [
+          "document-requests"
+        ]
+      },
+      "patch": {
+        "description": "Waive a request, or reopen one (`{\"status\": \"waived\" | \"requested\"}`).\n`received` is refused: only a completed upload receives a request.",
+        "operationId": "update_request_route_v1_cases__case_id__document_requests__request_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentRequestUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentRequest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Update Request Route",
+        "tags": [
+          "document-requests"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/documents": {
+      "get": {
+        "description": "Every document of one case, newest first.\n\nNot paginated, unlike GET /v1/cases: the answer is bounded by one case's\npaperwork rather than by an account's whole history, and the store promises\nall of them.\n\nALL OF THEM INCLUDES PENDING ONES. A row whose upload never completed is\nnot noise to be filtered out here \u2014 it is the case's own record of a file\nthe user tried to add, and `status` is what lets the UI show it as \"upload\ndidn't finish\" with a retry rather than silently losing it. Hiding it would\nleave the user with a document they cannot see, cannot open and cannot\ndelete.",
+        "operationId": "list_documents_route_v1_cases__case_id__documents_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Documents Route",
+        "tags": [
+          "documents"
+        ]
+      },
+      "post": {
+        "description": "Record a document and hand back a capability to upload its bytes.\n\nReturns the record \u2014 `status: pending`, because nothing has landed yet \u2014\nand an `upload` block: the URL, the verb, the headers the signature\ndemands, and when it stops working. The client PUTs, then calls\nPOST .../complete, which is what turns the row `stored` and stops the\nbucket reaping the object a day later.",
+        "operationId": "create_document_route_v1_cases__case_id__documents_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentUploadTicket"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Create Document Route",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/documents/{document_id}": {
+      "delete": {
+        "description": "Remove a document from a case, and make its bytes unreachable.\n\nNOT \"delete the bytes\", which is what this said and is not what happens.\nThe bucket is versioned, so the object delete writes a DELETE MARKER: the\ndocument stops resolving \u2014 every path into it goes through the row that is\nnow gone, and a presigned GET for the key returns 404 \u2014 while the bytes\nremain as a noncurrent version. adapters/aws/document_blobs.py says the\nsame thing from the other side, and it is deliberate: versioning is the\nbucket's answer to a delete that should not have happened, which is why\nthis service needs no soft-delete of its own.\n\nThe bytes do go, 30 days later, when the bucket's\n`expire-noncurrent-versions` lifecycle rule reaps the version. That is the\nhonest answer to \"is it deleted\", and it is the one a client asking under a\nretention or erasure obligation needs \u2014 an endpoint that claimed immediate\ndestruction would be the wrong answer to that question by a month.",
+        "operationId": "delete_document_route_v1_cases__case_id__documents__document_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Delete Document Route",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/documents/{document_id}/complete": {
+      "post": {
+        "description": "The client says the PUT finished; the server checks and records it.\n\nTHIS IS WHAT MAKES THE BUCKET'S REAPER SAFE, and it is worth being blunt\nabout the coupling. Every presigned PUT is signed with\n`upload=unconfirmed`, and the bucket expires objects still carrying that\ntag after a day. That rule is correct only because the sole way to leave\nthe tag in place is an upload that never reached here \u2014 so an object it\ndeletes genuinely is an orphan. Delete this route and the rule starts\ndeleting real documents twenty-four hours after they arrive.\n\nThree things happen, in an order chosen so no failure leaves a lie:\n\n  1. HeadObject. If the object is not there the client is claiming an\n     upload that did not land, and nothing else happens.\n  2. Clear the tag. The object leaves the reaper's filter.\n  3. Write the row back as `stored`, with the size and etag S3 reported.\n\nTag before row, for the same reason the create path writes the row before\nminting the capability: whichever half fails, the survivable state is the\none that is visible. A cleared tag with a pending row is a document the\nuser can see, still marked unfinished, that a retry fixes \u2014 and the object\nsimply outlives the day it would otherwise have been reaped. The reverse \u2014\na `stored` row over an object still counting down to deletion \u2014 would look\nfinished, right up until the bytes vanished.\n\nIdempotent throughout. A client that retries because it lost the response\nre-reads the same object, clears tags that are already clear, and writes\nthe same row.",
+        "operationId": "complete_document_route_v1_cases__case_id__documents__document_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmedDocument"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Complete Document Route",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/documents/{document_id}/url": {
+      "get": {
+        "description": "A short-lived URL that serves one document's bytes.\n\nA separate endpoint rather than a field on the list, and that is the whole\npoint of the split: listing a case's documents is a cheap, frequent\noperation, and minting a download capability for every row of it would hand\nout a dozen live tickets to satisfy a caller who wanted a file name. This\nway one access-log row means one document was actually fetched.",
+        "operationId": "document_url_route_v1_cases__case_id__documents__document_id__url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadUrl"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Document Url Route",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/v1/cases/{case_id}/employments": {
       "get": {
         "description": "Every record of the collection in one case, in creation order \u2014\nthe order the rows were added, which holds still while someone works\ndown the schedule.",
@@ -25123,6 +27383,207 @@
         "summary": "Replace Expense",
         "tags": [
           "case collections"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/extraction/candidates": {
+      "get": {
+        "description": "The case's review queue, creation order, both streams \u2014 extraction's\nand the MCP surface's \u2014 distinguishable only by the origin each row\ndisplays. `?status=` narrows (the review screen reads `pending`);\nunfiltered is the full history, corrections and rejections included,\nbecause they are the quality feedback loop and are retained on purpose.",
+        "operationId": "list_candidates_route_v1_cases__case_id__extraction_candidates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateQueue"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Candidates Route",
+        "tags": [
+          "extraction-review"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/extraction/candidates/{candidate_id}/review": {
+      "post": {
+        "description": "Accept (optionally corrected) or reject ONE pending candidate.\n\nAcceptance writes the case record through the same parse as every\nstaff-typed write, with the provenance core/extraction_review.py mints \u2014\nwhich is what makes this the only door from the queue into the case, and\na door the store itself checks. An already-reviewed candidate answers\n409: the row exists, the caller may see it, and its state refuses \u2014 a\nsecond reviewer must learn they lost, not overwrite the outcome.",
+        "operationId": "review_candidate_route_v1_cases__case_id__extraction_candidates__candidate_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateReview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOutcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Review Candidate Route",
+        "tags": [
+          "extraction-review"
         ]
       }
     },
@@ -27168,6 +29629,191 @@
         ]
       }
     },
+    "/v1/cases/{case_id}/jobs": {
+      "post": {
+        "description": "Accept a pipeline job against this case.\n\nAlways 202 with the job record that is now in flight \u2014 which is a FRESH\nrecord, or the already-active one of the same kind. One active job per\n(case, kind) is the idempotency rule: a client that cannot tell whether\nits first request landed re-POSTs and gets the same job back rather than\na duplicate pipeline run. The two outcomes are deliberately not\ndistinguished by status code; either way, \"this work is in process\" is\nthe whole answer, and the record's own fields carry the rest.\n\nThe case is resolved through CaseStore first, which applies the whole\naccess rule \u2014 same as every sibling child-resource route.",
+        "operationId": "accept_job_route_v1_cases__case_id__jobs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobAcceptance"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the job pipeline is not deployed"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Accept Job Route",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/jobs/{job_id}": {
+      "get": {
+        "description": "One job's status, if the caller may see its case.\n\nAnother firm's case, the caller's own unlinked case, and a case that does\nnot exist all answer the same 404 \u2014 and so does a job id from another\ncase, because case_id is half the key (core/ports.JobStore). Deliberately\nnot access-logged: the access log answers \"who saw this file\", and a\nstatus poll reads pipeline state, not case data \u2014 logging it would bury\nthe real reads under one row per poll.",
+        "operationId": "get_job_route_v1_cases__case_id__jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Get Job Route",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
     "/v1/cases/{case_id}/liens": {
       "get": {
         "description": "The lien figures of one case.\n\n`VIEW_ONLY` on `INTAKE`, like the collection listings this is a read\nover: it reveals the claims and the assets, which is what the intake\npermission already grants. Reachability is resolved under the caller's\naccessor and logged either way, and an unreachable case answers the\nundistinguishing 404 the id-oracle rule requires.",
@@ -28546,6 +31192,171 @@
         "summary": "Replace Other Income Record",
         "tags": [
           "case collections"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/packets": {
+      "get": {
+        "description": "Every assembled packet of this case, newest first. Old packets stay\nlisted \u2014 re-assembly creates rather than replaces (core/packets.py), so\nthe packet an attorney reviewed last week is still the one they reviewed.",
+        "operationId": "list_packets_route_v1_cases__case_id__packets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacketList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Packets Route",
+        "tags": [
+          "packets"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/packets/{packet_id}/url": {
+      "get": {
+        "description": "A short-lived URL that serves one packet's bytes \u2014 the issue's \"one\ndownload\". Same separate-endpoint argument as the document download: one\naccess-log row means one packet actually fetched.",
+        "operationId": "packet_url_route_v1_cases__case_id__packets__packet_id__url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "packet_id",
+            "required": true,
+            "schema": {
+              "title": "Packet Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadUrl"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Packet Url Route",
+        "tags": [
+          "packets"
         ]
       }
     },
@@ -34035,6 +36846,163 @@
         ]
       }
     },
+    "/v1/firm/document-checklist": {
+      "delete": {
+        "description": "Reset to the shipped default: delete the stored list. Idempotent.",
+        "operationId": "reset_checklist_route_v1_firm_document_checklist_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentChecklist"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Reset Checklist Route",
+        "tags": [
+          "document-requests"
+        ]
+      },
+      "get": {
+        "description": "The checklist in force and the shipped default beside it. A firm that\nnever saved reads the default, `isDefault: true`.",
+        "operationId": "read_checklist_route_v1_firm_document_checklist_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentChecklist"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Checklist Route",
+        "tags": [
+          "document-requests"
+        ]
+      },
+      "put": {
+        "description": "Save the whole list. Answers with what was stored.",
+        "operationId": "save_checklist_route_v1_firm_document_checklist_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentChecklist"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Save Checklist Route",
+        "tags": [
+          "document-requests"
+        ]
+      }
+    },
     "/v1/firm/events": {
       "get": {
         "operationId": "list_firm_events_v1_firm_events_get",
@@ -35952,6 +38920,208 @@
           }
         ],
         "summary": "Update Answer",
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/v1/portal/document-requests": {
+      "get": {
+        "description": "The documents the firm asked this client for, each with its status and\nthe client's own uploads against it, and the same progress staff see.\nEvery request on the case, waived ones included \u2014 \"no longer needed\" is\nsomething the client should be told rather than left to infer.",
+        "operationId": "portal_document_requests_route_v1_portal_document_requests_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalDocumentRequests"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Portal Document Requests Route",
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/v1/portal/documents": {
+      "post": {
+        "description": "Authorise one upload against one of the case's requests:\n`{requestId, fileName, contentType, byteSize}`. The kind is the\nrequest's. Answers like the staff route \u2014 the record, `pending`, and the\n`upload` block \u2014 in the client's projection.",
+        "operationId": "portal_create_document_route_v1_portal_documents_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalDocumentUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalDocumentUploadTicket"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Portal Create Document Route",
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/v1/portal/documents/{document_id}/complete": {
+      "post": {
+        "description": "The client says the PUT finished: the staff route's three steps\n(HeadObject, clear the tag, write `stored`), then the request it answers\nis received. Idempotent throughout.",
+        "operationId": "portal_complete_document_route_v1_portal_documents__document_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalConfirmedDocument"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Portal Complete Document Route",
         "tags": [
           "portal"
         ]

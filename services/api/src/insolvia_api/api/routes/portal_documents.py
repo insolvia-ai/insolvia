@@ -3,7 +3,7 @@ a CLIENT reaches: the documents their firm asked for, and the upload that
 answers one.
 
 The portal's rules, all of them (`routes/portal.py`'s docstring): every
-route carries `@require_client` and nothing else; no route names a case —
+route takes `Client` and nothing else; no route names a case —
 the case is the binding's; and the case is reached only through the
 binding's projection (`CaseStore.public_status`), never `CaseStore.get`.
 The disjointness walk in tests/unit/test_portal_routes.py covers these
@@ -33,8 +33,7 @@ from __future__ import annotations
 
 import logging
 
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends
 from insolvia_core.access import ClientAccessor
 from insolvia_core.access_log import record_access
 from insolvia_core.document_requests import (
@@ -55,7 +54,6 @@ from insolvia_core.errors import (
     FieldValidationError,
     ForbiddenError,
     NotFoundError,
-    ValidationError,
 )
 from insolvia_core.ports import (
     AccessLog,
@@ -65,27 +63,32 @@ from insolvia_core.ports import (
     DocumentStore,
 )
 
-from insolvia_api.api.client_auth import current_client, require_client
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.client_auth import Client
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import responses
 from insolvia_api.api.routes.documents import (
     _trigger_extraction,
     open_request_or_400,
     satisfy_request,
     upload_block,
 )
+from insolvia_api.api.routing import WireRoute, max_body
+from insolvia_api.api.schemas import portal_documents as wire
+from insolvia_api.api.schemas.document_requests import Progress
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("portal_documents", __name__)
+router = APIRouter(route_class=WireRoute, tags=["portal"])
 
 # routes/documents.py's limit, for the same four short fields plus an id.
 MAX_REQUEST_BYTES = 8 * 1024
 
 
-def _stores() -> tuple[
+def _stores(
+    deps: ApiDependencies,
+) -> tuple[
     CaseStore, DocumentStore, DocumentBlobStore, DocumentRequestStore, AccessLog
 ]:
-    deps = dependencies()
     if (
         deps.case_store is None
         or deps.document_store is None
@@ -103,20 +106,11 @@ def _stores() -> tuple[
     )
 
 
-def _json_body() -> dict[str, object]:
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 8 KiB")
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        raise ValidationError("request body must be a JSON object")
-    return payload
-
-
-def _bound_case(client: ClientAccessor, action: str) -> str:
+def _bound_case(deps: ApiDependencies, client: ClientAccessor, action: str) -> str:
     """The binding's case, if it still exists, with the request on the
     access log — the portal's one way to a case. A live binding whose case
     is gone is the same 403 `routes/portal.py` answers."""
-    case_store, _, _, _, access_log = _stores()
+    case_store, _, _, _, access_log = _stores(deps)
     access_log.record(
         record_access(case_id=client.case_id, principal=client.subject, action=action)
     )
@@ -127,11 +121,13 @@ def _bound_case(client: ClientAccessor, action: str) -> str:
     return client.case_id
 
 
-def _own_upload_or_404(client: ClientAccessor, document_id: str) -> Document:
+def _own_upload_or_404(
+    deps: ApiDependencies, client: ClientAccessor, document_id: str
+) -> Document:
     """One of THIS client's uploads on their case. A staff upload, another
     client's (the other spouse's on a joint case), or a document of another
     case all answer the same 404 as one that never existed."""
-    _, document_store, _, _, _ = _stores()
+    _, document_store, _, _, _ = _stores(deps)
     document = document_store.get(client.case_id, document_id)
     if (
         document is None
@@ -142,63 +138,60 @@ def _own_upload_or_404(client: ClientAccessor, document_id: str) -> Document:
     return document
 
 
-@blueprint.get("/v1/portal/document-requests")
-@require_client
-def portal_document_requests_route() -> ResponseReturnValue:
+@router.get("/v1/portal/document-requests")
+def portal_document_requests_route(
+    client: Client, deps: Deps
+) -> wire.PortalDocumentRequests:
     """The documents the firm asked this client for, each with its status and
     the client's own uploads against it, and the same progress staff see.
     Every request on the case, waived ones included — "no longer needed" is
     something the client should be told rather than left to infer."""
-    client = current_client()
-    case_id = _bound_case(client, "portal.read")
-    _, document_store, _, request_store, _ = _stores()
+    case_id = _bound_case(deps, client, "portal.read")
+    _, document_store, _, request_store, _ = _stores(deps)
     requests = request_store.list_for_case(case_id)
     own = [
         document
         for document in document_store.list_for_case(case_id)
         if document.channel == CHANNEL_CLIENT and document.uploaded_by == client.subject
     ]
-    return (
-        jsonify(
-            {
-                "requests": [
-                    portal_request_json(
-                        item,
-                        [
-                            portal_document_json(d)
-                            for d in own
-                            if d.request_id == item.id
-                        ],
-                    )
-                    for item in requests
-                ],
-                "progress": progress_json(progress(requests)),
-            }
-        ),
-        200,
+    return wire.PortalDocumentRequests(
+        requests=[
+            wire.PortalDocumentRequest.model_validate(
+                portal_request_json(
+                    item,
+                    [portal_document_json(d) for d in own if d.request_id == item.id],
+                )
+            )
+            for item in requests
+        ],
+        progress=Progress.model_validate(progress_json(progress(requests))),
     )
 
 
-@blueprint.post("/v1/portal/documents")
-@require_client
-def portal_create_document_route() -> ResponseReturnValue:
+@router.post(
+    "/v1/portal/documents",
+    status_code=201,
+    dependencies=[Depends(max_body(MAX_REQUEST_BYTES))],
+)
+def portal_create_document_route(
+    body: wire.PortalDocumentUploadRequest, client: Client, deps: Deps
+) -> wire.PortalDocumentUploadTicket:
     """Authorise one upload against one of the case's requests:
     `{requestId, fileName, contentType, byteSize}`. The kind is the
     request's. Answers like the staff route — the record, `pending`, and the
     `upload` block — in the client's projection."""
-    client = current_client()
-    _, document_store, _, _, _ = _stores()
+    _, document_store, _, _, _ = _stores(deps)
 
     # Body before the case, routes/documents.py's order and reason.
-    body = _json_body()
-    request_id = body.get("requestId")
+    sent = body.model_dump(by_alias=True, exclude_unset=True)
+    request_id = sent.get("requestId")
     if not isinstance(request_id, str) or not request_id:
         raise FieldValidationError(
             {"requestId": "Choose the document this upload is for."}
         )
-    case_id = _bound_case(client, "document.create")
-    answered = open_request_or_400(case_id, request_id)
-    draft = parse_document_upload(body, kind=answered.kind)
+    case_id = _bound_case(deps, client, "document.create")
+    answered = open_request_or_400(deps, case_id, request_id)
+    draft = parse_document_upload(sent, kind=answered.kind)
 
     document = create_document(
         draft,
@@ -208,28 +201,30 @@ def portal_create_document_route() -> ResponseReturnValue:
         request_id=answered.id,
     )
     document_store.create(document)
-    upload = upload_block(document)
+    upload = upload_block(deps, document)
     logger.info(
         "client document created",
         extra={"document_id": document.id, "request_id": answered.id},
     )
-    return (
-        jsonify({"document": portal_document_json(document), "upload": upload}),
-        201,
+    return wire.PortalDocumentUploadTicket(
+        document=wire.PortalDocument.model_validate(portal_document_json(document)),
+        upload=upload,
     )
 
 
-@blueprint.post("/v1/portal/documents/<document_id>/complete")
-@require_client
-def portal_complete_document_route(document_id: str) -> ResponseReturnValue:
+@router.post(
+    "/v1/portal/documents/{document_id}/complete", responses=responses(404, 409)
+)
+def portal_complete_document_route(
+    document_id: str, client: Client, deps: Deps
+) -> wire.PortalConfirmedDocument:
     """The client says the PUT finished: the staff route's three steps
     (HeadObject, clear the tag, write `stored`), then the request it answers
     is received. Idempotent throughout."""
-    client = current_client()
-    _, document_store, blobs, _, _ = _stores()
+    _, document_store, blobs, _, _ = _stores(deps)
 
-    _bound_case(client, "document.create")
-    document = _own_upload_or_404(client, document_id)
+    _bound_case(deps, client, "document.create")
+    document = _own_upload_or_404(deps, client, document_id)
 
     stored = blobs.stat(document.storage_ref)
     if stored is None:
@@ -242,9 +237,11 @@ def portal_complete_document_route(document_id: str) -> ResponseReturnValue:
     if document_store.update(confirmed) is None:
         raise NotFoundError("document not found")
 
-    satisfy_request(confirmed)
+    satisfy_request(deps, confirmed)
     # A no-op for this channel — the function's own first line — kept so
     # the one place that decides auto-extraction decides it for both routes.
-    _trigger_extraction(confirmed, accepted_by=client.subject)
+    _trigger_extraction(deps, confirmed, accepted_by=client.subject)
     logger.info("client document completed", extra={"document_id": document_id})
-    return jsonify({"document": portal_document_json(confirmed)}), 200
+    return wire.PortalConfirmedDocument(
+        document=wire.PortalDocument.model_validate(portal_document_json(confirmed))
+    )
