@@ -14,10 +14,10 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from insolvia_api.api.routes.exemption_analysis import exemption_analysis
 from insolvia_api.core.exemption_analysis import (
     ExemptionCase,
     analyse,
-    analysis_json,
     compute_lookbacks,
     election_refusal,
     resolution_date,
@@ -507,7 +507,7 @@ def test_the_730_day_domicile_rule_warns_when_a_prior_address_overlaps(entries, 
 
 def test_the_json_carries_money_as_strings_and_null_for_unknown():
     bare = ("asset-bare", AssetBody(category="cash"))
-    body = analysis_json(
+    body = exemption_analysis(
         analysis(
             state="FL",
             assets=(HOUSE, bare),
@@ -515,7 +515,7 @@ def test_the_json_carries_money_as_strings_and_null_for_unknown():
                 claim("e-1", "asset-house", "Fla. Const. art. X, § 4(a)(2)", "1000.00"),
             ),
         )
-    )
+    ).model_dump(by_alias=True, exclude_unset=True)
     assert body["asOf"] == "2026-09-16"
     assert body["asOfSource"] == "today"
     assert body["election"]["effective"] == "state_and_federal_nonbankruptcy"

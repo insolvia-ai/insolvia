@@ -59,7 +59,7 @@ function klass(key: string, label: string, rows: readonly Record<string, unknown
   };
 }
 
-/** `plan_calculation_json` for a feasible plan that clears the floor. */
+/** `schemas/plan.PlanCalculation` for a feasible plan that clears the floor. */
 const FEASIBLE = {
   planPresent: true,
   chapter: 13,

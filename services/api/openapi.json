@@ -441,6 +441,77 @@
         "title": "Asset",
         "type": "object"
       },
+      "AssetClaim": {
+        "properties": {
+          "acquiredWithin1215Days": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquiredwithin1215Days"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "claimed": {
+            "title": "Claimed",
+            "type": "string"
+          },
+          "claimsFullFmv": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimsfullfmv"
+          },
+          "exemptionId": {
+            "title": "Exemptionid",
+            "type": "string"
+          },
+          "knownStatute": {
+            "title": "Knownstatute",
+            "type": "boolean"
+          },
+          "statuteCitation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statutecitation"
+          }
+        },
+        "required": [
+          "exemptionId",
+          "statuteCitation",
+          "amount",
+          "claimsFullFmv",
+          "acquiredWithin1215Days",
+          "claimed",
+          "knownStatute"
+        ],
+        "title": "AssetClaim",
+        "type": "object"
+      },
       "AssetDraft": {
         "additionalProperties": true,
         "properties": {
@@ -641,6 +712,122 @@
         "title": "AssetDraft",
         "type": "object"
       },
+      "AssetExemptions": {
+        "properties": {
+          "assetId": {
+            "title": "Assetid",
+            "type": "string"
+          },
+          "capApplied": {
+            "title": "Capapplied",
+            "type": "boolean"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "claimed": {
+            "title": "Claimed",
+            "type": "string"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/AssetClaim"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
+          "currentValue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentvalue"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "homesteadCap": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Homesteadcap"
+          },
+          "liens": {
+            "title": "Liens",
+            "type": "string"
+          },
+          "netEquity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Netequity"
+          },
+          "suggestions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Suggestions",
+            "type": "object"
+          },
+          "unexempt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unexempt"
+          }
+        },
+        "required": [
+          "assetId",
+          "description",
+          "category",
+          "currentValue",
+          "liens",
+          "netEquity",
+          "claimed",
+          "unexempt",
+          "homesteadCap",
+          "capApplied",
+          "claims",
+          "suggestions"
+        ],
+        "title": "AssetExemptions",
+        "type": "object"
+      },
       "AssetLiens": {
         "properties": {
           "assetId": {
@@ -723,6 +910,72 @@
         "title": "Assignees",
         "type": "object"
       },
+      "BestInterests": {
+        "properties": {
+          "liquidationPercentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidationpercentage"
+          },
+          "passes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passes"
+          },
+          "planPercentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planpercentage"
+          },
+          "planUnsecuredValue": {
+            "title": "Planunsecuredvalue",
+            "type": "string"
+          },
+          "presentValueRate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presentvaluerate"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "planPercentage",
+          "liquidationPercentage",
+          "planUnsecuredValue",
+          "presentValueRate",
+          "passes",
+          "rule"
+        ],
+        "title": "BestInterests",
+        "type": "object"
+      },
       "BusinessConnection": {
         "additionalProperties": true,
         "properties": {
@@ -796,6 +1049,51 @@
           }
         },
         "title": "BusinessConnection",
+        "type": "object"
+      },
+      "CalendarFeedToken": {
+        "description": "The secret, returned ONCE, inside the feed URL; only its hash is\nstored.",
+        "properties": {
+          "feedPath": {
+            "title": "Feedpath",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "feedPath"
+        ],
+        "title": "CalendarFeedToken",
+        "type": "object"
+      },
+      "CalendarWindow": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "from": {
+            "title": "From",
+            "type": "string"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "events"
+        ],
+        "title": "CalendarWindow",
         "type": "object"
       },
       "Case": {
@@ -1358,6 +1656,61 @@
           "cases"
         ],
         "title": "Cases",
+        "type": "object"
+      },
+      "Chapter13Verdict": {
+        "properties": {
+          "commitmentAnnualMedian": {
+            "title": "Commitmentannualmedian",
+            "type": "string"
+          },
+          "commitmentAnnualizedIncome": {
+            "title": "Commitmentannualizedincome",
+            "type": "string"
+          },
+          "commitmentMaritalAdjustment": {
+            "title": "Commitmentmaritaladjustment",
+            "type": "string"
+          },
+          "commitmentMonthlyIncome": {
+            "title": "Commitmentmonthlyincome",
+            "type": "string"
+          },
+          "commitmentPeriodMonths": {
+            "title": "Commitmentperiodmonths",
+            "type": "integer"
+          },
+          "commitmentSource": {
+            "title": "Commitmentsource",
+            "type": "string"
+          },
+          "disposableIncomeRequired": {
+            "title": "Disposableincomerequired",
+            "type": "boolean"
+          },
+          "monthlyDisposableIncome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthlydisposableincome"
+          }
+        },
+        "required": [
+          "commitmentPeriodMonths",
+          "commitmentSource",
+          "commitmentMaritalAdjustment",
+          "commitmentMonthlyIncome",
+          "commitmentAnnualizedIncome",
+          "commitmentAnnualMedian",
+          "disposableIncomeRequired",
+          "monthlyDisposableIncome"
+        ],
+        "title": "Chapter13Verdict",
         "type": "object"
       },
       "CharitableContribution": {
@@ -2211,6 +2564,81 @@
         "title": "Claims",
         "type": "object"
       },
+      "ClassSummary": {
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "string"
+          },
+          "firstMonth": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firstmonth"
+          },
+          "interest": {
+            "title": "Interest",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "lastMonth": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastmonth"
+          },
+          "payout": {
+            "title": "Payout",
+            "type": "string"
+          },
+          "principal": {
+            "title": "Principal",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "unpaid": {
+            "title": "Unpaid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "allowed",
+          "principal",
+          "interest",
+          "payout",
+          "unpaid",
+          "firstMonth",
+          "lastMonth",
+          "rows"
+        ],
+        "title": "ClassSummary",
+        "type": "object"
+      },
       "ClientCase": {
         "properties": {
           "case": {
@@ -2358,6 +2786,229 @@
           }
         },
         "title": "ClosedAccount",
+        "type": "object"
+      },
+      "Cmi": {
+        "properties": {
+          "annualized": {
+            "title": "Annualized",
+            "type": "string"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/CmiColumn"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "combinedMonthlyTotal": {
+            "title": "Combinedmonthlytotal",
+            "type": "string"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/CmiGap"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "window": {
+            "$ref": "#/components/schemas/CmiWindow"
+          }
+        },
+        "required": [
+          "window",
+          "columns",
+          "combinedMonthlyTotal",
+          "annualized",
+          "gaps",
+          "problems"
+        ],
+        "title": "Cmi",
+        "type": "object"
+      },
+      "CmiColumn": {
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/CmiLine"
+            },
+            "title": "Excluded",
+            "type": "array"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CmiLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "monthlyTotal": {
+            "title": "Monthlytotal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "lines",
+          "excluded",
+          "monthlyTotal"
+        ],
+        "title": "CmiColumn",
+        "type": "object"
+      },
+      "CmiEntry": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "receivedOn": {
+            "title": "Receivedon",
+            "type": "string"
+          }
+        },
+        "required": [
+          "receivedOn",
+          "amount",
+          "description"
+        ],
+        "title": "CmiEntry",
+        "type": "object"
+      },
+      "CmiGap": {
+        "properties": {
+          "employer": {
+            "title": "Employer",
+            "type": "string"
+          },
+          "months": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Months",
+            "type": "array"
+          }
+        },
+        "required": [
+          "employer",
+          "months"
+        ],
+        "title": "CmiGap",
+        "type": "object"
+      },
+      "CmiLine": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "citation": {
+            "title": "Citation",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/CmiEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "expensesMonthlyAverage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expensesmonthlyaverage"
+          },
+          "grossMonthlyAverage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grossmonthlyaverage"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "monthlyAverage": {
+            "title": "Monthlyaverage",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "totalReceived": {
+            "title": "Totalreceived",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "label",
+          "totalReceived",
+          "monthlyAverage",
+          "citation",
+          "note",
+          "entries"
+        ],
+        "title": "CmiLine",
+        "type": "object"
+      },
+      "CmiWindow": {
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "filingDate": {
+            "title": "Filingdate",
+            "type": "string"
+          },
+          "months": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filingDate",
+          "start",
+          "end",
+          "months"
+        ],
+        "title": "CmiWindow",
         "type": "object"
       },
       "Codebtor": {
@@ -2592,6 +3243,38 @@
           "signatureBlock"
         ],
         "title": "Colleague",
+        "type": "object"
+      },
+      "CommitmentPeriod": {
+        "properties": {
+          "months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "months",
+          "source"
+        ],
+        "title": "CommitmentPeriod",
         "type": "object"
       },
       "CommunityHouseholdMember": {
@@ -3458,6 +4141,24 @@
         "title": "Creditors",
         "type": "object"
       },
+      "Debt": {
+        "properties": {
+          "nonpriorityUnsecuredTotal": {
+            "title": "Nonpriorityunsecuredtotal",
+            "type": "string"
+          },
+          "priorityTotal": {
+            "title": "Prioritytotal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "priorityTotal",
+          "nonpriorityUnsecuredTotal"
+        ],
+        "title": "Debt",
+        "type": "object"
+      },
       "Debtor": {
         "additionalProperties": true,
         "properties": {
@@ -4118,6 +4819,105 @@
         "title": "Division",
         "type": "object"
       },
+      "Election": {
+        "properties": {
+          "effective": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective"
+          },
+          "optOutCitation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Optoutcitation"
+          },
+          "optedOut": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Optedout"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ElectionOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "stored": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stored"
+          }
+        },
+        "required": [
+          "stored",
+          "effective",
+          "state",
+          "optedOut",
+          "optOutCitation",
+          "options"
+        ],
+        "title": "Election",
+        "type": "object"
+      },
+      "ElectionOption": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "schemeId": {
+            "title": "Schemeid",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "schemeId",
+          "name"
+        ],
+        "title": "ElectionOption",
+        "type": "object"
+      },
       "Employment": {
         "additionalProperties": true,
         "properties": {
@@ -4339,6 +5139,98 @@
         "title": "Employments",
         "type": "object"
       },
+      "EntryAvailability": {
+        "description": "One statute of the elected scheme, and what this case has used of it.",
+        "properties": {
+          "available": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available"
+          },
+          "carryover": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carryover"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "citation": {
+            "title": "Citation",
+            "type": "string"
+          },
+          "claimed": {
+            "title": "Claimed",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "entryId": {
+            "title": "Entryid",
+            "type": "string"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "perItemAmount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peritemamount"
+          },
+          "unlimited": {
+            "title": "Unlimited",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "entryId",
+          "category",
+          "description",
+          "citation",
+          "unlimited",
+          "limit",
+          "perItemAmount",
+          "carryover",
+          "claimed",
+          "available",
+          "notes"
+        ],
+        "title": "EntryAvailability",
+        "type": "object"
+      },
       "EnvironmentalNotice": {
         "additionalProperties": true,
         "properties": {
@@ -4501,6 +5393,249 @@
         "title": "ErrorBody",
         "type": "object"
       },
+      "Event": {
+        "properties": {
+          "all_day": {
+            "title": "All Day",
+            "type": "boolean"
+          },
+          "attendees": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Attendees",
+            "type": "array"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "dismissed": {
+            "title": "Dismissed",
+            "type": "boolean"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "generated": {
+            "title": "Generated",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "rule_citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Citation"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start",
+          "end",
+          "all_day",
+          "attendees",
+          "generated",
+          "dismissed",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Event",
+        "type": "object"
+      },
+      "EventDismissal": {
+        "additionalProperties": true,
+        "description": "PATCH: `{\"dismissed\": bool}` and nothing else. Extra keys are KEPT so\n`core/events.parse_dismissal` can refuse them \u2014 a client that meant PUT\nfinds out rather than having its edits dropped.",
+        "properties": {
+          "dismissed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dismissed"
+          }
+        },
+        "title": "EventDismissal",
+        "type": "object"
+      },
+      "EventDraft": {
+        "description": "POST and PUT. Typed, not ruled: `core/events.parse_event` owns the\nrules and the per-field messages. `start`/`end` are dates on an all-day\nevent and instants otherwise.",
+        "properties": {
+          "all_day": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "All Day"
+          },
+          "attendees": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attendees"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "EventDraft",
+        "type": "object"
+      },
+      "EventList": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            },
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "title": "EventList",
+        "type": "object"
+      },
       "Exemption": {
         "additionalProperties": true,
         "properties": {
@@ -4596,6 +5731,72 @@
           "amended"
         ],
         "title": "Exemption",
+        "type": "object"
+      },
+      "ExemptionAnalysis": {
+        "properties": {
+          "asOf": {
+            "title": "Asof",
+            "type": "string"
+          },
+          "asOfSource": {
+            "title": "Asofsource",
+            "type": "string"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetExemptions"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "election": {
+            "$ref": "#/components/schemas/Election"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryAvailability"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/StatutoryLimit"
+            },
+            "title": "Limits",
+            "type": "array"
+          },
+          "lookbacks": {
+            "$ref": "#/components/schemas/Lookbacks"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "asOf",
+          "asOfSource",
+          "election",
+          "entries",
+          "limits",
+          "lookbacks",
+          "assets",
+          "warnings",
+          "problems"
+        ],
+        "title": "ExemptionAnalysis",
         "type": "object"
       },
       "ExemptionDraft": {
@@ -4879,6 +6080,77 @@
           "expenses"
         ],
         "title": "Expenses",
+        "type": "object"
+      },
+      "Feasibility": {
+        "properties": {
+          "exceedsScheduleJ": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exceedsschedulej"
+          },
+          "feasible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feasible"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "scheduleJExcess": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sourced"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shortfall": {
+            "title": "Shortfall",
+            "type": "string"
+          },
+          "surplus": {
+            "title": "Surplus",
+            "type": "string"
+          },
+          "totalDistributed": {
+            "title": "Totaldistributed",
+            "type": "string"
+          },
+          "totalFunding": {
+            "title": "Totalfunding",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feasible",
+          "totalFunding",
+          "totalDistributed",
+          "surplus",
+          "shortfall",
+          "reasons",
+          "scheduleJExcess",
+          "exceedsScheduleJ"
+        ],
+        "title": "Feasibility",
         "type": "object"
       },
       "FilingProfessional": {
@@ -6200,6 +7472,83 @@
         "title": "FirmUsers",
         "type": "object"
       },
+      "Funding": {
+        "properties": {
+          "basePayment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basepayment"
+          },
+          "baseSource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basesource"
+          },
+          "lumpSums": {
+            "items": {
+              "$ref": "#/components/schemas/insolvia_api__api__schemas__plan__LumpSum"
+            },
+            "title": "Lumpsums",
+            "type": "array"
+          },
+          "schedule": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduledPayment"
+            },
+            "title": "Schedule",
+            "type": "array"
+          },
+          "termMonths": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termmonths"
+          },
+          "termSource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termsource"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "termMonths",
+          "termSource",
+          "basePayment",
+          "baseSource",
+          "schedule",
+          "lumpSums",
+          "total"
+        ],
+        "title": "Funding",
+        "type": "object"
+      },
       "Gift": {
         "additionalProperties": true,
         "properties": {
@@ -6382,103 +7731,6 @@
         "title": "HeldForAnother",
         "type": "object"
       },
-      "Household": {
-        "additionalProperties": true,
-        "properties": {
-          "amended": {
-            "title": "Amended",
-            "type": "boolean"
-          },
-          "case_id": {
-            "title": "Case Id",
-            "type": "string"
-          },
-          "change_expected": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Change Expected"
-          },
-          "change_explanation": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Change Explanation"
-          },
-          "created_at": {
-            "title": "Created At",
-            "type": "string"
-          },
-          "expenses_include_others": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expenses Include Others"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "provenance": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ProvenanceEntry"
-            },
-            "title": "Provenance",
-            "type": "object"
-          },
-          "separate_household": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Separate Household"
-          },
-          "updated_at": {
-            "title": "Updated At",
-            "type": "string"
-          },
-          "which_household": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Which Household"
-          }
-        },
-        "required": [
-          "id",
-          "case_id",
-          "created_at",
-          "updated_at",
-          "provenance",
-          "amended"
-        ],
-        "title": "Household",
-        "type": "object"
-      },
       "HouseholdDraft": {
         "additionalProperties": true,
         "properties": {
@@ -6566,12 +7818,45 @@
         "title": "HouseholdDraft",
         "type": "object"
       },
+      "HouseholdSize": {
+        "description": "A size and where it came from; `null` in both until the inputs can\nanswer it.",
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "source"
+        ],
+        "title": "HouseholdSize",
+        "type": "object"
+      },
       "Households": {
         "additionalProperties": true,
         "properties": {
           "households": {
             "items": {
-              "$ref": "#/components/schemas/Household"
+              "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__Household"
             },
             "title": "Households",
             "type": "array"
@@ -7553,6 +8838,43 @@
         "title": "Invitation",
         "type": "object"
       },
+      "Jurisdiction": {
+        "properties": {
+          "county": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "County"
+          },
+          "district": {
+            "title": "District",
+            "type": "string"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "required": [
+          "state",
+          "county",
+          "district"
+        ],
+        "title": "Jurisdiction",
+        "type": "object"
+      },
       "Lawsuit": {
         "additionalProperties": true,
         "properties": {
@@ -7823,6 +9145,275 @@
         "title": "Liens",
         "type": "object"
       },
+      "Liquidation": {
+        "description": "The \u00a7 1325(a)(4) hypothetical Chapter 7.",
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/LiquidationAsset"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "available": {
+            "title": "Available",
+            "type": "string"
+          },
+          "exemptionsTotal": {
+            "title": "Exemptionstotal",
+            "type": "string"
+          },
+          "liensTotal": {
+            "title": "Lienstotal",
+            "type": "string"
+          },
+          "otherCosts": {
+            "title": "Othercosts",
+            "type": "string"
+          },
+          "otherCostsSource": {
+            "title": "Othercostssource",
+            "type": "string"
+          },
+          "percentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentage"
+          },
+          "pool": {
+            "items": {
+              "$ref": "#/components/schemas/PoolClaim"
+            },
+            "title": "Pool",
+            "type": "array"
+          },
+          "poolTotal": {
+            "title": "Pooltotal",
+            "type": "string"
+          },
+          "priorityTotal": {
+            "title": "Prioritytotal",
+            "type": "string"
+          },
+          "propertyTotal": {
+            "title": "Propertytotal",
+            "type": "string"
+          },
+          "trusteeCommission": {
+            "title": "Trusteecommission",
+            "type": "string"
+          },
+          "trusteeCommissionRule": {
+            "title": "Trusteecommissionrule",
+            "type": "string"
+          },
+          "unexemptTotal": {
+            "title": "Unexempttotal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assets",
+          "propertyTotal",
+          "liensTotal",
+          "exemptionsTotal",
+          "unexemptTotal",
+          "trusteeCommission",
+          "trusteeCommissionRule",
+          "otherCosts",
+          "otherCostsSource",
+          "priorityTotal",
+          "available",
+          "pool",
+          "poolTotal",
+          "percentage"
+        ],
+        "title": "Liquidation",
+        "type": "object"
+      },
+      "LiquidationAsset": {
+        "properties": {
+          "assetId": {
+            "title": "Assetid",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "exempt": {
+            "title": "Exempt",
+            "type": "string"
+          },
+          "liens": {
+            "title": "Liens",
+            "type": "string"
+          },
+          "unexempt": {
+            "title": "Unexempt",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assetId",
+          "description",
+          "value",
+          "liens",
+          "exempt",
+          "unexempt"
+        ],
+        "title": "LiquidationAsset",
+        "type": "object"
+      },
+      "LocalStandards": {
+        "properties": {
+          "housingMortgageRent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Housingmortgagerent"
+          },
+          "housingNonMortgage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Housingnonmortgage"
+          },
+          "releaseId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Releaseid"
+          },
+          "transportationOperatingOneCar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transportationoperatingonecar"
+          },
+          "transportationOperatingTwoCars": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transportationoperatingtwocars"
+          },
+          "transportationOwnershipOneCar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transportationownershiponecar"
+          },
+          "transportationOwnershipTwoCars": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transportationownershiptwocars"
+          },
+          "transportationPublicNational": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transportationpublicnational"
+          }
+        },
+        "required": [
+          "releaseId",
+          "housingNonMortgage",
+          "housingMortgageRent",
+          "transportationPublicNational",
+          "transportationOwnershipOneCar",
+          "transportationOwnershipTwoCars",
+          "transportationOperatingOneCar",
+          "transportationOperatingTwoCars"
+        ],
+        "title": "LocalStandards",
+        "type": "object"
+      },
+      "Lookbacks": {
+        "properties": {
+          "domicilePeriodStart": {
+            "title": "Domicileperiodstart",
+            "type": "string"
+          },
+          "section522o": {
+            "title": "Section522O",
+            "type": "string"
+          },
+          "section522p": {
+            "title": "Section522P",
+            "type": "string"
+          },
+          "section522q": {
+            "title": "Section522Q",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section522o",
+          "section522p",
+          "section522q",
+          "domicilePeriodStart"
+        ],
+        "title": "Lookbacks",
+        "type": "object"
+      },
       "Loss": {
         "additionalProperties": true,
         "properties": {
@@ -7874,7 +9465,7 @@
         "title": "Loss",
         "type": "object"
       },
-      "LumpSum": {
+      "LumpSum-Input": {
         "additionalProperties": true,
         "properties": {
           "amount": {
@@ -7963,6 +9554,31 @@
           }
         },
         "title": "MaritalAdjustmentItem",
+        "type": "object"
+      },
+      "MaritalFilingStatus": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "source"
+        ],
+        "title": "MaritalFilingStatus",
         "type": "object"
       },
       "MaritalStatus": {
@@ -8205,6 +9821,116 @@
           }
         },
         "title": "MeUpdate",
+        "type": "object"
+      },
+      "MeansTest": {
+        "properties": {
+          "asOf": {
+            "title": "Asof",
+            "type": "string"
+          },
+          "asOfSource": {
+            "title": "Asofsource",
+            "type": "string"
+          },
+          "chapter": {
+            "title": "Chapter",
+            "type": "integer"
+          },
+          "chapter13": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Chapter13Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cmi": {
+            "$ref": "#/components/schemas/Cmi"
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MedianComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "debt": {
+            "$ref": "#/components/schemas/Debt"
+          },
+          "determinedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Determinedby"
+          },
+          "exemptions": {
+            "$ref": "#/components/schemas/PresumptionExemptions"
+          },
+          "household": {
+            "$ref": "#/components/schemas/insolvia_api__api__schemas__means_test__Household"
+          },
+          "jurisdiction": {
+            "$ref": "#/components/schemas/Jurisdiction"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/MeansTestLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "maritalFilingStatus": {
+            "$ref": "#/components/schemas/MaritalFilingStatus"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "releaseIds": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Releaseids",
+            "type": "object"
+          }
+        },
+        "required": [
+          "asOf",
+          "asOfSource",
+          "chapter",
+          "releaseIds",
+          "jurisdiction",
+          "maritalFilingStatus",
+          "household",
+          "exemptions",
+          "cmi",
+          "debt",
+          "comparison",
+          "outcome",
+          "determinedBy",
+          "lines",
+          "chapter13",
+          "problems"
+        ],
+        "title": "MeansTest",
         "type": "object"
       },
       "MeansTestInput": {
@@ -9268,6 +10994,82 @@
         "title": "MeansTestInputs",
         "type": "object"
       },
+      "MeansTestLine": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "form": {
+            "title": "Form",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "line": {
+            "title": "Line",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "form",
+          "line",
+          "label",
+          "amount",
+          "source"
+        ],
+        "title": "MeansTestLine",
+        "type": "object"
+      },
+      "MedianComparison": {
+        "properties": {
+          "aboveMedian": {
+            "title": "Abovemedian",
+            "type": "boolean"
+          },
+          "annualMedian": {
+            "title": "Annualmedian",
+            "type": "string"
+          },
+          "annualizedCmi": {
+            "title": "Annualizedcmi",
+            "type": "string"
+          },
+          "householdSize": {
+            "title": "Householdsize",
+            "type": "integer"
+          },
+          "monthlyCmi": {
+            "title": "Monthlycmi",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "householdSize",
+          "monthlyCmi",
+          "annualizedCmi",
+          "annualMedian",
+          "aboveMedian",
+          "source"
+        ],
+        "title": "MedianComparison",
+        "type": "object"
+      },
       "MergedClients": {
         "properties": {
           "client": {
@@ -9282,6 +11084,62 @@
           "merged"
         ],
         "title": "MergedClients",
+        "type": "object"
+      },
+      "NationalStandards": {
+        "properties": {
+          "allowance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowance"
+          },
+          "oopHealthcare65AndOlder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oophealthcare65Andolder"
+          },
+          "oopHealthcareUnder65": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oophealthcareunder65"
+          },
+          "releaseId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Releaseid"
+          }
+        },
+        "required": [
+          "releaseId",
+          "allowance",
+          "oopHealthcareUnder65",
+          "oopHealthcare65AndOlder"
+        ],
+        "title": "NationalStandards",
         "type": "object"
       },
       "Note": {
@@ -10308,6 +12166,131 @@
         "title": "PayPeriodRecords",
         "type": "object"
       },
+      "PayoutRow": {
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "string"
+          },
+          "claimId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimid"
+          },
+          "firstMonth": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firstmonth"
+          },
+          "interest": {
+            "title": "Interest",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "lastMonth": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastmonth"
+          },
+          "monthlyPayment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthlypayment"
+          },
+          "monthsPaid": {
+            "title": "Monthspaid",
+            "type": "integer"
+          },
+          "payout": {
+            "title": "Payout",
+            "type": "string"
+          },
+          "principal": {
+            "title": "Principal",
+            "type": "string"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "treatment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Treatment"
+          },
+          "unpaid": {
+            "title": "Unpaid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "claimId",
+          "treatment",
+          "allowed",
+          "monthlyPayment",
+          "rate",
+          "principal",
+          "interest",
+          "payout",
+          "firstMonth",
+          "lastMonth",
+          "monthsPaid",
+          "unpaid",
+          "source"
+        ],
+        "title": "PayoutRow",
+        "type": "object"
+      },
       "Petition": {
         "additionalProperties": true,
         "properties": {
@@ -10728,7 +12711,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/LumpSum"
+                  "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__LumpSum"
                 },
                 "type": "array"
               },
@@ -10910,6 +12893,84 @@
         "title": "Plan",
         "type": "object"
       },
+      "PlanCalculation": {
+        "properties": {
+          "bestInterests": {
+            "$ref": "#/components/schemas/BestInterests"
+          },
+          "chapter": {
+            "title": "Chapter",
+            "type": "integer"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/ClassSummary"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "commitmentPeriod": {
+            "$ref": "#/components/schemas/CommitmentPeriod"
+          },
+          "feasibility": {
+            "$ref": "#/components/schemas/Feasibility"
+          },
+          "funding": {
+            "$ref": "#/components/schemas/Funding"
+          },
+          "liquidation": {
+            "$ref": "#/components/schemas/Liquidation"
+          },
+          "planPresent": {
+            "title": "Planpresent",
+            "type": "boolean"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "trusteePercentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trusteepercentage"
+          },
+          "unsecured": {
+            "$ref": "#/components/schemas/Unsecured"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "planPresent",
+          "chapter",
+          "commitmentPeriod",
+          "funding",
+          "trusteePercentage",
+          "classes",
+          "unsecured",
+          "feasibility",
+          "liquidation",
+          "bestInterests",
+          "warnings",
+          "problems"
+        ],
+        "title": "PlanCalculation",
+        "type": "object"
+      },
       "PlanDraft": {
         "additionalProperties": true,
         "properties": {
@@ -10972,7 +13033,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/LumpSum"
+                  "$ref": "#/components/schemas/LumpSum-Input"
                 },
                 "type": "array"
               },
@@ -11149,6 +13210,56 @@
         "title": "PlanDraft",
         "type": "object"
       },
+      "PlanScenario": {
+        "description": "One unsaved alternative. `plan` is the `plans` record's own body,\nvalidated by its own parser (`parse_plan`) exactly as the collection\nroute validates it; its fields are that record's, not this route's.",
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          }
+        },
+        "title": "PlanScenario",
+        "type": "object"
+      },
+      "PlanScenarios": {
+        "properties": {
+          "scenarios": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PlanScenario"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenarios"
+          }
+        },
+        "title": "PlanScenarios",
+        "type": "object"
+      },
       "Plans": {
         "additionalProperties": true,
         "properties": {
@@ -11164,6 +13275,34 @@
           "plans"
         ],
         "title": "Plans",
+        "type": "object"
+      },
+      "PoolClaim": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "claimId": {
+            "title": "Claimid",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claimId",
+          "label",
+          "amount",
+          "source"
+        ],
+        "title": "PoolClaim",
         "type": "object"
       },
       "PortalClient": {
@@ -11327,6 +13466,61 @@
           "questions"
         ],
         "title": "PortalSection",
+        "type": "object"
+      },
+      "PresumptionExemptions": {
+        "properties": {
+          "applied": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied"
+          },
+          "available": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Available",
+            "type": "array"
+          },
+          "disabledVeteran": {
+            "title": "Disabledveteran",
+            "type": "boolean"
+          },
+          "nonConsumerDebts": {
+            "title": "Nonconsumerdebts",
+            "type": "boolean"
+          },
+          "reservistNationalGuard": {
+            "title": "Reservistnationalguard",
+            "type": "boolean"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule"
+          }
+        },
+        "required": [
+          "nonConsumerDebts",
+          "disabledVeteran",
+          "reservistNationalGuard",
+          "applied",
+          "rule",
+          "available"
+        ],
+        "title": "PresumptionExemptions",
         "type": "object"
       },
       "PriorAddress": {
@@ -12334,6 +14528,64 @@
         "title": "SafeDepositBox",
         "type": "object"
       },
+      "ScenarioResult": {
+        "properties": {
+          "calculation": {
+            "$ref": "#/components/schemas/PlanCalculation"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "label",
+          "calculation"
+        ],
+        "title": "ScenarioResult",
+        "type": "object"
+      },
+      "ScenarioResults": {
+        "properties": {
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioResult"
+            },
+            "title": "Scenarios",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scenarios"
+        ],
+        "title": "ScenarioResults",
+        "type": "object"
+      },
+      "ScheduledPayment": {
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "payment": {
+            "title": "Payment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "payment"
+        ],
+        "title": "ScheduledPayment",
+        "type": "object"
+      },
       "SectionSetting": {
         "properties": {
           "enabled": {
@@ -13087,6 +15339,24 @@
         "title": "SoleProprietorships",
         "type": "object"
       },
+      "Sourced": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "source"
+        ],
+        "title": "Sourced",
+        "type": "object"
+      },
       "SpecialCircumstanceItem": {
         "additionalProperties": true,
         "properties": {
@@ -13125,6 +15395,83 @@
           }
         },
         "title": "SpecialCircumstanceItem",
+        "type": "object"
+      },
+      "Standards": {
+        "properties": {
+          "asOf": {
+            "title": "Asof",
+            "type": "string"
+          },
+          "county": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "County"
+          },
+          "householdSize": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Householdsize"
+          },
+          "jurisdictionSource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jurisdictionsource"
+          },
+          "localStandards": {
+            "$ref": "#/components/schemas/LocalStandards"
+          },
+          "nationalStandards": {
+            "$ref": "#/components/schemas/NationalStandards"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "required": [
+          "asOf",
+          "state",
+          "county",
+          "householdSize",
+          "jurisdictionSource",
+          "nationalStandards",
+          "localStandards",
+          "problems"
+        ],
+        "title": "Standards",
         "type": "object"
       },
       "StatusChange": {
@@ -13180,6 +15527,34 @@
           "history"
         ],
         "title": "StatusHistory",
+        "type": "object"
+      },
+      "StatutoryLimit": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "citation": {
+            "title": "Citation",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "limitId": {
+            "title": "Limitid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "limitId",
+          "citation",
+          "description",
+          "amount"
+        ],
+        "title": "StatutoryLimit",
         "type": "object"
       },
       "StepPayment": {
@@ -13275,6 +15650,260 @@
         "title": "StorageUnit",
         "type": "object"
       },
+      "Task": {
+        "properties": {
+          "assigneeSubject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigneesubject"
+          },
+          "caseId": {
+            "title": "Caseid",
+            "type": "string"
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completedat"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "title": "Createdby",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "dueDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duedate"
+          },
+          "formSeries": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formseries"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "boolean"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "caseId",
+          "subject",
+          "done",
+          "overdue",
+          "createdAt",
+          "updatedAt",
+          "createdBy"
+        ],
+        "title": "Task",
+        "type": "object"
+      },
+      "TaskCreation": {
+        "description": "Typed, not ruled: `insolvia_core.tasks.parse_task_creation` owns the\nrules and the per-field messages.",
+        "properties": {
+          "assigneeSubject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigneesubject"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "dueDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duedate"
+          },
+          "formSeries": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formseries"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "title": "TaskCreation",
+        "type": "object"
+      },
+      "TaskList": {
+        "properties": {
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tasks"
+        ],
+        "title": "TaskList",
+        "type": "object"
+      },
+      "TaskUpdate": {
+        "description": "Only the keys sent change; `null` clears an optional one\n(`insolvia_core.tasks.parse_task_update`).",
+        "properties": {
+          "assigneeSubject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigneesubject"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "done": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done"
+          },
+          "dueDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duedate"
+          },
+          "formSeries": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formseries"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "title": "TaskUpdate",
+        "type": "object"
+      },
       "TaxIdInput": {
         "additionalProperties": true,
         "description": "`{kind, value}` for a number being entered, `{kind, last_four}` to\nkeep the stored one (`insolvia_core.tax_ids.parse_tax_id`).",
@@ -13334,6 +15963,63 @@
           "last_four"
         ],
         "title": "TaxIdView",
+        "type": "object"
+      },
+      "Unsecured": {
+        "properties": {
+          "percentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentage"
+          },
+          "pool": {
+            "items": {
+              "$ref": "#/components/schemas/PoolClaim"
+            },
+            "title": "Pool",
+            "type": "array"
+          },
+          "poolTotal": {
+            "title": "Pooltotal",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "targetSource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetsource"
+          }
+        },
+        "required": [
+          "pool",
+          "poolTotal",
+          "target",
+          "targetSource",
+          "percentage"
+        ],
+        "title": "Unsecured",
         "type": "object"
       },
       "UnsubscribeRequest": {
@@ -13486,6 +16172,154 @@
           }
         },
         "title": "WaitlistSubmission",
+        "type": "object"
+      },
+      "insolvia_api__api__schemas__case_entities__Household": {
+        "additionalProperties": true,
+        "properties": {
+          "amended": {
+            "title": "Amended",
+            "type": "boolean"
+          },
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "change_expected": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Expected"
+          },
+          "change_explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Explanation"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "expenses_include_others": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expenses Include Others"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "provenance": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ProvenanceEntry"
+            },
+            "title": "Provenance",
+            "type": "object"
+          },
+          "separate_household": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Separate Household"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "which_household": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Which Household"
+          }
+        },
+        "required": [
+          "id",
+          "case_id",
+          "created_at",
+          "updated_at",
+          "provenance",
+          "amended"
+        ],
+        "title": "Household",
+        "type": "object"
+      },
+      "insolvia_api__api__schemas__case_entities__LumpSum": {
+        "additionalProperties": true,
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          }
+        },
+        "title": "LumpSum",
         "type": "object"
       },
       "insolvia_api__api__schemas__case_entities__NoticeParty": {
@@ -13800,6 +16634,85 @@
         ],
         "title": "NoticeParty",
         "type": "object"
+      },
+      "insolvia_api__api__schemas__means_test__Household": {
+        "properties": {
+          "childrenUnder18": {
+            "title": "Childrenunder18",
+            "type": "integer"
+          },
+          "irsFamilySize": {
+            "$ref": "#/components/schemas/HouseholdSize"
+          },
+          "irsHousingFamilySize": {
+            "$ref": "#/components/schemas/HouseholdSize"
+          },
+          "medianHouseholdSize": {
+            "$ref": "#/components/schemas/HouseholdSize"
+          },
+          "people65OrOlder": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "People65Orolder"
+          },
+          "peopleUnder65": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peopleunder65"
+          }
+        },
+        "required": [
+          "peopleUnder65",
+          "people65OrOlder",
+          "medianHouseholdSize",
+          "irsFamilySize",
+          "irsHousingFamilySize",
+          "childrenUnder18"
+        ],
+        "title": "Household",
+        "type": "object"
+      },
+      "insolvia_api__api__schemas__plan__LumpSum": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "amount",
+          "description"
+        ],
+        "title": "LumpSum",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -13835,6 +16748,129 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/v1/calendar": {
+      "get": {
+        "description": "The events in a window, filtered per user and per case.\n\n`attendee=me` is the caller's own subject; any other value must be a\nsubject (the client passes what the directory gave it). `case_id`\nnarrows to one case \u2014 one the caller may see, or the answer is empty\nrather than a 404, because an empty month is not an oracle.",
+        "operationId": "read_calendar_v1_calendar_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "attendee",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Attendee"
+            }
+          },
+          {
+            "in": "query",
+            "name": "case_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Case Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarWindow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Calendar",
+        "tags": [
+          "calendar"
         ]
       }
     },
@@ -18705,6 +21741,601 @@
         ]
       }
     },
+    "/v1/cases/{case_id}/events": {
+      "get": {
+        "description": "A case's events \u2014 hand-made and generated, dismissed included (the\noverview shows a dismissed deadline struck through rather than gone,\nso a dismissal can be undone), in start order.",
+        "operationId": "list_case_events_v1_cases__case_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Case Events",
+        "tags": [
+          "events"
+        ]
+      },
+      "post": {
+        "operationId": "create_case_event_v1_cases__case_id__events_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Create Case Event",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/events/{event_id}": {
+      "delete": {
+        "description": "Remove a hand-made event. A generated one is refused: the engine\nwould only write it back on the next regeneration \u2014 dismiss it.",
+        "operationId": "delete_case_event_v1_cases__case_id__events__event_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Delete Case Event",
+        "tags": [
+          "events"
+        ]
+      },
+      "get": {
+        "operationId": "read_case_event_v1_cases__case_id__events__event_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Case Event",
+        "tags": [
+          "events"
+        ]
+      },
+      "patch": {
+        "description": "`{\"dismissed\": true|false}` \u2014 the one edit a generated deadline\nadmits, and allowed on a hand-made event too so the client has one\ncontrol for both.",
+        "operationId": "dismiss_case_event_v1_cases__case_id__events__event_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventDismissal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Dismiss Case Event",
+        "tags": [
+          "events"
+        ]
+      },
+      "put": {
+        "description": "Replace a hand-made event whole. A generated one answers 400 \u2014 see\nthe module docstring.",
+        "operationId": "replace_case_event_v1_cases__case_id__events__event_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Replace Case Event",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/exemption-analysis": {
+      "get": {
+        "description": "The exemption figures of one case.\n\n`VIEW_ONLY` on `INTAKE`, like the liens route: it reveals the assets,\nthe claims and the exemption records, which is what the intake\npermission already grants. Always 200 with whichever figures resolved\nand a `problems` list for the rest \u2014 a case with no debtor state or no\nelection yet is early, not broken (the standards route's shape).\nReachability is resolved under the caller's accessor and logged either\nway, and an unreachable case answers the undistinguishing 404.",
+        "operationId": "read_exemption_analysis_v1_cases__case_id__exemption_analysis_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemptionAnalysis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Exemption Analysis",
+        "tags": [
+          "exemptions"
+        ]
+      }
+    },
     "/v1/cases/{case_id}/exemptions": {
       "get": {
         "description": "Every record of the collection in one case, in creation order \u2014\nthe order the rows were added, which holds still while someone works\ndown the schedule.",
@@ -20140,7 +23771,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Household"
+                  "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__Household"
                 }
               }
             },
@@ -20314,7 +23945,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Household"
+                  "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__Household"
                 }
               }
             },
@@ -20409,7 +24040,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Household"
+                  "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__Household"
                 }
               }
             },
@@ -20917,6 +24548,84 @@
         "summary": "Replace Income Summary",
         "tags": [
           "case collections"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/means-test": {
+      "get": {
+        "description": "The means test as of the case's expected filing date.\n\nAlways 200 with whichever figures resolved and a `problems` list\nexplaining the rest \u2014 a case with no household entered yet is early,\nnot broken, and an expected filing date the datasets do not yet cover\nis a fact about the entered date (core/means_test_trace.py says why\nthat one differs from `/standards`).\n\nReachability is resolved under the caller's accessor and logged either\nway, and an unreachable case answers the undistinguishing 404 the\nid-oracle rule requires.",
+        "operationId": "read_means_test_v1_cases__case_id__means_test_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeansTest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Means Test",
+        "tags": [
+          "means test"
         ]
       }
     },
@@ -23028,6 +26737,170 @@
         "summary": "Replace Petition",
         "tags": [
           "case collections"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/plan-calculation": {
+      "get": {
+        "description": "The stored plan's figures. Always 200 on a reachable case: a case with\nno plan yet still gets its liquidation floor, and every missing input is\na `problem` beside whatever did compute.",
+        "operationId": "read_plan_calculation_v1_cases__case_id__plan_calculation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanCalculation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Plan Calculation",
+        "tags": [
+          "plan"
+        ]
+      },
+      "post": {
+        "description": "Unsaved alternatives, each calculated against the same case.\nReachability is resolved first, so a 400 is never an oracle for a case\nid the caller cannot see; the body is parsed before the case's records\nare read, so a malformed request costs no collection reads.",
+        "operationId": "calculate_plan_scenarios_v1_cases__case_id__plan_calculation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanScenarios"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioResults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Calculate Plan Scenarios",
+        "tags": [
+          "plan"
         ]
       }
     },
@@ -25599,6 +29472,84 @@
         ]
       }
     },
+    "/v1/cases/{case_id}/standards": {
+      "get": {
+        "description": "The published allowances beside Schedule J's health-care and\ntransportation lines, for the case's own jurisdiction and household.\n\nAlways 200 with whichever figures resolved and a `problems` list\nexplaining the rest \u2014 the same progressive-intake shape `/summary` uses,\nbecause a case with no county on file yet is not an error, it is early.\nA `LookupError` (no UST release effective on this date at all) is the one\nthing this route does NOT catch, for the same reason no other\nregulatory-dated module guesses past one: it becomes the generic 500,\nwhich is the honest answer to a registry that cannot describe today.",
+        "operationId": "read_standards_v1_cases__case_id__standards_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Standards"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Standards",
+        "tags": [
+          "standards"
+        ]
+      }
+    },
     "/v1/cases/{case_id}/status-history": {
       "get": {
         "description": "Every lifecycle move of this case, oldest first \u2014 who moved it, when,\nfrom what to what. Not access-logged, like the assignee list: it is a\nfact about the matter's handling, read beside the case that was.",
@@ -25752,6 +29703,428 @@
         "summary": "Read Case Summary",
         "tags": [
           "cases"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/tasks": {
+      "get": {
+        "description": "Every task of one case, in the order they were added.",
+        "operationId": "list_case_tasks_v1_cases__case_id__tasks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Case Tasks",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "post": {
+        "description": "Add one task to a case. The server mints the id and returns the stored\nrecord.",
+        "operationId": "create_case_task_v1_cases__case_id__tasks_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskCreation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Create Case Task",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/v1/cases/{case_id}/tasks/{task_id}": {
+      "delete": {
+        "operationId": "delete_case_task_v1_cases__case_id__tasks__task_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Delete Case Task",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "get": {
+        "operationId": "read_case_task_v1_cases__case_id__tasks__task_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Case Task",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "patch": {
+        "description": "Edit, reassign, complete or reopen a task \u2014 one PATCH body for all\nfour, since a case-overview row does them as one edit. See\ncore/tasks.TaskChanges and `apply_task_changes` for how `done` and\n`completedAt` move together.",
+        "operationId": "update_case_task_v1_cases__case_id__tasks__task_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Update Case Task",
+        "tags": [
+          "tasks"
         ]
       }
     },
@@ -26967,6 +31340,431 @@
         ]
       }
     },
+    "/v1/firm/events": {
+      "get": {
+        "operationId": "list_firm_events_v1_firm_events_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Firm Events",
+        "tags": [
+          "events"
+        ]
+      },
+      "post": {
+        "operationId": "create_firm_event_v1_firm_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Create Firm Event",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/v1/firm/events/{event_id}": {
+      "delete": {
+        "operationId": "delete_firm_event_v1_firm_events__event_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Delete Firm Event",
+        "tags": [
+          "events"
+        ]
+      },
+      "get": {
+        "operationId": "read_firm_event_v1_firm_events__event_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Firm Event",
+        "tags": [
+          "events"
+        ]
+      },
+      "patch": {
+        "operationId": "dismiss_firm_event_v1_firm_events__event_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventDismissal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Dismiss Firm Event",
+        "tags": [
+          "events"
+        ]
+      },
+      "put": {
+        "operationId": "replace_firm_event_v1_firm_events__event_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Replace Firm Event",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/v1/firm/questionnaire": {
       "delete": {
         "description": "Reset to defaults: delete the stored config. Idempotent \u2014 a firm\nalready on the defaults gets the same 200 and the same body, because\neither way that is where the firm now is.",
@@ -27531,6 +32329,250 @@
         "summary": "Update Me",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/v1/me/calendar-token": {
+      "delete": {
+        "operationId": "revoke_calendar_token_v1_me_calendar_token_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Revoke Calendar Token",
+        "tags": [
+          "calendar"
+        ]
+      },
+      "post": {
+        "description": "Mint the caller's feed token \u2014 or rotate it, since the row is\nreplaced and the old secret stops matching. The secret is returned ONCE,\nin this response, inside the feed URL; only its hash is stored.",
+        "operationId": "mint_calendar_token_v1_me_calendar_token_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeedToken"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Mint Calendar Token",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/v1/me/calendar.ics": {
+      "get": {
+        "description": "The caller's calendar as ICS \u2014 by feed token, or by session.\n\nNO principal dependency, on purpose and documented at the top of this\nmodule: the token path has no bearer to verify. When no token is sent\nthe ordinary session applies, through the same dependency functions and\nthe same feature gate, so a signed-in download and a subscription see\nthe same feed.",
+        "operationId": "read_calendar_feed_v1_me_calendar_ics_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid token or session"
+          },
+          "403": {
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Calendar Feed",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/v1/me/tasks": {
+      "get": {
+        "description": "Every open-or-not task across every case in the caller's firm they\ncan reach \u2014 the module docstring explains why this walks\n`CaseStore.list_for_accessor` rather than a cross-case store query.\n\n`?scope=mine` (the default) keeps only tasks assigned to the caller \u2014\nthe worklist `GET /my-tasks` and the dashboard's \"assigned to me\" view\nread. `?scope=firm` drops that filter and returns every task on every\nreachable case \u2014 the dashboard's firm-wide toggle (issue 14.7 / #359).\nNeither value widens WHICH CASES are read: `scope=firm` is not\n`access_all_cases` by another name, it is the same reachable-case walk\nwith one fewer filter applied afterwards, so a linked-only user's\n\"firm-wide\" view is still bounded by ADR 0009, exactly as `scope=mine`\nis.\n\nSorted by due date (soonest first, undated tasks last), tie-broken by\ncreation order \u2014 a worklist reads soonest-due-first; a plain per-case\nlist (`GET /v1/cases/<id>/tasks`) stays creation-order because that is the\norder a schedule was built in, a different question from what to do next.",
+        "operationId": "list_my_tasks_v1_me_tasks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scope"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List My Tasks",
+        "tags": [
+          "tasks"
         ]
       }
     },

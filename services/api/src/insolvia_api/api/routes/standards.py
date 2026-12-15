@@ -2,85 +2,69 @@
 for a case's jurisdiction and household (issue #348, the income-and-expenses
 workbench), read-only.
 
-Same shape as `case_summary.py`: a static segment sharing its prefix with the
-generic `/v1/cases/<id>/<collection>` routes, so it is registered before
-`case_entities_blueprint` in `app_factory.py` and Werkzeug's static-before-
-dynamic ranking keeps the two apart. `VIEW_ONLY` on `CASES`, matching
-`/summary`: this reads facts the caller can already see (the debtors, the
-dependents) plus a published federal table, and grants nothing.
+`VIEW_ONLY` on `CASES`, matching `/summary`: this reads facts the caller can
+already see (the debtors, the dependents) plus a published federal table, and
+grants nothing.
 """
 
 from __future__ import annotations
 
 import logging
 from datetime import date
+from typing import Annotated
 
-from flask import Blueprint, jsonify
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends
+from insolvia_core.access import Accessor
 from insolvia_core.access_log import record_access
 from insolvia_core.errors import NotFoundError
 from insolvia_core.expenses import DEPENDENT
 from insolvia_core.firms import CASES, VIEW_ONLY
-from insolvia_core.ports import AccessLog, CaseEntityStore, CaseStore, DebtorStore
 
-from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.auth import permitted
+from insolvia_api.api.dependencies import Deps
+from insolvia_api.api.errors import responses
+from insolvia_api.api.routing import WireRoute
+from insolvia_api.api.schemas import standards as wire
 from insolvia_api.core.standards import StandardsResult, resolve_standards
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("standards", __name__)
+router = APIRouter(route_class=WireRoute, tags=["standards"])
 
 
-def _stores() -> tuple[CaseStore, DebtorStore, CaseEntityStore, AccessLog]:
-    deps = dependencies()
-    if (
-        deps.case_store is None
-        or deps.debtor_store is None
-        or deps.case_entity_store is None
-        or deps.access_log is None
-    ):
-        raise RuntimeError(
-            "case store, debtor store, entity store and access log are not composed"
-        )
-    return deps.case_store, deps.debtor_store, deps.case_entity_store, deps.access_log
+def standards(result: StandardsResult) -> wire.Standards:
+    return wire.Standards(
+        as_of=result.as_of.isoformat(),
+        state=result.state,
+        county=result.county,
+        household_size=result.household_size,
+        jurisdiction_source=result.jurisdiction_source,
+        national_standards=wire.NationalStandards(
+            release_id=result.national_release_id,
+            allowance=result.national_allowance,
+            oop_healthcare_under_65=result.oop_healthcare_under_65,
+            oop_healthcare_65_and_older=result.oop_healthcare_65_and_older,
+        ),
+        local_standards=wire.LocalStandards(
+            release_id=result.local_release_id,
+            housing_non_mortgage=result.housing_non_mortgage,
+            housing_mortgage_rent=result.housing_mortgage_rent,
+            transportation_public_national=result.transportation_public_national,
+            transportation_ownership_one_car=result.transportation_ownership_one_car,
+            transportation_ownership_two_cars=result.transportation_ownership_two_cars,
+            transportation_operating_one_car=result.transportation_operating_one_car,
+            transportation_operating_two_cars=result.transportation_operating_two_cars,
+        ),
+        problems=list(result.problems),
+    )
 
 
-def _standards_json(result: StandardsResult) -> dict[str, object]:
-    """Money and jurisdiction facts as strings, `None` where a figure could
-    not resolve — the optional-key rule these routes otherwise use does not
-    apply here, because the client needs to know WHICH figure is missing to
-    label its box, not just that some are."""
-    return {
-        "asOf": result.as_of.isoformat(),
-        "state": result.state,
-        "county": result.county,
-        "householdSize": result.household_size,
-        "jurisdictionSource": result.jurisdiction_source,
-        "nationalStandards": {
-            "releaseId": result.national_release_id,
-            "allowance": result.national_allowance,
-            "oopHealthcareUnder65": result.oop_healthcare_under_65,
-            "oopHealthcare65AndOlder": result.oop_healthcare_65_and_older,
-        },
-        "localStandards": {
-            "releaseId": result.local_release_id,
-            "housingNonMortgage": result.housing_non_mortgage,
-            "housingMortgageRent": result.housing_mortgage_rent,
-            "transportationPublicNational": result.transportation_public_national,
-            "transportationOwnershipOneCar": result.transportation_ownership_one_car,
-            "transportationOwnershipTwoCars": result.transportation_ownership_two_cars,
-            "transportationOperatingOneCar": result.transportation_operating_one_car,
-            "transportationOperatingTwoCars": result.transportation_operating_two_cars,
-        },
-        "problems": list(result.problems),
-    }
-
-
-@blueprint.get("/v1/cases/<case_id>/standards")
-@require_auth
-@requires(CASES, VIEW_ONLY)
-def case_standards_route(case_id: str) -> ResponseReturnValue:
+@router.get("/v1/cases/{case_id}/standards", responses=responses(404))
+def read_standards(
+    case_id: str,
+    accessor: Annotated[Accessor, Depends(permitted(CASES, VIEW_ONLY))],
+    deps: Deps,
+) -> wire.Standards:
     """The published allowances beside Schedule J's health-care and
     transportation lines, for the case's own jurisdiction and household.
 
@@ -92,8 +76,17 @@ def case_standards_route(case_id: str) -> ResponseReturnValue:
     regulatory-dated module guesses past one: it becomes the generic 500,
     which is the honest answer to a registry that cannot describe today.
     """
-    case_store, debtor_store, entity_store, access_log = _stores()
-    accessor = current_accessor()
+    case_store, debtor_store = deps.case_store, deps.debtor_store
+    entity_store, access_log = deps.case_entity_store, deps.access_log
+    if (
+        case_store is None
+        or debtor_store is None
+        or entity_store is None
+        or access_log is None
+    ):
+        raise RuntimeError(
+            "case store, debtor store, entity store and access log are not composed"
+        )
 
     case = case_store.get(case_id, accessor=accessor)
     access_log.record(
@@ -119,4 +112,4 @@ def case_standards_route(case_id: str) -> ResponseReturnValue:
         debtors=debtors,
         dependents=tuple(entity.body for entity in dependents),
     )
-    return jsonify(_standards_json(result)), 200
+    return standards(result)

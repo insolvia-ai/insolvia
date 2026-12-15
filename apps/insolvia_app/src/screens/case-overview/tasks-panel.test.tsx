@@ -71,7 +71,7 @@ const DIRECTORY = {
   ],
 };
 
-/** One `task_json` row. */
+/** One `schemas/tasks.Task` row. */
 function task(overrides: Record<string, unknown> = {}) {
   return {
     id: '00000000-0000-4000-8000-0000000000ta',

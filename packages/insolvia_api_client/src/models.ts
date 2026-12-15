@@ -1639,7 +1639,7 @@ export const FILING_WORKER_ACTOR = 'filing-worker';
 
 // ---------------------------------------------------------------------------
 // Events, the calendar and the feed — mirrors
-// services/api/src/insolvia_api/core/events.py (`event_json`),
+// services/api/src/insolvia_api/api/schemas/events.py (`Event`),
 // api/routes/events.py and api/routes/calendar.py (issue 14.6 / #358).
 // SNAKE_CASE on the wire, like every case-domain body.
 // ---------------------------------------------------------------------------
@@ -5178,7 +5178,7 @@ export interface CaseStandards {
 }
 
 // ── The Schedule C workbench (issue #346) — mirrored from
-// core/exemption_analysis.py's `analysis_json` ──────────────────────────
+// api/schemas/exemption_analysis.py's `ExemptionAnalysis` ───────────────
 
 /** One answer the case may store for 106C line 1, and the scheme it means. */
 export interface ExemptionElectionOption {
@@ -5557,7 +5557,7 @@ export interface CreditorMatrix {
 
 // ---------------------------------------------------------------------------
 // The Chapter 13 plan calculator (issue 16.2 / #366) —
-// `plan_calculation_json` in services/api core/chapter13_plan.py is the
+// `PlanCalculation` in services/api api/schemas/plan.py is the
 // shape. Money and rates are STRINGS throughout; a figure the case cannot
 // answer yet is `null`, with the reason in `problems`.
 

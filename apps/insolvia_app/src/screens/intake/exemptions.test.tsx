@@ -36,7 +36,7 @@ const SAVED_HOUSE = {
   value_entire: '300000.00',
 };
 
-/** The literal `analysis_json` for a Florida house behind a first mortgage,
+/** The literal `schemas/exemption_analysis.ExemptionAnalysis` for a Florida house behind a first mortgage,
  * with one personal-property claim already on it — the server's answer,
  * which is all the panel ever shows. */
 const ANALYSIS = {

@@ -17,6 +17,7 @@ from dataclasses import replace
 from decimal import Decimal
 
 import pytest
+from insolvia_api.api.routes.plan import plan_calculation
 from insolvia_api.core.chapter13_plan import (
     CLASS_ATTORNEY,
     CLASS_CONDUIT,
@@ -27,7 +28,6 @@ from insolvia_api.core.chapter13_plan import (
     PlanInputs,
     Sourced,
     calculate_plan,
-    plan_calculation_json,
     section_326a_commission,
 )
 from insolvia_api.core.exemption_analysis import AssetExemptions
@@ -234,7 +234,7 @@ def test_the_attorney_is_paid_before_priority_claims():
 
 
 def test_the_json_carries_money_as_strings():
-    body = plan_calculation_json(run())
+    body = plan_calculation(run()).model_dump(by_alias=True, exclude_unset=True)
 
     assert body["unsecured"]["percentage"] == "47.50"
     assert body["feasibility"]["feasible"] is True

@@ -22,7 +22,6 @@ from insolvia_core.tasks import (
     sort_key,
     task_from_item,
     task_item,
-    task_json,
 )
 
 CASE_ID = "00000000-0000-4000-8000-0000000000ca"
@@ -223,13 +222,6 @@ def test_a_done_task_is_never_overdue_even_when_late():
     task = make(dueDate="2026-01-01")
     done = apply_task_changes(task, parse_task_update({"done": True}))
     assert is_overdue(done, today=TODAY) is False
-
-
-def test_task_json_carries_the_computed_overdue_flag():
-    task = make(dueDate="2026-01-01")
-    body = task_json(task, today=TODAY)
-    assert body["overdue"] is True
-    assert "completedAt" not in body
 
 
 # ── Item round trip ────────────────────────────────────────────────

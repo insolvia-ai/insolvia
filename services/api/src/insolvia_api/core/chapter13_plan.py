@@ -91,7 +91,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_DOWN, ROUND_HALF_UP, ROUND_UP, Decimal
-from typing import Final
+from typing import Final, overload
 
 from insolvia_core.claims import ClaimBody
 from insolvia_core.plans import PlanBody, SecuredTreatment
@@ -1341,147 +1341,26 @@ def calculate_plan(inputs: PlanInputs, plan: PlanBody | None) -> PlanCalculation
     )
 
 
-# ── the wire shape ─────────────────────────────────────────────────────
+# ── the wire's numbers ─────────────────────────────────────────────────
 
 
-def _m(value: Decimal | None) -> str | None:
+@overload
+def money_text(value: Decimal) -> str: ...
+@overload
+def money_text(value: None) -> None: ...
+@overload
+def money_text(value: Decimal | None) -> str | None: ...
+def money_text(value: Decimal | None) -> str | None:
+    """A figure as the wire carries it: a two-place string."""
     return None if value is None else f"{_money(value):f}"
 
 
-def _rate(value: Decimal | None) -> str | None:
+@overload
+def rate_text(value: Decimal) -> str: ...
+@overload
+def rate_text(value: None) -> None: ...
+@overload
+def rate_text(value: Decimal | None) -> str | None: ...
+def rate_text(value: Decimal | None) -> str | None:
+    """A rate or percentage as the wire carries it, unrounded."""
     return None if value is None else f"{value:f}"
-
-
-def _row_json(row: PayoutRow) -> dict[str, object]:
-    return {
-        "key": row.key,
-        "label": row.label,
-        "claimId": row.claim_id,
-        "treatment": row.treatment,
-        "allowed": _m(row.allowed),
-        "monthlyPayment": _m(row.monthly_payment),
-        "rate": _rate(row.rate),
-        "principal": _m(row.principal),
-        "interest": _m(row.interest),
-        "payout": _m(row.payout),
-        "firstMonth": row.first_month,
-        "lastMonth": row.last_month,
-        "monthsPaid": row.months_paid,
-        "unpaid": _m(row.unpaid),
-        "source": row.source,
-    }
-
-
-def _class_json(summary: ClassSummary) -> dict[str, object]:
-    return {
-        "key": summary.key,
-        "label": summary.label,
-        "allowed": _m(summary.allowed),
-        "principal": _m(summary.principal),
-        "interest": _m(summary.interest),
-        "payout": _m(summary.principal + summary.interest),
-        "unpaid": _m(summary.unpaid),
-        "firstMonth": summary.first_month,
-        "lastMonth": summary.last_month,
-        "rows": [_row_json(row) for row in summary.rows],
-    }
-
-
-def _pool_json(claim: PoolClaim) -> dict[str, object]:
-    return {
-        "claimId": claim.claim_id,
-        "label": claim.label,
-        "amount": _m(claim.amount),
-        "source": claim.source,
-    }
-
-
-def _sourced_json(value: Sourced | None) -> dict[str, object] | None:
-    if value is None:
-        return None
-    return {"amount": _m(value.amount), "source": value.source}
-
-
-def plan_calculation_json(calc: PlanCalculation) -> dict[str, object]:
-    funding = calc.funding
-    feasibility = calc.feasibility
-    liquidation = calc.liquidation
-    best = calc.best_interests
-    return {
-        "planPresent": calc.plan_present,
-        "chapter": calc.chapter,
-        "commitmentPeriod": {
-            "months": calc.commitment_months,
-            "source": calc.commitment_source,
-        },
-        "funding": {
-            "termMonths": funding.term_months,
-            "termSource": funding.term_source,
-            "basePayment": _m(funding.base_payment),
-            "baseSource": funding.base_source,
-            "schedule": [
-                {"month": month, "payment": _m(payment)}
-                for month, payment in funding.schedule
-            ],
-            "lumpSums": [
-                {"month": month, "amount": _m(value), "description": description}
-                for month, value, description in funding.lump_sums
-            ],
-            "total": _m(funding.total),
-        },
-        "trusteePercentage": _rate(calc.trustee_percentage),
-        "classes": [_class_json(summary) for summary in calc.classes],
-        "unsecured": {
-            "pool": [_pool_json(claim) for claim in calc.unsecured_pool],
-            "poolTotal": _m(calc.unsecured_pool_total),
-            "target": _m(calc.unsecured_target),
-            "targetSource": calc.unsecured_target_source,
-            "percentage": _m(calc.unsecured_percentage),
-        },
-        "feasibility": {
-            "feasible": feasibility.feasible,
-            "totalFunding": _m(feasibility.total_funding),
-            "totalDistributed": _m(feasibility.total_distributed),
-            "surplus": _m(feasibility.surplus),
-            "shortfall": _m(feasibility.shortfall),
-            "reasons": list(feasibility.reasons),
-            "scheduleJExcess": _sourced_json(feasibility.schedule_j_excess),
-            "exceedsScheduleJ": feasibility.exceeds_schedule_j,
-        },
-        "liquidation": {
-            "assets": [
-                {
-                    "assetId": row.asset_id,
-                    "description": row.description,
-                    "value": _m(row.value),
-                    "liens": _m(row.liens),
-                    "exempt": _m(row.exempt),
-                    "unexempt": _m(row.unexempt),
-                }
-                for row in liquidation.assets
-            ],
-            "propertyTotal": _m(liquidation.property_total),
-            "liensTotal": _m(liquidation.liens_total),
-            "exemptionsTotal": _m(liquidation.exemptions_total),
-            "unexemptTotal": _m(liquidation.unexempt_total),
-            "trusteeCommission": _m(liquidation.trustee_commission),
-            "trusteeCommissionRule": liquidation.trustee_commission_rule,
-            "otherCosts": _m(liquidation.other_costs),
-            "otherCostsSource": liquidation.other_costs_source,
-            "priorityTotal": _m(liquidation.priority_total),
-            "available": _m(liquidation.available),
-            "pool": [_pool_json(claim) for claim in liquidation.pool],
-            "poolTotal": _m(liquidation.pool_total),
-            "percentage": _m(liquidation.percentage),
-        },
-        "bestInterests": {
-            "planPercentage": _m(best.plan_percentage),
-            "liquidationPercentage": _m(best.liquidation_percentage),
-            "planUnsecuredValue": _m(best.plan_unsecured_value),
-            "presentValueRate": _rate(best.present_value_rate),
-            "passes": best.passes,
-            "rule": best.rule,
-        },
-        "warnings": list(calc.warnings),
-        "problems": list(calc.problems),
-    }

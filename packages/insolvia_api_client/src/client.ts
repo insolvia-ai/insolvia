@@ -3927,7 +3927,7 @@ function caseDocumentRequestsFromJson(response: DecodedResponse): CaseDocumentRe
 }
 
 /**
- * Decodes a {@link Task} — `task_json`'s exact shape. The optional string
+ * Decodes a {@link Task} — `schemas/tasks.Task`'s exact shape. The optional string
  * members are absent, never null, exactly when unset on the record; `done`
  * and `overdue` are always present.
  */
@@ -4839,7 +4839,7 @@ function caseLiensFromJson(response: DecodedResponse): CaseLiens {
   };
 }
 
-// ── The Schedule C workbench (issue #346) — `analysis_json`'s exact shape.
+// ── The Schedule C workbench (issue #346) — `schemas/exemption_analysis.ExemptionAnalysis`'s exact shape.
 // Money stays a string (the `caseTotalsFromJson` argument); an unknown
 // figure is JSON null and stays null, because the panel labels every box
 // and needs to know WHICH one is missing (the standards route's rule).
@@ -5011,7 +5011,7 @@ function caseStandardsFromJson(response: DecodedResponse): CaseStandards {
 }
 
 // --- the means-test trace (issue #349) ---------------------------------------
-// `means_test_json` in services/api/src/insolvia_api/core/means_test_trace.py
+// `MeansTest` in services/api/src/insolvia_api/api/schemas/means_test.py
 // is the shape; money is STRINGS throughout, for the reason `caseTotalsFromJson`
 // gives.
 
@@ -5193,7 +5193,7 @@ function caseMeansTestFromJson(response: DecodedResponse): CaseMeansTest {
 }
 
 // --- the Chapter 13 plan calculator (issue #366) -------------------------------
-// `plan_calculation_json` in services/api/src/insolvia_api/core/chapter13_plan.py
+// `PlanCalculation` in services/api/src/insolvia_api/api/schemas/plan.py
 // is the shape; money and rates are STRINGS, the `caseTotalsFromJson` reason.
 
 function planPayoutRowFromJson(response: DecodedResponse): PlanPayoutRow {
