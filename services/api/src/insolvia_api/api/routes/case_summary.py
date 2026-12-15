@@ -23,6 +23,7 @@ from insolvia_api.api.dependencies import Deps
 from insolvia_api.api.errors import responses
 from insolvia_api.api.routing import WireRoute
 from insolvia_api.api.schemas import case_summary as wire
+from insolvia_api.api.schemas.liens import Liens
 from insolvia_api.core.case_summary import summarise
 from insolvia_api.core.liens import liens_json
 from insolvia_api.core.packet_assembly import problem_json, read_case_data
@@ -99,5 +100,5 @@ def read_case_summary(
             monthly_expenses=str(totals.monthly_expenses),
             monthly_excess=str(totals.monthly_excess),
         ),
-        liens=wire.Liens.model_validate(liens_json(summary.liens)),
+        liens=Liens.model_validate(liens_json(summary.liens)),
     )

@@ -1,15 +1,12 @@
 """`GET /v1/cases/{case_id}/summary`.
 
-`Problem` (the completeness gate's finding) and `Liens` are sent by other
-routes too — the packets, forms-hub and liens routes, still on Flask. They
-are written here because this is the first route to move that sends them;
-whichever of those moves later imports them from here (or moves them to the
-module of the domain that owns them, if that turns out to be a route group
-of its own)."""
+`Liens` is the liens route's model (schemas/liens.py); the summary sends
+the same shape."""
 
 from __future__ import annotations
 
 from insolvia_api.api.schemas.base import WireModel
+from insolvia_api.api.schemas.liens import Liens
 
 
 class Problem(WireModel):
@@ -20,33 +17,6 @@ class Problem(WireModel):
     # Which record and which of its fields, when the problem has one.
     item_id: str | None = None
     field: str | None = None
-
-
-class ClaimLien(WireModel):
-    """Money is a two-place string, never a JSON number. Absent members are
-    left out, not sent as null (`claim_lien_json`)."""
-
-    claim_id: str
-    senior_liens: str
-    unsecured_source: str
-    asset_id: str | None = None
-    lien_position: int | None = None
-    amount: str | None = None
-    collateral_description: str | None = None
-    collateral_value: str | None = None
-    secured_amount: str | None = None
-    unsecured_amount: str | None = None
-
-
-class AssetLiens(WireModel):
-    asset_id: str
-    claim_ids: list[str]
-    secured_total: str
-
-
-class Liens(WireModel):
-    claims: list[ClaimLien]
-    assets: list[AssetLiens]
 
 
 class CaseTotals(WireModel):

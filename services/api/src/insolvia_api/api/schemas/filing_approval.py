@@ -17,7 +17,7 @@ from insolvia_core.filings import FilingState, ResolutionOutcome
 from pydantic import ConfigDict, StrictBool
 
 from insolvia_api.api.schemas.base import SnakeWireModel, WireModel
-from insolvia_api.api.schemas.filing_set import ChecklistItem, FilingCourt
+from insolvia_api.api.schemas.filing_set import FilingChecklistItem, FilingCourt
 from insolvia_api.core.filing_approval import EffectiveStatus, VoidReason
 from insolvia_api.core.filing_set import DocumentSource, Handling
 
@@ -62,7 +62,7 @@ class ApprovalBasis(WireModel):
     blockers: list[str]
     registry_release: str
     documents: list[ApprovalDocument]
-    checklist: list[ChecklistItem]
+    checklist: list[FilingChecklistItem]
     fee: FeeHandling
     sign_in_max_age_seconds: int
     approval_ttl_seconds: int

@@ -64,7 +64,7 @@ def filing_set_view(filing_set: FilingSet) -> wire.FilingSet:
             for d in filing_set.documents
         ],
         checklist=[
-            wire.ChecklistItem(
+            wire.FilingChecklistItem(
                 id=i.id,
                 status=i.status,
                 title=i.title,

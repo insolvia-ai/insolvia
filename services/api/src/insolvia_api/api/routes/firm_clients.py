@@ -56,6 +56,7 @@ from insolvia_api.api.dependencies import ApiDependencies, Deps
 from insolvia_api.api.errors import responses
 from insolvia_api.api.routing import WireRoute, max_body
 from insolvia_api.api.schemas import firm_clients as wire
+from insolvia_api.api.schemas.cases import Case
 
 logger = logging.getLogger(__name__)
 
@@ -183,7 +184,10 @@ def list_client_cases(
     entries = case_store.list_for_client(client.id, accessor=accessor)
     return wire.ClientCases(
         cases=[
-            wire.ClientCase(filing_role=entry.filing_role, case=case_json(entry.case))
+            wire.ClientCase(
+                filing_role=entry.filing_role,
+                case=Case.model_validate(case_json(entry.case)),
+            )
             for entry in entries
         ]
     )

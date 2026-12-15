@@ -133,7 +133,7 @@ def plan_calculation(calc: PlanCalculation) -> wire.PlanCalculation:
                 for month, payment in funding.schedule
             ],
             lump_sums=[
-                wire.LumpSum(
+                wire.PlanLumpSum(
                     month=month, amount=money_text(value), description=description
                 )
                 for month, value, description in funding.lump_sums

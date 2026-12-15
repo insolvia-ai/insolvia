@@ -20,7 +20,7 @@ class ScheduledPayment(WireModel):
     payment: str
 
 
-class LumpSum(WireModel):
+class PlanLumpSum(WireModel):
     month: int
     amount: str
     description: str | None
@@ -32,7 +32,7 @@ class Funding(WireModel):
     base_payment: str | None
     base_source: str | None
     schedule: list[ScheduledPayment]
-    lump_sums: list[LumpSum]
+    lump_sums: list[PlanLumpSum]
     total: str
 
 

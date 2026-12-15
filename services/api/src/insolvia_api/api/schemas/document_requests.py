@@ -7,7 +7,7 @@ from __future__ import annotations
 from insolvia_api.api.schemas.base import WireModel
 
 
-class ChecklistItem(WireModel):
+class DocumentChecklistItem(WireModel):
     title: str
     kind: str
     description: str | None
@@ -20,8 +20,8 @@ class DocumentChecklist(WireModel):
     is_default: bool
     updated_at: str | None
     updated_by: str | None
-    items: list[ChecklistItem]
-    default_items: list[ChecklistItem]
+    items: list[DocumentChecklistItem]
+    default_items: list[DocumentChecklistItem]
 
 
 class ChecklistEntry(WireModel):

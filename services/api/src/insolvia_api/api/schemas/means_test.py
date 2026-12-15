@@ -30,7 +30,7 @@ class HouseholdSize(WireModel):
     source: str | None
 
 
-class Household(WireModel):
+class MeansTestHousehold(WireModel):
     people_under_65: int | None
     people_65_or_older: int | None
     median_household_size: HouseholdSize
@@ -136,7 +136,7 @@ class MeansTest(WireModel):
     release_ids: dict[str, str]
     jurisdiction: Jurisdiction
     marital_filing_status: MaritalFilingStatus
-    household: Household
+    household: MeansTestHousehold
     exemptions: PresumptionExemptions
     cmi: Cmi
     debt: Debt
