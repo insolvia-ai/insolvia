@@ -34,7 +34,7 @@ class FilingDocument(WireModel):
     note: str | None = None
 
 
-class ChecklistItem(WireModel):
+class FilingChecklistItem(WireModel):
     """`link` is an app segment under `/cases/<id>/`, absent when the step
     happens outside Insolvia."""
 
@@ -64,6 +64,6 @@ class FilingSet(WireModel):
     max_bytes: int
     max_bytes_basis: Basis
     documents: list[FilingDocument]
-    checklist: list[ChecklistItem]
+    checklist: list[FilingChecklistItem]
     court: FilingCourt | None = None
     packet: FilingSetPacket | None = None

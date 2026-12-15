@@ -146,7 +146,7 @@ def means_test(trace: MeansTestTrace) -> wire.MeansTest:
         marital_filing_status=wire.MaritalFilingStatus(
             value=trace.marital_filing_status, source=trace.marital_source
         ),
-        household=wire.Household(
+        household=wire.MeansTestHousehold(
             people_under_65=inputs.people_under_65,
             people_65_or_older=inputs.people_65_or_older,
             median_household_size=_size(median_household_size(inputs)),

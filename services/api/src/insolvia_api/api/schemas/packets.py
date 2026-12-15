@@ -4,18 +4,7 @@ download. `OutputOptions` is also a job's `options` (schemas/jobs.py)."""
 from __future__ import annotations
 
 from insolvia_api.api.schemas.base import WireModel
-
-
-class OutputOptions(WireModel):
-    """`core.form_overlay.output_options_json`: always the full shape;
-    `forms` only when a subset was asked for."""
-
-    draft_watermark: bool
-    print_date: bool
-    signature_pages: str
-    sign_electronically: bool
-    amended_only: bool
-    forms: list[str] | None = None
+from insolvia_api.api.schemas.forms_hub import OutputOptions
 
 
 class Packet(WireModel):

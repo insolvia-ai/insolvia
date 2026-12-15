@@ -380,7 +380,7 @@
           },
           "checklist": {
             "items": {
-              "$ref": "#/components/schemas/insolvia_api__api__schemas__filing_set__ChecklistItem"
+              "$ref": "#/components/schemas/FilingChecklistItem"
             },
             "title": "Checklist",
             "type": "array"
@@ -2085,7 +2085,7 @@
       "CaseSummary": {
         "properties": {
           "liens": {
-            "$ref": "#/components/schemas/insolvia_api__api__schemas__case_summary__Liens"
+            "$ref": "#/components/schemas/Liens"
           },
           "problems": {
             "items": {
@@ -2765,7 +2765,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__NoticeParty"
+                  "$ref": "#/components/schemas/NoticeParty"
                 },
                 "type": "array"
               },
@@ -3105,7 +3105,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/NoticeParty-Input"
+                  "$ref": "#/components/schemas/NoticeParty"
                 },
                 "type": "array"
               },
@@ -3210,6 +3210,106 @@
         "title": "ClaimDraft",
         "type": "object"
       },
+      "ClaimLien": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "assetId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assetid"
+          },
+          "claimId": {
+            "title": "Claimid",
+            "type": "string"
+          },
+          "collateralDescription": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collateraldescription"
+          },
+          "collateralValue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collateralvalue"
+          },
+          "lienPosition": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lienposition"
+          },
+          "securedAmount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Securedamount"
+          },
+          "seniorLiens": {
+            "title": "Seniorliens",
+            "type": "string"
+          },
+          "unsecuredAmount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsecuredamount"
+          },
+          "unsecuredSource": {
+            "title": "Unsecuredsource",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claimId",
+          "seniorLiens",
+          "unsecuredSource"
+        ],
+        "title": "ClaimLien",
+        "type": "object"
+      },
       "Claims": {
         "additionalProperties": true,
         "properties": {
@@ -3305,9 +3405,7 @@
       "ClientCase": {
         "properties": {
           "case": {
-            "additionalProperties": true,
-            "title": "Case",
-            "type": "object"
+            "$ref": "#/components/schemas/Case"
           },
           "filing_role": {
             "title": "Filing Role",
@@ -3371,6 +3469,114 @@
           }
         },
         "title": "ClientMerge",
+        "type": "object"
+      },
+      "ClientName": {
+        "properties": {
+          "given": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given"
+          },
+          "middle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle"
+          },
+          "suffix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suffix"
+          },
+          "surname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surname"
+          }
+        },
+        "title": "ClientName",
+        "type": "object"
+      },
+      "ClientOtherName": {
+        "description": "An 8-year-lookback alias, addressed by its own id.",
+        "properties": {
+          "business_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Name"
+          },
+          "given": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "middle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle"
+          },
+          "surname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surname"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ClientOtherName",
         "type": "object"
       },
       "ClientStatusChange": {
@@ -5028,7 +5234,7 @@
           "name": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__PersonName"
+                "$ref": "#/components/schemas/PersonName"
               },
               {
                 "type": "null"
@@ -5039,7 +5245,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/insolvia_api__api__schemas__debtors__OtherName"
+                  "$ref": "#/components/schemas/OtherName"
                 },
                 "type": "array"
               },
@@ -5187,7 +5393,7 @@
           "name": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__PersonName"
+                "$ref": "#/components/schemas/PersonName"
               },
               {
                 "type": "null"
@@ -5198,7 +5404,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/OtherName-Input"
+                  "$ref": "#/components/schemas/OtherName"
                 },
                 "type": "array"
               },
@@ -5690,7 +5896,7 @@
         "properties": {
           "defaultItems": {
             "items": {
-              "$ref": "#/components/schemas/insolvia_api__api__schemas__document_requests__ChecklistItem"
+              "$ref": "#/components/schemas/DocumentChecklistItem"
             },
             "title": "Defaultitems",
             "type": "array"
@@ -5701,7 +5907,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/insolvia_api__api__schemas__document_requests__ChecklistItem"
+              "$ref": "#/components/schemas/DocumentChecklistItem"
             },
             "title": "Items",
             "type": "array"
@@ -5737,6 +5943,36 @@
           "defaultItems"
         ],
         "title": "DocumentChecklist",
+        "type": "object"
+      },
+      "DocumentChecklistItem": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "kind",
+          "description"
+        ],
+        "title": "DocumentChecklistItem",
         "type": "object"
       },
       "DocumentFile": {
@@ -7662,6 +7898,52 @@
         "title": "FilingAuthorization",
         "type": "object"
       },
+      "FilingChecklistItem": {
+        "description": "`link` is an app segment under `/cases/<id>/`, absent when the step\nhappens outside Insolvia.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "missing",
+              "action",
+              "confirm"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "title",
+          "detail"
+        ],
+        "title": "FilingChecklistItem",
+        "type": "object"
+      },
       "FilingCourt": {
         "properties": {
           "code": {
@@ -8022,7 +8304,7 @@
           "name": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__PersonName"
+                "$ref": "#/components/schemas/PersonName"
               },
               {
                 "type": "null"
@@ -8255,7 +8537,7 @@
           "name": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__PersonName"
+                "$ref": "#/components/schemas/PersonName"
               },
               {
                 "type": "null"
@@ -8356,7 +8638,7 @@
         "properties": {
           "checklist": {
             "items": {
-              "$ref": "#/components/schemas/insolvia_api__api__schemas__filing_set__ChecklistItem"
+              "$ref": "#/components/schemas/FilingChecklistItem"
             },
             "title": "Checklist",
             "type": "array"
@@ -8716,13 +8998,13 @@
             "title": "Mobile"
           },
           "name": {
-            "$ref": "#/components/schemas/insolvia_api__api__schemas__firm_clients__PersonName"
+            "$ref": "#/components/schemas/ClientName"
           },
           "other_names_used": {
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/insolvia_api__api__schemas__firm_clients__OtherName"
+                  "$ref": "#/components/schemas/ClientOtherName"
                 },
                 "type": "array"
               },
@@ -8877,7 +9159,7 @@
           "name": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/insolvia_api__api__schemas__firm_clients__PersonName"
+                "$ref": "#/components/schemas/ClientName"
               },
               {
                 "type": "null"
@@ -9401,7 +9683,7 @@
             "title": "Method"
           },
           "options": {
-            "$ref": "#/components/schemas/insolvia_api__api__schemas__forms_hub__OutputOptions"
+            "$ref": "#/components/schemas/OutputOptions"
           },
           "problems": {
             "items": {
@@ -9506,7 +9788,7 @@
           },
           "lumpSums": {
             "items": {
-              "$ref": "#/components/schemas/insolvia_api__api__schemas__plan__LumpSum"
+              "$ref": "#/components/schemas/PlanLumpSum"
             },
             "title": "Lumpsums",
             "type": "array"
@@ -9783,6 +10065,103 @@
         "title": "HeldForAnother",
         "type": "object"
       },
+      "Household": {
+        "additionalProperties": true,
+        "properties": {
+          "amended": {
+            "title": "Amended",
+            "type": "boolean"
+          },
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "change_expected": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Expected"
+          },
+          "change_explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Explanation"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "expenses_include_others": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expenses Include Others"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "provenance": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ProvenanceEntry"
+            },
+            "title": "Provenance",
+            "type": "object"
+          },
+          "separate_household": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Separate Household"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "which_household": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Which Household"
+          }
+        },
+        "required": [
+          "id",
+          "case_id",
+          "created_at",
+          "updated_at",
+          "provenance",
+          "amended"
+        ],
+        "title": "Household",
+        "type": "object"
+      },
       "HouseholdDraft": {
         "additionalProperties": true,
         "properties": {
@@ -9908,7 +10287,7 @@
         "properties": {
           "households": {
             "items": {
-              "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__Household"
+              "$ref": "#/components/schemas/Household"
             },
             "title": "Households",
             "type": "array"
@@ -11189,7 +11568,7 @@
         "properties": {
           "additional_notice_parties": {
             "items": {
-              "$ref": "#/components/schemas/insolvia_api__api__schemas__library_creditors__NoticeParty"
+              "$ref": "#/components/schemas/LibraryNoticeParty"
             },
             "title": "Additional Notice Parties",
             "type": "array"
@@ -11319,6 +11698,70 @@
           "creditors"
         ],
         "title": "LibraryCreditors",
+        "type": "object"
+      },
+      "LibraryNoticeParty": {
+        "description": "Someone else to notify about the debt. Pruned, but always carries its\nid and an address (`{}` when none is known).",
+        "properties": {
+          "account_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Last4"
+          },
+          "address": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "id",
+          "address"
+        ],
+        "title": "LibraryNoticeParty",
+        "type": "object"
+      },
+      "Liens": {
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetLiens"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimLien"
+            },
+            "title": "Claims",
+            "type": "array"
+          }
+        },
+        "required": [
+          "claims",
+          "assets"
+        ],
+        "title": "Liens",
         "type": "object"
       },
       "Liquidation": {
@@ -11641,7 +12084,7 @@
         "title": "Loss",
         "type": "object"
       },
-      "LumpSum-Input": {
+      "LumpSum": {
         "additionalProperties": true,
         "properties": {
           "amount": {
@@ -12083,7 +12526,7 @@
             "$ref": "#/components/schemas/PresumptionExemptions"
           },
           "household": {
-            "$ref": "#/components/schemas/insolvia_api__api__schemas__means_test__Household"
+            "$ref": "#/components/schemas/MeansTestHousehold"
           },
           "jurisdiction": {
             "$ref": "#/components/schemas/Jurisdiction"
@@ -12136,6 +12579,55 @@
           "problems"
         ],
         "title": "MeansTest",
+        "type": "object"
+      },
+      "MeansTestHousehold": {
+        "properties": {
+          "childrenUnder18": {
+            "title": "Childrenunder18",
+            "type": "integer"
+          },
+          "irsFamilySize": {
+            "$ref": "#/components/schemas/HouseholdSize"
+          },
+          "irsHousingFamilySize": {
+            "$ref": "#/components/schemas/HouseholdSize"
+          },
+          "medianHouseholdSize": {
+            "$ref": "#/components/schemas/HouseholdSize"
+          },
+          "people65OrOlder": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "People65Orolder"
+          },
+          "peopleUnder65": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peopleunder65"
+          }
+        },
+        "required": [
+          "peopleUnder65",
+          "people65OrOlder",
+          "medianHouseholdSize",
+          "irsFamilySize",
+          "irsHousingFamilySize",
+          "childrenUnder18"
+        ],
+        "title": "MeansTestHousehold",
         "type": "object"
       },
       "MeansTestInput": {
@@ -13467,7 +13959,7 @@
         "title": "Notes",
         "type": "object"
       },
-      "NoticeParty-Input": {
+      "NoticeParty": {
         "additionalProperties": true,
         "properties": {
           "account_last4": {
@@ -13811,7 +14303,7 @@
         "title": "OtherIncomeRecords",
         "type": "object"
       },
-      "OtherName-Input": {
+      "OtherName": {
         "additionalProperties": true,
         "description": "A name used in the last eight years (B101 line 2).",
         "properties": {
@@ -14019,6 +14511,59 @@
         "title": "OtherSecuredPayment",
         "type": "object"
       },
+      "OutputOptions": {
+        "description": "core/form_overlay.output_options_json: always the full shape.",
+        "properties": {
+          "amendedOnly": {
+            "title": "Amendedonly",
+            "type": "boolean"
+          },
+          "draftWatermark": {
+            "title": "Draftwatermark",
+            "type": "boolean"
+          },
+          "forms": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forms"
+          },
+          "printDate": {
+            "title": "Printdate",
+            "type": "boolean"
+          },
+          "signElectronically": {
+            "title": "Signelectronically",
+            "type": "boolean"
+          },
+          "signaturePages": {
+            "enum": [
+              "all",
+              "only",
+              "omit"
+            ],
+            "title": "Signaturepages",
+            "type": "string"
+          }
+        },
+        "required": [
+          "draftWatermark",
+          "printDate",
+          "signaturePages",
+          "signElectronically",
+          "amendedOnly"
+        ],
+        "title": "OutputOptions",
+        "type": "object"
+      },
       "Packet": {
         "properties": {
           "byteSize": {
@@ -14069,7 +14614,7 @@
             "type": "string"
           },
           "options": {
-            "$ref": "#/components/schemas/insolvia_api__api__schemas__packets__OutputOptions"
+            "$ref": "#/components/schemas/OutputOptions"
           },
           "sha256": {
             "title": "Sha256",
@@ -14628,6 +15173,58 @@
         "title": "PayoutRow",
         "type": "object"
       },
+      "PersonName": {
+        "additionalProperties": true,
+        "description": "Four discrete parts, never one string (`insolvia_core.fields`).",
+        "properties": {
+          "given": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given"
+          },
+          "middle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle"
+          },
+          "suffix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suffix"
+          },
+          "surname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surname"
+          }
+        },
+        "title": "PersonName",
+        "type": "object"
+      },
       "Petition": {
         "additionalProperties": true,
         "properties": {
@@ -15048,7 +15645,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__LumpSum"
+                  "$ref": "#/components/schemas/LumpSum"
                 },
                 "type": "array"
               },
@@ -15370,7 +15967,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/LumpSum-Input"
+                  "$ref": "#/components/schemas/LumpSum"
                 },
                 "type": "array"
               },
@@ -15545,6 +16142,36 @@
           }
         },
         "title": "PlanDraft",
+        "type": "object"
+      },
+      "PlanLumpSum": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "amount",
+          "description"
+        ],
+        "title": "PlanLumpSum",
         "type": "object"
       },
       "PlanScenario": {
@@ -18987,972 +19614,6 @@
           }
         },
         "title": "WaitlistSubmission",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__case_entities__Household": {
-        "additionalProperties": true,
-        "properties": {
-          "amended": {
-            "title": "Amended",
-            "type": "boolean"
-          },
-          "case_id": {
-            "title": "Case Id",
-            "type": "string"
-          },
-          "change_expected": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Change Expected"
-          },
-          "change_explanation": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Change Explanation"
-          },
-          "created_at": {
-            "title": "Created At",
-            "type": "string"
-          },
-          "expenses_include_others": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expenses Include Others"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "provenance": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ProvenanceEntry"
-            },
-            "title": "Provenance",
-            "type": "object"
-          },
-          "separate_household": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Separate Household"
-          },
-          "updated_at": {
-            "title": "Updated At",
-            "type": "string"
-          },
-          "which_household": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Which Household"
-          }
-        },
-        "required": [
-          "id",
-          "case_id",
-          "created_at",
-          "updated_at",
-          "provenance",
-          "amended"
-        ],
-        "title": "Household",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__case_entities__LumpSum": {
-        "additionalProperties": true,
-        "properties": {
-          "amount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Id"
-          },
-          "month": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Month"
-          }
-        },
-        "title": "LumpSum",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__case_entities__NoticeParty": {
-        "additionalProperties": true,
-        "properties": {
-          "account_last4": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Account Last4"
-          },
-          "address": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Address"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Id"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          }
-        },
-        "title": "NoticeParty",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__case_entities__PersonName": {
-        "additionalProperties": true,
-        "description": "Four discrete parts, never one string (`insolvia_core.fields`).",
-        "properties": {
-          "given": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Given"
-          },
-          "middle": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Middle"
-          },
-          "suffix": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Suffix"
-          },
-          "surname": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Surname"
-          }
-        },
-        "title": "PersonName",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__case_summary__ClaimLien": {
-        "description": "Money is a two-place string, never a JSON number. Absent members are\nleft out, not sent as null (`claim_lien_json`).",
-        "properties": {
-          "amount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "assetId": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Assetid"
-          },
-          "claimId": {
-            "title": "Claimid",
-            "type": "string"
-          },
-          "collateralDescription": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Collateraldescription"
-          },
-          "collateralValue": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Collateralvalue"
-          },
-          "lienPosition": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lienposition"
-          },
-          "securedAmount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Securedamount"
-          },
-          "seniorLiens": {
-            "title": "Seniorliens",
-            "type": "string"
-          },
-          "unsecuredAmount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unsecuredamount"
-          },
-          "unsecuredSource": {
-            "title": "Unsecuredsource",
-            "type": "string"
-          }
-        },
-        "required": [
-          "claimId",
-          "seniorLiens",
-          "unsecuredSource"
-        ],
-        "title": "ClaimLien",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__case_summary__Liens": {
-        "properties": {
-          "assets": {
-            "items": {
-              "$ref": "#/components/schemas/AssetLiens"
-            },
-            "title": "Assets",
-            "type": "array"
-          },
-          "claims": {
-            "items": {
-              "$ref": "#/components/schemas/insolvia_api__api__schemas__case_summary__ClaimLien"
-            },
-            "title": "Claims",
-            "type": "array"
-          }
-        },
-        "required": [
-          "claims",
-          "assets"
-        ],
-        "title": "Liens",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__debtors__OtherName": {
-        "additionalProperties": true,
-        "description": "A name used in the last eight years (B101 line 2).",
-        "properties": {
-          "business_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Business Name"
-          },
-          "given": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Given"
-          },
-          "id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Id"
-          },
-          "middle": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Middle"
-          },
-          "surname": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Surname"
-          }
-        },
-        "title": "OtherName",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__document_requests__ChecklistItem": {
-        "properties": {
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "kind": {
-            "title": "Kind",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "kind",
-          "description"
-        ],
-        "title": "ChecklistItem",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__filing_set__ChecklistItem": {
-        "description": "`link` is an app segment under `/cases/<id>/`, absent when the step\nhappens outside Insolvia.",
-        "properties": {
-          "detail": {
-            "title": "Detail",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "link": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Link"
-          },
-          "status": {
-            "enum": [
-              "ready",
-              "missing",
-              "action",
-              "confirm"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "status",
-          "title",
-          "detail"
-        ],
-        "title": "ChecklistItem",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__firm_clients__OtherName": {
-        "description": "An 8-year-lookback alias, addressed by its own id.",
-        "properties": {
-          "business_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Business Name"
-          },
-          "given": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Given"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "middle": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Middle"
-          },
-          "surname": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Surname"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "title": "OtherName",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__firm_clients__PersonName": {
-        "properties": {
-          "given": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Given"
-          },
-          "middle": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Middle"
-          },
-          "suffix": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Suffix"
-          },
-          "surname": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Surname"
-          }
-        },
-        "title": "PersonName",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__forms_hub__OutputOptions": {
-        "description": "core/form_overlay.output_options_json: always the full shape.",
-        "properties": {
-          "amendedOnly": {
-            "title": "Amendedonly",
-            "type": "boolean"
-          },
-          "draftWatermark": {
-            "title": "Draftwatermark",
-            "type": "boolean"
-          },
-          "forms": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Forms"
-          },
-          "printDate": {
-            "title": "Printdate",
-            "type": "boolean"
-          },
-          "signElectronically": {
-            "title": "Signelectronically",
-            "type": "boolean"
-          },
-          "signaturePages": {
-            "enum": [
-              "all",
-              "only",
-              "omit"
-            ],
-            "title": "Signaturepages",
-            "type": "string"
-          }
-        },
-        "required": [
-          "draftWatermark",
-          "printDate",
-          "signaturePages",
-          "signElectronically",
-          "amendedOnly"
-        ],
-        "title": "OutputOptions",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__library_creditors__NoticeParty": {
-        "description": "Someone else to notify about the debt. Pruned, but always carries its\nid and an address (`{}` when none is known).",
-        "properties": {
-          "account_last4": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Account Last4"
-          },
-          "address": {
-            "$ref": "#/components/schemas/Address"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          }
-        },
-        "required": [
-          "id",
-          "address"
-        ],
-        "title": "NoticeParty",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__liens__ClaimLien": {
-        "properties": {
-          "amount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "assetId": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Assetid"
-          },
-          "claimId": {
-            "title": "Claimid",
-            "type": "string"
-          },
-          "collateralDescription": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Collateraldescription"
-          },
-          "collateralValue": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Collateralvalue"
-          },
-          "lienPosition": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lienposition"
-          },
-          "securedAmount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Securedamount"
-          },
-          "seniorLiens": {
-            "title": "Seniorliens",
-            "type": "string"
-          },
-          "unsecuredAmount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unsecuredamount"
-          },
-          "unsecuredSource": {
-            "title": "Unsecuredsource",
-            "type": "string"
-          }
-        },
-        "required": [
-          "claimId",
-          "seniorLiens",
-          "unsecuredSource"
-        ],
-        "title": "ClaimLien",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__liens__Liens": {
-        "properties": {
-          "assets": {
-            "items": {
-              "$ref": "#/components/schemas/AssetLiens"
-            },
-            "title": "Assets",
-            "type": "array"
-          },
-          "claims": {
-            "items": {
-              "$ref": "#/components/schemas/insolvia_api__api__schemas__liens__ClaimLien"
-            },
-            "title": "Claims",
-            "type": "array"
-          }
-        },
-        "required": [
-          "claims",
-          "assets"
-        ],
-        "title": "Liens",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__means_test__Household": {
-        "properties": {
-          "childrenUnder18": {
-            "title": "Childrenunder18",
-            "type": "integer"
-          },
-          "irsFamilySize": {
-            "$ref": "#/components/schemas/HouseholdSize"
-          },
-          "irsHousingFamilySize": {
-            "$ref": "#/components/schemas/HouseholdSize"
-          },
-          "medianHouseholdSize": {
-            "$ref": "#/components/schemas/HouseholdSize"
-          },
-          "people65OrOlder": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "People65Orolder"
-          },
-          "peopleUnder65": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Peopleunder65"
-          }
-        },
-        "required": [
-          "peopleUnder65",
-          "people65OrOlder",
-          "medianHouseholdSize",
-          "irsFamilySize",
-          "irsHousingFamilySize",
-          "childrenUnder18"
-        ],
-        "title": "Household",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__packets__OutputOptions": {
-        "description": "`core.form_overlay.output_options_json`: always the full shape;\n`forms` only when a subset was asked for.",
-        "properties": {
-          "amendedOnly": {
-            "title": "Amendedonly",
-            "type": "boolean"
-          },
-          "draftWatermark": {
-            "title": "Draftwatermark",
-            "type": "boolean"
-          },
-          "forms": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Forms"
-          },
-          "printDate": {
-            "title": "Printdate",
-            "type": "boolean"
-          },
-          "signElectronically": {
-            "title": "Signelectronically",
-            "type": "boolean"
-          },
-          "signaturePages": {
-            "title": "Signaturepages",
-            "type": "string"
-          }
-        },
-        "required": [
-          "draftWatermark",
-          "printDate",
-          "signaturePages",
-          "signElectronically",
-          "amendedOnly"
-        ],
-        "title": "OutputOptions",
-        "type": "object"
-      },
-      "insolvia_api__api__schemas__plan__LumpSum": {
-        "properties": {
-          "amount": {
-            "title": "Amount",
-            "type": "string"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "month": {
-            "title": "Month",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "month",
-          "amount",
-          "description"
-        ],
-        "title": "LumpSum",
         "type": "object"
       }
     },
@@ -28849,7 +28510,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__Household"
+                  "$ref": "#/components/schemas/Household"
                 }
               }
             },
@@ -29023,7 +28684,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__Household"
+                  "$ref": "#/components/schemas/Household"
                 }
               }
             },
@@ -29118,7 +28779,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/insolvia_api__api__schemas__case_entities__Household"
+                  "$ref": "#/components/schemas/Household"
                 }
               }
             },
@@ -29834,7 +29495,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/insolvia_api__api__schemas__liens__Liens"
+                  "$ref": "#/components/schemas/Liens"
                 }
               }
             },

@@ -9,7 +9,7 @@ from insolvia_api.api.schemas.base import SnakeWireModel
 from insolvia_api.api.schemas.firm import Address
 
 
-class NoticeParty(SnakeWireModel):
+class LibraryNoticeParty(SnakeWireModel):
     """Someone else to notify about the debt. Pruned, but always carries its
     id and an address (`{}` when none is known)."""
 
@@ -24,7 +24,7 @@ class LibraryCreditor(SnakeWireModel):
     name: str
     # `{}` when none is known.
     address: Address
-    additional_notice_parties: list[NoticeParty]
+    additional_notice_parties: list[LibraryNoticeParty]
     preferred: bool
     created_at: str
     updated_at: str

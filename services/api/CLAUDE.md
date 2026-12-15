@@ -67,16 +67,18 @@ HTTP, signed in — [ADR 0021](../../docs/adr/0021-test-tiers-and-seed-fixtures.
 
 ## Routes and wire models (ADR 0031)
 
-The migration moves one group of route modules per PR. `courts`, `health`,
-`me`, `unsubscribe`, `waitlist` are done — copy them. A group is done when
-its blueprint is gone from `api/flask_app.py`, its router is in
-`app_factory.ROUTERS`, its `*_json()` helpers are deleted, and
+Every route module is on FastAPI; `api/flask_app.py` holds no blueprint
+and is removed with Flask itself in the migration's last PR. A new route
+module gets a router in `app_factory.ROUTERS` and a schema module, and
 `openapi.json` is regenerated and committed.
 
 - **One schema module per route module**: `api/routes/<x>.py` →
-  `api/schemas/<x>.py`. A shape two groups send (an address, a letterhead)
-  lives in the module of the domain that owns it (`schemas/firm.py`) and is
-  imported. Name models for what they ARE, no `Response`/`Schema` suffix:
+  `api/schemas/<x>.py`. A shape two groups send (an address, a letterhead, `Liens`,
+  `OutputOptions`) lives in the module of the domain that owns it and is
+  imported. Two models never share a name — FastAPI would rename both to
+  `module__Name` in the spec and in the generated clients;
+  `test_wire.py` refuses it. Prefix the narrower one (`MeansTestHousehold`,
+  `FilingChecklistItem`). Name models for what they ARE, no `Response`/`Schema` suffix:
   `Me`, `CourtsRelease`, `WaitlistReceipt`; a request body is the act
   (`MeUpdate`, `WaitlistSubmission`).
 - **Every model extends `schemas.base.WireModel`**: snake_case in Python,

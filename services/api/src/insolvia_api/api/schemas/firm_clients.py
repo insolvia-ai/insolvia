@@ -7,17 +7,18 @@ from __future__ import annotations
 from typing import Any
 
 from insolvia_api.api.schemas.base import SnakeWireModel
+from insolvia_api.api.schemas.cases import Case
 from insolvia_api.api.schemas.firm import Address
 
 
-class PersonName(SnakeWireModel):
+class ClientName(SnakeWireModel):
     given: str | None = None
     middle: str | None = None
     surname: str | None = None
     suffix: str | None = None
 
 
-class OtherName(SnakeWireModel):
+class ClientOtherName(SnakeWireModel):
     """An 8-year-lookback alias, addressed by its own id."""
 
     id: str
@@ -34,8 +35,8 @@ class FirmClient(SnakeWireModel):
     updated_at: str
     created_by: str
     # `{}` when neither half is stored yet.
-    name: PersonName
-    other_names_used: list[OtherName] | None = None
+    name: ClientName
+    other_names_used: list[ClientOtherName] | None = None
     date_of_birth: str | None = None
     residence_address: Address | None = None
     mailing_address: Address | None = None
@@ -59,9 +60,7 @@ class FirmClients(SnakeWireModel):
 
 class ClientCase(SnakeWireModel):
     filing_role: str
-    # shortcut: the case in `GET /v1/cases/<id>`'s shape, untyped here; use
-    # the cases group's model once `routes/cases.py` moves (ADR 0031).
-    case: dict[str, Any]
+    case: Case
 
 
 class ClientCases(SnakeWireModel):
@@ -85,7 +84,7 @@ class FirmClientSave(SnakeWireModel):
     """The whole editable record, for POST and PUT alike.
     `insolvia_core.firm_clients.parse_firm_client` owns the rules."""
 
-    name: PersonName | None = None
+    name: ClientName | None = None
     other_names_used: list[OtherNameInput] | None = None
     date_of_birth: str | None = None
     residence_address: Address | None = None

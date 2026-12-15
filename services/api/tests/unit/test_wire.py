@@ -3,8 +3,11 @@ services/api/CLAUDE.md, "Routes and wire models")."""
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
+from insolvia_api import openapi_doc
 from insolvia_api.api.app_factory import ROUTERS, api_routes, create_app
 from insolvia_api.api.errors import UNAUTHORIZED, ErrorBody, body_json
 from insolvia_api.api.flask_app import create_flask_app
@@ -32,6 +35,13 @@ def test_every_route_declares_its_response_model():
         if route.response_model is None and route.status_code != 204
     ]
     assert not missing
+
+
+def test_no_two_wire_models_share_a_name():
+    # FastAPI renames a clash to `module__Name` in the spec, and that name
+    # would become the generated TypeScript type's: give each model its own.
+    schemas = json.loads(openapi_doc.generate())["components"]["schemas"]
+    assert [name for name in schemas if "__" in name] == []
 
 
 @pytest.mark.parametrize(
