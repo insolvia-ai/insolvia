@@ -583,7 +583,10 @@ def test_a_failed_account_creation_writes_no_row(client, firms, directory):
 def test_adding_a_colleague_validates(client, payload, field):
     response = client.post("/v1/firm/users", json=payload, headers=auth(ALICE))
     assert response.status_code == 400
-    assert field in response.json()["fields"]
+    body = response.json()
+    # A wrong TYPE is the request model's refusal (ADR 0031): one message
+    # naming the field, where core's rules key a `fields` map.
+    assert field in body.get("fields", {}) or body["message"].startswith(f"{field}:")
 
 
 # ── Changing a colleague ────────────────────────────────────────

@@ -18,10 +18,11 @@ provenance it builds itself; the library is only ever read from a case.
 from __future__ import annotations
 
 import logging
+from typing import Annotated
 
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
-from insolvia_core.errors import NotFoundError, ValidationError
+from fastapi import APIRouter, Depends
+from insolvia_core.access import Accessor
+from insolvia_core.errors import NotFoundError
 from insolvia_core.firms import ADD_EDIT, CREDITOR_LIBRARY, VIEW_ONLY
 from insolvia_core.library_creditors import (
     create_library_creditor,
@@ -31,74 +32,79 @@ from insolvia_core.library_creditors import (
 )
 from insolvia_core.ports import FirmStore
 
-from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.auth import permitted
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import responses
+from insolvia_api.api.routing import WireRoute, max_body
+from insolvia_api.api.schemas.library_creditors import (
+    LibraryCreditor,
+    LibraryCreditors,
+    LibraryCreditorSave,
+)
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("library_creditors", __name__)
+router = APIRouter(route_class=WireRoute, tags=["firm"])
 
 # A name, an address, a handful of notice-party rows and a notes box — the
 # same order of magnitude as a firm user record (routes/firm.py), not a
 # document.
-MAX_REQUEST_BYTES = 32 * 1024
+MAX_BODY = Depends(max_body(32 * 1024))
+
+Reader = Annotated[Accessor, Depends(permitted(CREDITOR_LIBRARY, VIEW_ONLY))]
+Editor = Annotated[Accessor, Depends(permitted(CREDITOR_LIBRARY, ADD_EDIT))]
 
 
-def _firm_store() -> FirmStore:
-    deps = dependencies()
+def _firm_store(deps: ApiDependencies) -> FirmStore:
     if deps.firm_store is None:
         raise RuntimeError("firm store is not composed")
     return deps.firm_store
 
 
-def _json_body() -> dict[str, object]:
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 32 KiB")
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        raise ValidationError("request body must be a JSON object")
-    return payload
+def _wire(creditor: object) -> LibraryCreditor:
+    return LibraryCreditor.model_validate(creditor)
 
 
-@blueprint.get("/v1/firm/creditors")
-@require_auth
-@requires(CREDITOR_LIBRARY, VIEW_ONLY)
-def list_library_creditors_route() -> ResponseReturnValue:
-    accessor = current_accessor()
-    creditors = _firm_store().list_library_creditors(accessor.firm_id)
-    return jsonify({"creditors": [library_creditor_json(c) for c in creditors]}), 200
+@router.get("/v1/firm/creditors")
+def list_library_creditors(accessor: Reader, deps: Deps) -> LibraryCreditors:
+    creditors = _firm_store(deps).list_library_creditors(accessor.firm_id)
+    return LibraryCreditors(
+        creditors=[_wire(library_creditor_json(c)) for c in creditors]
+    )
 
 
-@blueprint.post("/v1/firm/creditors")
-@require_auth
-@requires(CREDITOR_LIBRARY, ADD_EDIT)
-def add_library_creditor_route() -> ResponseReturnValue:
-    accessor = current_accessor()
-    draft = parse_library_creditor(_json_body())
+@router.post("/v1/firm/creditors", status_code=201, dependencies=[MAX_BODY])
+def add_library_creditor(
+    body: LibraryCreditorSave, accessor: Editor, deps: Deps
+) -> LibraryCreditor:
+    draft = parse_library_creditor(body.model_dump(exclude_unset=True))
     creditor = create_library_creditor(draft, firm_id=accessor.firm_id)
-    _firm_store().create_library_creditor(creditor)
+    _firm_store(deps).create_library_creditor(creditor)
 
     # GLBA: no creditor name, no address. That a firm added SOMETHING to its
     # library is all a request log needs.
     logger.info("library creditor added")
-    return jsonify(library_creditor_json(creditor)), 201
+    return _wire(library_creditor_json(creditor))
 
 
-@blueprint.get("/v1/firm/creditors/<creditor_id>")
-@require_auth
-@requires(CREDITOR_LIBRARY, VIEW_ONLY)
-def get_library_creditor_route(creditor_id: str) -> ResponseReturnValue:
-    accessor = current_accessor()
-    creditor = _firm_store().get_library_creditor(accessor.firm_id, creditor_id)
+@router.get("/v1/firm/creditors/{creditor_id}", responses=responses(404))
+def get_library_creditor(
+    creditor_id: str, accessor: Reader, deps: Deps
+) -> LibraryCreditor:
+    creditor = _firm_store(deps).get_library_creditor(accessor.firm_id, creditor_id)
     if creditor is None:
         raise NotFoundError("library creditor not found")
-    return jsonify(library_creditor_json(creditor)), 200
+    return _wire(library_creditor_json(creditor))
 
 
-@blueprint.put("/v1/firm/creditors/<creditor_id>")
-@require_auth
-@requires(CREDITOR_LIBRARY, ADD_EDIT)
-def update_library_creditor_route(creditor_id: str) -> ResponseReturnValue:
+@router.put(
+    "/v1/firm/creditors/{creditor_id}",
+    dependencies=[MAX_BODY],
+    responses=responses(404),
+)
+def update_library_creditor(
+    creditor_id: str, body: LibraryCreditorSave, accessor: Editor, deps: Deps
+) -> LibraryCreditor:
     """Replace a library creditor's whole record — see
     `insolvia_core.library_creditors` for why this is PUT rather than PATCH.
 
@@ -106,9 +112,8 @@ def update_library_creditor_route(creditor_id: str) -> ResponseReturnValue:
     copy carries its own values and only points back at this id in its
     provenance (the module docstring's "no live link" rule).
     """
-    store = _firm_store()
-    accessor = current_accessor()
-    draft = parse_library_creditor(_json_body())
+    store = _firm_store(deps)
+    draft = parse_library_creditor(body.model_dump(exclude_unset=True))
 
     existing = store.get_library_creditor(accessor.firm_id, creditor_id)
     if existing is None:
@@ -122,16 +127,14 @@ def update_library_creditor_route(creditor_id: str) -> ResponseReturnValue:
         raise NotFoundError("library creditor not found")
 
     logger.info("library creditor updated")
-    return jsonify(library_creditor_json(written)), 200
+    return _wire(library_creditor_json(written))
 
 
-@blueprint.delete("/v1/firm/creditors/<creditor_id>")
-@require_auth
-@requires(CREDITOR_LIBRARY, ADD_EDIT)
-def delete_library_creditor_route(creditor_id: str) -> ResponseReturnValue:
-    accessor = current_accessor()
-    if not _firm_store().delete_library_creditor(accessor.firm_id, creditor_id):
+@router.delete(
+    "/v1/firm/creditors/{creditor_id}", status_code=204, responses=responses(404)
+)
+def delete_library_creditor(creditor_id: str, accessor: Editor, deps: Deps) -> None:
+    if not _firm_store(deps).delete_library_creditor(accessor.firm_id, creditor_id):
         raise NotFoundError("library creditor not found")
 
     logger.info("library creditor removed")
-    return "", 204

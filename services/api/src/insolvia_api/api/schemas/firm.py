@@ -1,9 +1,11 @@
-"""The firm's shapes. Today: the letterhead and signature block `/v1/me`
-carries; the `/v1/firm` routes' models join them when that group moves."""
+"""The firm's shapes: the letterhead and signature block `/v1/me` carries,
+and the `/v1/firm` routes' own."""
 
 from __future__ import annotations
 
-from insolvia_api.api.schemas.base import SnakeWireModel
+from pydantic import StrictBool, StrictInt
+
+from insolvia_api.api.schemas.base import SnakeWireModel, WireModel
 
 
 class Address(SnakeWireModel):
@@ -36,3 +38,92 @@ class SignatureBlock(SnakeWireModel):
     address: Address | None = None
     phone: str | None = None
     email: str | None = None
+
+
+# --- `/v1/firm`: the firm's own record and its staff (routes/firm.py) ---
+
+
+class FirmDefaults(WireModel):
+    """The firm's defaults and letterhead, as every firm response carries
+    them (issue #360): explicit nulls, never absent."""
+
+    default_court: str | None
+    default_division: str | None
+    default_chapter: int | None
+    letterhead: Letterhead | None
+
+
+class Firm(FirmDefaults):
+    """The firm as its OWN members see it — no provisioning metadata
+    (`insolvia_core.firms.firm_summary_json` says why)."""
+
+    id: str
+    name: str
+    status: str
+    created_at: str
+    updated_at: str
+
+
+class FirmUpdate(WireModel):
+    """Rename the firm, set its defaults or letterhead. Typed, not ruled:
+    `insolvia_core.firms.parse_firm_update` reads which keys were sent."""
+
+    name: str | None = None
+    default_court: str | None = None
+    default_division: str | None = None
+    default_chapter: StrictInt | None = None
+    letterhead: Letterhead | None = None
+
+
+class Colleague(WireModel):
+    """A colleague as anyone in the firm may see them: enough to turn a
+    subject into a name, and the signature block the petition screen needs."""
+
+    subject: str
+    first_name: str
+    last_name: str
+    display_name: str
+    role: str
+    signature_block: SignatureBlock | None
+
+
+class FirmDirectory(WireModel):
+    people: list[Colleague]
+
+
+class FirmUser(Colleague):
+    """The whole record, for the firm's administrators. `permissions` is the
+    STORED map, not the effective one (`firm_user_json` says why)."""
+
+    email: str
+    is_admin: bool
+    access_all_cases: bool
+    permissions: dict[str, str]
+    status: str
+    created_at: str
+    updated_at: str
+
+
+class FirmUsers(WireModel):
+    users: list[FirmUser]
+
+
+class FirmUserCreation(WireModel):
+    """Add a colleague. `parse_firm_user_creation` owns the rules."""
+
+    email: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    # A client still sending the pre-split single name.
+    display_name: str | None = None
+    role: str | None = None
+    is_admin: StrictBool | None = None
+    access_all_cases: StrictBool | None = None
+    permissions: dict[str, str] | None = None
+
+
+class FirmUserUpdate(FirmUserCreation):
+    """Change a colleague. `parse_firm_user_update` reads which keys were sent."""
+
+    status: str | None = None
+    signature_block: SignatureBlock | None = None

@@ -27,14 +27,11 @@ have happened, because it is the smaller diff.
 from __future__ import annotations
 
 import logging
+from typing import Annotated
 
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
-from insolvia_core.errors import (
-    ConflictError,
-    NotFoundError,
-    ValidationError,
-)
+from fastapi import APIRouter, Depends
+from insolvia_core.access import Accessor
+from insolvia_core.errors import ConflictError, NotFoundError
 from insolvia_core.firms import (
     ADD_EDIT,
     CASES,
@@ -54,51 +51,45 @@ from insolvia_core.firms import (
 )
 from insolvia_core.ports import FirmStore, UserDirectory
 
-from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.auth import permitted
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import responses
+from insolvia_api.api.routing import WireRoute, max_body
+from insolvia_api.api.schemas import firm as wire
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("firm", __name__)
+router = APIRouter(route_class=WireRoute, tags=["firm"])
 
 # A firm user record is a handful of short fields plus a five-entry permission
 # map. Anything larger is a mistake or an attack.
-MAX_REQUEST_BYTES = 16 * 1024
+MAX_BODY = Depends(max_body(16 * 1024))
+
+AdminReader = Annotated[Accessor, Depends(permitted(FIRM_ADMINISTRATION, VIEW_ONLY))]
+AdminEditor = Annotated[Accessor, Depends(permitted(FIRM_ADMINISTRATION, ADD_EDIT))]
+CaseReader = Annotated[Accessor, Depends(permitted(CASES, VIEW_ONLY))]
 
 
-def _firm_store() -> FirmStore:
-    deps = dependencies()
+def _firm_store(deps: ApiDependencies) -> FirmStore:
     if deps.firm_store is None:
         raise RuntimeError("firm store is not composed")
     return deps.firm_store
 
 
-def _user_directory() -> UserDirectory:
+def _user_directory(deps: ApiDependencies) -> UserDirectory:
     """The identity provider, or a loud failure.
 
     Separate from `_firm_store` so the READ routes work without it. Only
     creating a user needs the pool, and a deployment missing it should fail on
     that one endpoint rather than take the staff list down with it.
     """
-    deps = dependencies()
     if deps.user_directory is None:
         raise RuntimeError("user directory is not composed")
     return deps.user_directory
 
 
-def _json_body() -> dict[str, object]:
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 16 KiB")
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        raise ValidationError("request body must be a JSON object")
-    return payload
-
-
-@blueprint.get("/v1/firm")
-@require_auth
-@requires(FIRM_ADMINISTRATION, VIEW_ONLY)
-def read_firm_route() -> ResponseReturnValue:
+@router.get("/v1/firm")
+def read_firm(accessor: AdminReader) -> wire.Firm:
     """The firm's own record, for the firm's own administrators (#217).
 
     The tenant-facing shape — `firm_summary_json` owns why the provenance
@@ -106,13 +97,11 @@ def read_firm_route() -> ResponseReturnValue:
     it. The name here is the same row `/v1/me` reads, so what this returns is
     what every member's header already shows.
     """
-    return jsonify(firm_summary_json(current_accessor().firm)), 200
+    return wire.Firm.model_validate(firm_summary_json(accessor.firm))
 
 
-@blueprint.patch("/v1/firm")
-@require_auth
-@requires(FIRM_ADMINISTRATION, ADD_EDIT)
-def update_firm_route() -> ResponseReturnValue:
+@router.patch("/v1/firm", dependencies=[MAX_BODY], responses=responses(404))
+def update_firm(body: wire.FirmUpdate, accessor: AdminEditor, deps: Deps) -> wire.Firm:
     """Rename the firm. Name only, and the omission is load-bearing:
 
     `status` is refused by `parse_firm_update` (same "no supported fields"
@@ -124,9 +113,8 @@ def update_firm_route() -> ResponseReturnValue:
     The new name reaches every member on their next `/v1/me` — it is the same
     row — so there is no cache to invalidate and nothing else to write.
     """
-    store = _firm_store()
-    accessor = current_accessor()
-    changes = parse_firm_update(_json_body())
+    store = _firm_store(deps)
+    changes = parse_firm_update(body.model_dump(by_alias=True, exclude_unset=True))
 
     updated = apply_firm_changes(accessor.firm, changes)
     written = store.update_firm(updated)
@@ -136,13 +124,11 @@ def update_firm_route() -> ResponseReturnValue:
         raise NotFoundError("firm not found")
 
     logger.info("firm updated")
-    return jsonify(firm_summary_json(written)), 200
+    return wire.Firm.model_validate(firm_summary_json(written))
 
 
-@blueprint.get("/v1/firm/directory")
-@require_auth
-@requires(CASES, VIEW_ONLY)
-def firm_directory_route() -> ResponseReturnValue:
+@router.get("/v1/firm/directory")
+def firm_directory(accessor: CaseReader, deps: Deps) -> wire.FirmDirectory:
     """Everyone in the caller's firm, as names rather than records.
 
     Three fields per person — see the module docstring, and
@@ -153,24 +139,31 @@ def firm_directory_route() -> ResponseReturnValue:
     subject>`, and dropping them from the directory would turn that into an
     unresolvable id. The client is rendering history, not offering a picker.
     """
-    accessor = current_accessor()
-    people = _firm_store().list_users(accessor.firm_id)
-    return jsonify({"people": [firm_user_summary_json(p) for p in people]}), 200
+    people = _firm_store(deps).list_users(accessor.firm_id)
+    return wire.FirmDirectory(
+        people=[
+            wire.Colleague.model_validate(firm_user_summary_json(p)) for p in people
+        ]
+    )
 
 
-@blueprint.get("/v1/firm/users")
-@require_auth
-@requires(FIRM_ADMINISTRATION, VIEW_ONLY)
-def list_firm_users_route() -> ResponseReturnValue:
-    accessor = current_accessor()
-    users = _firm_store().list_users(accessor.firm_id)
-    return jsonify({"users": [firm_user_json(user) for user in users]}), 200
+@router.get("/v1/firm/users")
+def list_firm_users(accessor: AdminReader, deps: Deps) -> wire.FirmUsers:
+    users = _firm_store(deps).list_users(accessor.firm_id)
+    return wire.FirmUsers(
+        users=[wire.FirmUser.model_validate(firm_user_json(user)) for user in users]
+    )
 
 
-@blueprint.post("/v1/firm/users")
-@require_auth
-@requires(FIRM_ADMINISTRATION, ADD_EDIT)
-def add_firm_user_route() -> ResponseReturnValue:
+@router.post(
+    "/v1/firm/users",
+    status_code=201,
+    dependencies=[MAX_BODY],
+    responses=responses(409),
+)
+def add_firm_user(
+    body: wire.FirmUserCreation, accessor: AdminEditor, deps: Deps
+) -> wire.FirmUser:
     """Add a colleague: create their pool account, then their firm-user row.
 
     THE ORDER IS NOT ARBITRARY. Cognito first, because the subject it returns
@@ -188,33 +181,35 @@ def add_firm_user_route() -> ResponseReturnValue:
     The invitation email is Cognito's, and no password is generated, returned
     or logged anywhere in this service.
     """
-    store = _firm_store()
-    accessor = current_accessor()
-    draft = parse_firm_user_creation(_json_body())
+    store = _firm_store(deps)
+    draft = parse_firm_user_creation(body.model_dump(by_alias=True, exclude_unset=True))
 
-    subject = _user_directory().create_user(draft.email)
+    subject = _user_directory(deps).create_user(draft.email)
     user = create_firm_user(draft, firm_id=accessor.firm_id, subject=subject)
     store.add_user(user)
 
     # GLBA and then some: no email, no subject, no display name. That a user
     # was added to SOME firm is all a request log needs.
     logger.info("firm user added")
-    return jsonify(firm_user_json(user)), 201
+    return wire.FirmUser.model_validate(firm_user_json(user))
 
 
-@blueprint.patch("/v1/firm/users/<subject>")
-@require_auth
-@requires(FIRM_ADMINISTRATION, ADD_EDIT)
-def update_firm_user_route(subject: str) -> ResponseReturnValue:
+@router.patch(
+    "/v1/firm/users/{subject}",
+    dependencies=[MAX_BODY],
+    responses=responses(404, 409),
+)
+def update_firm_user(
+    subject: str, body: wire.FirmUserUpdate, accessor: AdminEditor, deps: Deps
+) -> wire.FirmUser:
     """Change a colleague's role, admin flag, access scope, permissions or status.
 
     Firm-scoped by key, so an admin of one firm cannot reach a user of another
     by knowing their subject — and gets the same 404 as for a subject that does
     not exist.
     """
-    store = _firm_store()
-    accessor = current_accessor()
-    changes = parse_firm_user_update(_json_body())
+    store = _firm_store(deps)
+    changes = parse_firm_user_update(body.model_dump(by_alias=True, exclude_unset=True))
 
     existing = store.get_user(accessor.firm_id, subject)
     if existing is None:
@@ -230,13 +225,13 @@ def update_firm_user_route(subject: str) -> ResponseReturnValue:
         raise NotFoundError("firm user not found")
 
     logger.info("firm user updated")
-    return jsonify(firm_user_json(written)), 200
+    return wire.FirmUser.model_validate(firm_user_json(written))
 
 
-@blueprint.delete("/v1/firm/users/<subject>")
-@require_auth
-@requires(FIRM_ADMINISTRATION, ADD_EDIT)
-def remove_firm_user_route(subject: str) -> ResponseReturnValue:
+@router.delete(
+    "/v1/firm/users/{subject}", status_code=204, responses=responses(404, 409)
+)
+def remove_firm_user(subject: str, accessor: AdminEditor, deps: Deps) -> None:
     """Remove a colleague from the firm.
 
     REMOVES THE MEMBERSHIP, NOT THE PERSON. The Cognito account survives — this
@@ -254,8 +249,7 @@ def remove_firm_user_route(subject: str) -> ResponseReturnValue:
     "disabled"}`), because it keeps the record and the history. Removal is for
     a row created by mistake.
     """
-    store = _firm_store()
-    accessor = current_accessor()
+    store = _firm_store(deps)
 
     _refuse_if_last_admin(store, accessor.firm_id, removed=subject)
 
@@ -263,7 +257,6 @@ def remove_firm_user_route(subject: str) -> ResponseReturnValue:
         raise NotFoundError("firm user not found")
 
     logger.info("firm user removed")
-    return "", 204
 
 
 def _refuse_if_last_admin(
