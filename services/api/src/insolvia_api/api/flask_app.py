@@ -18,18 +18,6 @@ from werkzeug.exceptions import HTTPException
 
 from insolvia_api.api.dependencies import ApiDependencies
 from insolvia_api.api.errors import INTERNAL, body_json, error_response
-from insolvia_api.api.routes.document_requests import (
-    blueprint as document_requests_blueprint,
-)
-from insolvia_api.api.routes.documents import blueprint as documents_blueprint
-from insolvia_api.api.routes.extraction_review import (
-    blueprint as extraction_review_blueprint,
-)
-from insolvia_api.api.routes.jobs import blueprint as jobs_blueprint
-from insolvia_api.api.routes.packets import blueprint as packets_blueprint
-from insolvia_api.api.routes.portal_documents import (
-    blueprint as portal_documents_blueprint,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -37,18 +25,6 @@ logger = logging.getLogger(__name__)
 def create_flask_app(dependencies: ApiDependencies) -> Flask:
     app = Flask(__name__)
     app.extensions["insolvia_api_dependencies"] = dependencies
-    app.register_blueprint(documents_blueprint)
-    # /v1/firm/document-checklist and /v1/cases/<id>/document-requests (ADR
-    # 0023 PR 5) — the client's side is portal_documents_blueprint.
-    app.register_blueprint(document_requests_blueprint)
-    # /v1/cases/<id>/jobs — a static segment, so it always beats
-    # /<collection> for the same Werkzeug-ranking reason debtors does.
-    app.register_blueprint(jobs_blueprint)
-    # /v1/cases/<id>/packets — same static-segment argument.
-    app.register_blueprint(packets_blueprint)
-    # /v1/cases/<id>/extraction/... — same static-segment argument (8.9).
-    app.register_blueprint(extraction_review_blueprint)
-    app.register_blueprint(portal_documents_blueprint)
 
     @app.errorhandler(ApiError)
     def api_error(error: ApiError) -> ResponseReturnValue:

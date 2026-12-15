@@ -70,9 +70,9 @@ would leave them with a file that is neither there nor recoverable.
 from __future__ import annotations
 
 import logging
+from typing import Annotated
 
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends, Response
 from insolvia_core.access import Accessor
 from insolvia_core.access_log import record_access
 from insolvia_core.document_requests import (
@@ -94,7 +94,6 @@ from insolvia_core.errors import (
     ConflictError,
     FieldValidationError,
     NotFoundError,
-    ValidationError,
 )
 from insolvia_core.firms import ADD_EDIT, DOCUMENTS, VIEW_ONLY
 from insolvia_core.ports import (
@@ -105,8 +104,11 @@ from insolvia_core.ports import (
     DocumentStore,
 )
 
-from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.auth import permitted
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import responses
+from insolvia_api.api.routing import WireRoute, max_body
+from insolvia_api.api.schemas import documents as wire
 from insolvia_api.core.extraction import (
     DOCUMENT_EXTRACTION_KIND,
     EXTRACTABLE_DOCUMENT_KINDS,
@@ -115,7 +117,10 @@ from insolvia_api.core.jobs import JobFailure, fail, find_active, new_job
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("documents", __name__)
+router = APIRouter(route_class=WireRoute, tags=["documents"])
+
+Viewer = Annotated[Accessor, Depends(permitted(DOCUMENTS, VIEW_ONLY))]
+Editor = Annotated[Accessor, Depends(permitted(DOCUMENTS, ADD_EDIT))]
 
 # Four short fields, one of them a file name capped at 255 characters. Smaller
 # than the case root's 64 KiB because there is nothing here that grows.
@@ -174,7 +179,9 @@ DOWNLOAD_URL_TTL_SECONDS = 5 * 60
 TAGGING_HEADER = "x-amz-tagging"
 
 
-def _stores() -> tuple[CaseStore, DocumentStore, DocumentBlobStore, AccessLog]:
+def _stores(
+    deps: ApiDependencies,
+) -> tuple[CaseStore, DocumentStore, DocumentBlobStore, AccessLog]:
     """The four collaborators, or a loud failure.
 
     All are Optional on ApiDependencies so the existing public-route tests can
@@ -184,7 +191,6 @@ def _stores() -> tuple[CaseStore, DocumentStore, DocumentBlobStore, AccessLog]:
     degrading — a document endpoint that quietly stopped recording access would
     be worse than one that stopped working.
     """
-    deps = dependencies()
     if (
         deps.case_store is None
         or deps.document_store is None
@@ -195,16 +201,9 @@ def _stores() -> tuple[CaseStore, DocumentStore, DocumentBlobStore, AccessLog]:
     return deps.case_store, deps.document_store, deps.document_blobs, deps.access_log
 
 
-def _json_body() -> dict[str, object]:
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 8 KiB")
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        raise ValidationError("request body must be a JSON object")
-    return payload
-
-
-def _reachable_case_or_404(accessor: Accessor, case_id: str, action: str) -> None:
+def _reachable_case_or_404(
+    deps: ApiDependencies, accessor: Accessor, case_id: str, action: str
+) -> None:
     """Resolve the case first, and record the attempt either way.
 
     EVERY document route goes through here, because this is the only
@@ -232,7 +231,7 @@ def _reachable_case_or_404(accessor: Accessor, case_id: str, action: str) -> Non
     cases — which lands here as `denied`. Someone guessing document ids inside
     a case they can already reach is guessing at their own firm's data.
     """
-    case_store, _, _, access_log = _stores()
+    case_store, _, _, access_log = _stores(deps)
     case = case_store.get(case_id, accessor=accessor)
     access_log.record(
         record_access(
@@ -248,7 +247,7 @@ def _reachable_case_or_404(accessor: Accessor, case_id: str, action: str) -> Non
         raise NotFoundError("case not found")
 
 
-def _document_or_404(case_id: str, document_id: str) -> Document:
+def _document_or_404(deps: ApiDependencies, case_id: str, document_id: str) -> Document:
     """One document of an already-authorised case.
 
     The case id is half the store's key, so a document id belonging to another
@@ -257,17 +256,22 @@ def _document_or_404(case_id: str, document_id: str) -> Document:
     document id leaked from one firm's case would confirm itself against
     another firm's.
     """
-    _, document_store, _, _ = _stores()
+    _, document_store, _, _ = _stores(deps)
     document = document_store.get(case_id, document_id)
     if document is None:
         raise NotFoundError("document not found")
     return document
 
 
-@blueprint.post("/v1/cases/<case_id>/documents")
-@require_auth
-@requires(DOCUMENTS, ADD_EDIT)
-def create_document_route(case_id: str) -> ResponseReturnValue:
+@router.post(
+    "/v1/cases/{case_id}/documents",
+    status_code=201,
+    dependencies=[Depends(max_body(MAX_REQUEST_BYTES))],
+    responses=responses(404),
+)
+def create_document_route(
+    case_id: str, body: wire.DocumentUploadRequest, accessor: Editor, deps: Deps
+) -> wire.DocumentUploadTicket:
     """Record a document and hand back a capability to upload its bytes.
 
     Returns the record — `status: pending`, because nothing has landed yet —
@@ -276,20 +280,19 @@ def create_document_route(case_id: str) -> ResponseReturnValue:
     POST .../complete, which is what turns the row `stored` and stops the
     bucket reaping the object a day later.
     """
-    _, document_store, _, _ = _stores()
-    accessor = current_accessor()
+    _, document_store, _, _ = _stores(deps)
 
     # Body BEFORE ownership, which looks backwards and is deliberate. The body
     # check is about the caller's own request and reveals nothing about the
     # case — a 400 says "your JSON is wrong", not "that case exists". Doing it
     # first keeps the access log honest: an entry there means the case was
     # actually reached, not that someone sent a malformed request at it.
-    body = _json_body()
-    draft = parse_document_upload(body)
-    request_id = _parse_request_id(body)
-    _reachable_case_or_404(accessor, case_id, "document.create")
+    sent = body.model_dump(by_alias=True, exclude_unset=True)
+    draft = parse_document_upload(sent)
+    request_id = _parse_request_id(sent)
+    _reachable_case_or_404(deps, accessor, case_id, "document.create")
     if request_id is not None:
-        open_request_or_400(case_id, request_id)
+        open_request_or_400(deps, case_id, request_id)
 
     document = create_document(
         draft, case_id=case_id, uploaded_by=accessor.subject, request_id=request_id
@@ -303,7 +306,7 @@ def create_document_route(case_id: str) -> ResponseReturnValue:
     # it again. The bucket's own comments take the same position: the case
     # store is the record of what should be there.
     document_store.create(document)
-    upload = upload_block(document)
+    upload = upload_block(deps, document)
 
     # GLBA: ids and the declared kind. NEVER the file name — a client's own
     # file names are routinely "jane-smith-2023-tax-return.pdf", which is both
@@ -313,37 +316,42 @@ def create_document_route(case_id: str) -> ResponseReturnValue:
         "document created",
         extra={"case_id": case_id, "document_id": document.id, "kind": document.kind},
     )
-    return jsonify({"document": document_json(document), "upload": upload}), 201
+    return wire.DocumentUploadTicket(
+        document=wire.Document.model_validate(document_json(document)), upload=upload
+    )
 
 
-def upload_block(document: Document) -> dict[str, object]:
+def upload_block(deps: ApiDependencies, document: Document) -> wire.Upload:
     """Mint the PUT capability for a just-written row, and describe it: the
     URL, the verb, the headers the signature demands, and when it stops
     working. Shared with the portal's upload route, so a client's upload is
     the same capability — same bucket, same key scheme, same signed tag, and
     no encryption header (the bucket's default is the case key) — as a
     staff one."""
-    _, _, blobs, _ = _stores()
-    return {
-        "url": blobs.upload_url(
+    _, _, blobs, _ = _stores(deps)
+    return wire.Upload(
+        url=blobs.upload_url(
             document.storage_ref,
             content_type=document.content_type,
             byte_size=document.byte_size,
             expires_in=UPLOAD_URL_TTL_SECONDS,
         ),
-        "method": "PUT",
-        "headers": {
+        method="PUT",
+        headers={
             "Content-Type": document.content_type,
             TAGGING_HEADER: UPLOAD_TAG,
         },
-        "expiresAt": expiry_timestamp(UPLOAD_URL_TTL_SECONDS),
-    }
+        expires_at=expiry_timestamp(UPLOAD_URL_TTL_SECONDS),
+    )
 
 
-@blueprint.post("/v1/cases/<case_id>/documents/<document_id>/complete")
-@require_auth
-@requires(DOCUMENTS, ADD_EDIT)
-def complete_document_route(case_id: str, document_id: str) -> ResponseReturnValue:
+@router.post(
+    "/v1/cases/{case_id}/documents/{document_id}/complete",
+    responses=responses(404, 409),
+)
+def complete_document_route(
+    case_id: str, document_id: str, accessor: Editor, deps: Deps
+) -> wire.ConfirmedDocument:
     """The client says the PUT finished; the server checks and records it.
 
     THIS IS WHAT MAKES THE BUCKET'S REAPER SAFE, and it is worth being blunt
@@ -373,16 +381,15 @@ def complete_document_route(case_id: str, document_id: str) -> ResponseReturnVal
     re-reads the same object, clears tags that are already clear, and writes
     the same row.
     """
-    _, document_store, blobs, _ = _stores()
-    accessor = current_accessor()
+    _, document_store, blobs, _ = _stores(deps)
 
     # `document.create` rather than a fifth verb, and the access log's own
     # coarseness note is the argument: this is the second half of one
     # authorised transfer, not a separate disclosure. A `document.complete`
     # row would make every upload appear twice in the table whose value is
     # that one row means one thing happened.
-    _reachable_case_or_404(accessor, case_id, "document.create")
-    document = _document_or_404(case_id, document_id)
+    _reachable_case_or_404(deps, accessor, case_id, "document.create")
+    document = _document_or_404(deps, case_id, document_id)
 
     stored = blobs.stat(document.storage_ref)
     if stored is None:
@@ -412,9 +419,11 @@ def complete_document_route(case_id: str, document_id: str) -> ResponseReturnVal
             "byte_size": confirmed.byte_size,
         },
     )
-    satisfy_request(confirmed)
-    _trigger_extraction(confirmed, accepted_by=accessor.subject)
-    return jsonify({"document": document_json(confirmed)}), 200
+    satisfy_request(deps, confirmed)
+    _trigger_extraction(deps, confirmed, accepted_by=accessor.subject)
+    return wire.ConfirmedDocument(
+        document=wire.Document.model_validate(document_json(confirmed))
+    )
 
 
 # ── Document requests (ADR 0023 PR 5 / #364) ────────────────────────
@@ -428,8 +437,8 @@ def complete_document_route(case_id: str, document_id: str) -> ResponseReturnVal
 # through the client's binding.
 
 
-def _request_store() -> DocumentRequestStore:
-    store = dependencies().document_request_store
+def _request_store(deps: ApiDependencies) -> DocumentRequestStore:
+    store = deps.document_request_store
     if store is None:
         raise RuntimeError("the document request store is not composed")
     return store
@@ -444,14 +453,16 @@ def _parse_request_id(body: dict[str, object]) -> str | None:
     return value
 
 
-def open_request_or_400(case_id: str, request_id: str) -> DocumentRequest:
+def open_request_or_400(
+    deps: ApiDependencies, case_id: str, request_id: str
+) -> DocumentRequest:
     """The case's request `request_id`, if it still takes uploads.
 
     A 400 on the `requestId` field rather than a 404: the case is already
     reached, so there is no id to hide, and the caller's mistake is a body
     field. A request of ANOTHER case does not resolve here (the case id is
     half the key) and reads exactly like one that never existed."""
-    request = _request_store().get(case_id, request_id)
+    request = _request_store(deps).get(case_id, request_id)
     if request is None:
         raise FieldValidationError({"requestId": "No such document request."})
     if not accepts_uploads(request):
@@ -459,7 +470,7 @@ def open_request_or_400(case_id: str, request_id: str) -> DocumentRequest:
     return request
 
 
-def satisfy_request(document: Document) -> None:
+def satisfy_request(deps: ApiDependencies, document: Document) -> None:
     """A completed upload marks its request received. Not best-effort, unlike
     extraction: the request's status IS the point of a client's upload, and
     a failure here fails the complete call, which the caller retries — the
@@ -467,7 +478,7 @@ def satisfy_request(document: Document) -> None:
     the upload began is simply gone; the document stays on the case."""
     if document.request_id is None:
         return
-    store = _request_store()
+    store = _request_store(deps)
     request = store.get(document.case_id, document.request_id)
     if request is None:
         return
@@ -480,7 +491,9 @@ def satisfy_request(document: Document) -> None:
         )
 
 
-def _trigger_extraction(document: Document, *, accepted_by: str) -> None:
+def _trigger_extraction(
+    deps: ApiDependencies, document: Document, *, accepted_by: str
+) -> None:
     """A confirmed upload of an extractable kind starts extraction on its own
     (issue 8.7: "a document upload triggers … extraction of a document").
 
@@ -505,7 +518,6 @@ def _trigger_extraction(document: Document, *, accepted_by: str) -> None:
         return
     if document.kind not in EXTRACTABLE_DOCUMENT_KINDS:
         return
-    deps = dependencies()
     if deps.job_store is None or deps.job_queue is None:
         return
     try:
@@ -557,10 +569,10 @@ def _trigger_extraction(document: Document, *, accepted_by: str) -> None:
     )
 
 
-@blueprint.get("/v1/cases/<case_id>/documents")
-@require_auth
-@requires(DOCUMENTS, VIEW_ONLY)
-def list_documents_route(case_id: str) -> ResponseReturnValue:
+@router.get("/v1/cases/{case_id}/documents", responses=responses(404))
+def list_documents_route(
+    case_id: str, accessor: Viewer, deps: Deps
+) -> wire.DocumentList:
     """Every document of one case, newest first.
 
     Not paginated, unlike GET /v1/cases: the answer is bounded by one case's
@@ -574,18 +586,19 @@ def list_documents_route(case_id: str) -> ResponseReturnValue:
     leave the user with a document they cannot see, cannot open and cannot
     delete.
     """
-    _, document_store, _, _ = _stores()
-    accessor = current_accessor()
+    _, document_store, _, _ = _stores(deps)
 
-    _reachable_case_or_404(accessor, case_id, "document.read")
+    _reachable_case_or_404(deps, accessor, case_id, "document.read")
     documents = document_store.list_for_case(case_id)
-    return jsonify({"documents": [document_json(d) for d in documents]}), 200
+    return wire.DocumentList(
+        documents=[wire.Document.model_validate(document_json(d)) for d in documents]
+    )
 
 
-@blueprint.get("/v1/cases/<case_id>/documents/<document_id>/url")
-@require_auth
-@requires(DOCUMENTS, VIEW_ONLY)
-def document_url_route(case_id: str, document_id: str) -> ResponseReturnValue:
+@router.get("/v1/cases/{case_id}/documents/{document_id}/url", responses=responses(404))
+def document_url_route(
+    case_id: str, document_id: str, accessor: Viewer, deps: Deps
+) -> wire.DownloadUrl:
     """A short-lived URL that serves one document's bytes.
 
     A separate endpoint rather than a field on the list, and that is the whole
@@ -594,30 +607,30 @@ def document_url_route(case_id: str, document_id: str) -> ResponseReturnValue:
     out a dozen live tickets to satisfy a caller who wanted a file name. This
     way one access-log row means one document was actually fetched.
     """
-    _, _, blobs, _ = _stores()
-    accessor = current_accessor()
+    _, _, blobs, _ = _stores(deps)
 
-    _reachable_case_or_404(accessor, case_id, "document.download")
-    document = _document_or_404(case_id, document_id)
+    _reachable_case_or_404(deps, accessor, case_id, "document.download")
+    document = _document_or_404(deps, case_id, document_id)
 
-    return (
-        jsonify(
-            {
-                "url": blobs.download_url(
-                    document.storage_ref, expires_in=DOWNLOAD_URL_TTL_SECONDS
-                ),
-                "method": "GET",
-                "expiresAt": expiry_timestamp(DOWNLOAD_URL_TTL_SECONDS),
-            }
+    return wire.DownloadUrl(
+        url=blobs.download_url(
+            document.storage_ref, expires_in=DOWNLOAD_URL_TTL_SECONDS
         ),
-        200,
+        method="GET",
+        expires_at=expiry_timestamp(DOWNLOAD_URL_TTL_SECONDS),
     )
 
 
-@blueprint.delete("/v1/cases/<case_id>/documents/<document_id>")
-@require_auth
-@requires(DOCUMENTS, ADD_EDIT)
-def delete_document_route(case_id: str, document_id: str) -> ResponseReturnValue:
+@router.delete(
+    "/v1/cases/{case_id}/documents/{document_id}",
+    status_code=204,
+    # No body, so no Content-Type: not JSON's, and not Flask's text/html.
+    response_class=Response,
+    responses=responses(404),
+)
+def delete_document_route(
+    case_id: str, document_id: str, accessor: Editor, deps: Deps
+) -> None:
     """Remove a document from a case, and make its bytes unreachable.
 
     NOT "delete the bytes", which is what this said and is not what happens.
@@ -635,11 +648,10 @@ def delete_document_route(case_id: str, document_id: str) -> ResponseReturnValue
     retention or erasure obligation needs — an endpoint that claimed immediate
     destruction would be the wrong answer to that question by a month.
     """
-    _, document_store, blobs, _ = _stores()
-    accessor = current_accessor()
+    _, document_store, blobs, _ = _stores(deps)
 
-    _reachable_case_or_404(accessor, case_id, "document.delete")
-    document = _document_or_404(case_id, document_id)
+    _reachable_case_or_404(deps, accessor, case_id, "document.delete")
+    document = _document_or_404(deps, case_id, document_id)
 
     # THE ROW FIRST, THEN THE OBJECT, and this is the same ordering argument as
     # the create path read backwards. Whichever half fails, one of two states
@@ -661,4 +673,3 @@ def delete_document_route(case_id: str, document_id: str) -> ResponseReturnValue
     )
     # 204 rather than the deleted record: the client asked for it to be gone,
     # and echoing it back invites treating the response as the document.
-    return "", 204
