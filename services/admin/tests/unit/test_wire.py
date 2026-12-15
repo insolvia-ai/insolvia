@@ -192,3 +192,14 @@ def test_the_firm_and_user_bodies_are_cores_json_exactly(
     assert users == {"users": [firm_user_json(user)]}
     assert users["users"][0]["signatureBlock"]["bar_number"] == "0000000"
     assert provisioned["admin"].keys() == firm_user_json(user).keys()
+
+
+def test_status_literals_are_cores_closed_sets():
+    # The spec's enums are what the admin portal's generated types narrow to.
+    from typing import get_args
+
+    from insolvia_admin.api.schemas.firms import Firm, FirmUser
+    from insolvia_core.firms import FIRM_STATUSES, USER_STATUSES
+
+    assert get_args(Firm.model_fields["status"].annotation) == FIRM_STATUSES
+    assert get_args(FirmUser.model_fields["status"].annotation) == USER_STATUSES

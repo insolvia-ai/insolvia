@@ -39,7 +39,7 @@ describe('authentication seam', () => {
 describe('the six routes', () => {
   it('GET /v1/firms with the bearer header', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      // Literal shape from list_firms_route: firm_json + userCount.
+      // The spec's FirmSummary (services/admin/openapi.json): firm_json + userCount.
       jsonResponse({
         firms: [
           {
@@ -50,6 +50,10 @@ describe('the six routes', () => {
             updatedAt: '2026-08-10T00:00:00.000Z',
             createdBy: '100000000000000000001',
             createdByEmail: 'operator@example-workspace.test',
+            defaultCourt: null,
+            defaultDivision: null,
+            defaultChapter: null,
+            letterhead: null,
             userCount: 1,
           },
         ],
@@ -79,6 +83,10 @@ describe('the six routes', () => {
             updatedAt: '2026-08-10T00:00:00.000Z',
             createdBy: '100000000000000000001',
             createdByEmail: 'operator@example-workspace.test',
+            defaultCourt: null,
+            defaultDivision: null,
+            defaultChapter: null,
+            letterhead: null,
           },
           admin: {
             subject: '00000000-0000-4000-8000-00000000a11c',
@@ -93,6 +101,7 @@ describe('the six routes', () => {
             status: 'active',
             createdAt: '2026-08-10T00:00:00.000Z',
             updatedAt: '2026-08-10T00:00:00.000Z',
+            signatureBlock: null,
           },
         },
         201,
@@ -122,6 +131,10 @@ describe('the six routes', () => {
         updatedAt: '2026-08-10T00:00:01.000Z',
         createdBy: null,
         createdByEmail: null,
+        defaultCourt: null,
+        defaultDivision: null,
+        defaultChapter: null,
+        letterhead: null,
       }),
     );
     await clientWithToken().setFirmStatus('f-1', 'suspended');
@@ -129,6 +142,18 @@ describe('the six routes', () => {
     expect(url).toBe(`${BASE}/v1/firms/f-1`);
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(String(init.body))).toEqual({ status: 'suspended' });
+  });
+
+  it('rejects a response the spec does not allow, naming the path but not the value', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      jsonResponse({ firms: [{ id: 'f-1', name: 'Example', status: 'archived' }] }),
+    );
+    const error = await clientWithToken()
+      .listFirms()
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AdminApiError);
+    expect((error as AdminApiError).message).toContain('firms.0');
+    expect((error as AdminApiError).message).not.toContain('Example');
   });
 
   it('GET /v1/firms/<id>/users unwraps the users array', async () => {

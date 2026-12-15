@@ -115,6 +115,7 @@ jobs:
         with:
           paths: |
             apps/insolvia_admin/**
+            services/admin/openapi.json
             .github/workflows/admin-pr.yml
             .github/actions/changed-paths/action.yml
 

@@ -34,7 +34,11 @@ does not apply. Human docs: [`README.md`](README.md).
 - **`RequireStaff` is a courtesy, never a control** — the admin service
   verifies every request; the guard renders the sign-in screen in place (no
   redirect leaves the page, so there is no return-to to remember).
-- Tests are Vitest: contract pins against literal admin-service JSON, and
+- **The client's types come from `services/admin/openapi.json`** (ADR 0031):
+  `npm run generate` writes `src/api/generated/` (committed; `npm test`
+  fails on a stale copy), `src/api/client.ts` derives every type from it and
+  validates every response at runtime. Never hand-write a response type.
+- Tests are Vitest: the client's behaviour against fixtures in the spec's shapes, and
   the sign-in assertions that are checkable nowhere else (this environment's
   client id, the `hd` hint, no `auto_select`). Follow the `insolvia-testing`
   skill.

@@ -15,9 +15,9 @@
     "off the root lockfile. Never add it to the root `workspaces` list.",
     "",
     "@insolvia-ai/design-system is a devDependency because everything is",
-    "bundled at build time (this is a static SPA \u2014 nothing installs at",
+    "bundled at build time (this is a static SPA — nothing installs at",
     "runtime); installing it needs GitHub Packages auth (see .npmrc).",
-    "Never point it at a local checkout \u2014 published versions only (ADR 0010).",
+    "Never point it at a local checkout — published versions only (ADR 0010).",
     "",
     "The dev server is PINNED to port 3100 (strictPort in vite.config.ts):",
     "Google's OAuth redirect URIs are exact-match, the dev client registers",
@@ -29,15 +29,19 @@
     "preview": "vite preview --port 3100 --strictPort",
     "typecheck": "tsc",
     "lint": "eslint src",
-    "test": "vitest run"
+    "test": "node scripts/generate.ts --check && vitest run",
+    "generate": "node scripts/generate.ts",
+    "generate:check": "node scripts/generate.ts --check"
   },
   "dependencies": {
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-router": "^7.18.1"
+    "react-router": "^7.18.1",
+    "valibot": "1.6.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
+    "@hey-api/openapi-ts": "0.99.0",
     "@insolvia-ai/design-system": "^0.22.0",
     "@tailwindcss/vite": "^4.3.2",
     "@testing-library/jest-dom": "^6.6.3",
