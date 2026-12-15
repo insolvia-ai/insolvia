@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import logging
 from datetime import date
+from typing import Annotated
 
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends
+from insolvia_core.access import Accessor
 from insolvia_core.access_log import record_access
 from insolvia_core.cases import (
     CaseChanges,
@@ -32,14 +33,17 @@ from insolvia_core.firms import ADD_EDIT, CASES, CLIENTS, VIEW_ONLY
 from insolvia_core.petitions import PETITION
 from insolvia_core.ports import AccessLog, CaseStore, FirmStore
 
-from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.auth import Member, permitted
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import responses
 from insolvia_api.api.routes.events import regenerate_deadlines
+from insolvia_api.api.routing import WireRoute, max_body
+from insolvia_api.api.schemas import cases as wire
 from insolvia_api.core.exemption_analysis import election_refusal, resolution_date
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("cases", __name__)
+router = APIRouter(route_class=WireRoute, tags=["cases"])
 
 # A case record is a handful of short fields. Anything larger is a mistake or
 # an attack, and rejecting it before JSON parsing keeps both cheap.
@@ -49,8 +53,11 @@ MAX_REQUEST_BYTES = 64 * 1024
 # prints them in. `parse_case_creation` caps the list at two.
 OPENING_ROLES = ("debtor_1", "debtor_2")
 
+CaseReader = Annotated[Accessor, Depends(permitted(CASES, VIEW_ONLY))]
+CaseWriter = Annotated[Accessor, Depends(permitted(CASES, ADD_EDIT))]
 
-def case_stores() -> tuple[CaseStore, AccessLog]:
+
+def case_stores(deps: ApiDependencies) -> tuple[CaseStore, AccessLog]:
     """The case store and its access log, or a loud failure.
 
     Both are Optional on ApiDependencies so the existing public-route tests can
@@ -60,13 +67,12 @@ def case_stores() -> tuple[CaseStore, AccessLog]:
     than degrading — a case endpoint that quietly stopped recording access
     would be worse than one that stopped working.
     """
-    deps = dependencies()
     if deps.case_store is None or deps.access_log is None:
         raise RuntimeError("case store and access log are not composed")
     return deps.case_store, deps.access_log
 
 
-def composed_firm_store() -> FirmStore:
+def composed_firm_store(deps: ApiDependencies) -> FirmStore:
     """The firm store, for the one thing the case routes need it for directly:
     checking that an assignment names somebody in the caller's own firm.
 
@@ -74,13 +80,14 @@ def composed_firm_store() -> FirmStore:
     accessor, which is why this is a helper on two endpoints rather than a
     dependency of the module.
     """
-    deps = dependencies()
     if deps.firm_store is None:
         raise RuntimeError("firm store is not composed")
     return deps.firm_store
 
 
-def _refuse_forbidden_election(case_id: str, changes: CaseChanges) -> None:
+def _refuse_forbidden_election(
+    deps: ApiDependencies, case_id: str, changes: CaseChanges
+) -> None:
     """106C line 1's opt-out rule, applied at the write (issue #346).
 
     A Florida or Georgia debtor cannot elect the federal § 522(d) list
@@ -95,7 +102,6 @@ def _refuse_forbidden_election(case_id: str, changes: CaseChanges) -> None:
     """
     if changes.exemption_set is None:
         return
-    deps = dependencies()
     if deps.debtor_store is None or deps.case_entity_store is None:
         raise RuntimeError("debtor store and entity store are not composed")
     debtors = deps.debtor_store.list_for_case(case_id)
@@ -114,17 +120,11 @@ def _refuse_forbidden_election(case_id: str, changes: CaseChanges) -> None:
         raise FieldValidationError({"exemption_set": refusal})
 
 
-def _json_body() -> dict[str, object]:
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 64 KiB")
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        raise ValidationError("request body must be a JSON object")
-    return payload
-
-
 def _clients_to_open_for(
-    client_ids: tuple[str, ...], access_log: AccessLog
+    deps: ApiDependencies,
+    accessor: Accessor,
+    client_ids: tuple[str, ...],
+    access_log: AccessLog,
 ) -> list[FirmClient]:
     """The firm clients a new case is opened for, in filing-role order — or a
     400 keyed `client_ids` naming what is wrong.
@@ -150,8 +150,7 @@ def _clients_to_open_for(
     that claims the client after this read refuses the write, and the route
     answers the same 400.
     """
-    accessor = current_accessor()
-    firm_store = composed_firm_store()
+    firm_store = composed_firm_store(deps)
     clients: list[FirmClient] = []
     for client_id in client_ids:
         client = firm_store.get_client(accessor.firm_id, client_id)
@@ -178,7 +177,9 @@ def _clients_to_open_for(
 RETAINED_ROLES = ("debtor_1", "debtor_2")
 
 
-def stamp_first_retained(case_id: str, access_log: AccessLog) -> None:
+def stamp_first_retained(
+    deps: ApiDependencies, accessor: Accessor, case_id: str, access_log: AccessLog
+) -> None:
     """THE RETAINED TRANSITION (ADR 0022, #355): a case was opened (or copied)
     for these clients, so each filing debtor's client leaves the prospect
     funnel — `first_retained_at` set to today, as a form date, if it has none
@@ -195,14 +196,12 @@ def stamp_first_retained(case_id: str, access_log: AccessLog) -> None:
     is access-logged as the `client.update` it is. A merged client is
     refused by the store and simply not stamped.
     """
-    deps = dependencies()
     if deps.debtor_store is None:
         # Only a test composition that serves no debtor routes: every
         # deployed one composes the debtor store (entrypoints/api_lambda.py),
         # and with no debtor store there is no debtor to name a client.
         return
-    accessor = current_accessor()
-    firm_store = composed_firm_store()
+    firm_store = composed_firm_store(deps)
     today = date.today().isoformat()
     for debtor in deps.debtor_store.list_for_case(case_id):
         if debtor.filing_role not in RETAINED_ROLES or debtor.client_id is None:
@@ -225,11 +224,16 @@ def stamp_first_retained(case_id: str, access_log: AccessLog) -> None:
         )
 
 
-@blueprint.post("/v1/cases")
-@require_auth
-@requires(CASES, ADD_EDIT)
-@requires(CLIENTS, VIEW_ONLY)
-def create_case_route() -> ResponseReturnValue:
+@router.post(
+    "/v1/cases",
+    status_code=201,
+    dependencies=[
+        Depends(permitted(CASES, ADD_EDIT)),
+        Depends(permitted(CLIENTS, VIEW_ONLY)),
+        Depends(max_body(MAX_REQUEST_BYTES)),
+    ],
+)
+def open_case(body: wire.CaseOpening, accessor: Member, deps: Deps) -> wire.Case:
     """Open a case for the caller's firm, FOR ONE OR TWO OF ITS CLIENTS.
 
     The firm comes from the caller's resolved accessor and is never read from
@@ -252,10 +256,9 @@ def create_case_route() -> ResponseReturnValue:
     a caller the firm has not let see its client directory must not be able
     to read one through this route.
     """
-    store, access_log = case_stores()
-    draft = parse_case_creation(_json_body())
-    accessor = current_accessor()
-    clients = _clients_to_open_for(draft.client_ids, access_log)
+    store, access_log = case_stores(deps)
+    draft = parse_case_creation(body.model_dump(exclude_unset=True))
+    clients = _clients_to_open_for(deps, accessor, draft.client_ids, access_log)
 
     case, assignment = create_case(
         draft, firm_id=accessor.firm_id, created_by=accessor.subject
@@ -273,7 +276,7 @@ def create_case_route() -> ResponseReturnValue:
         raise FieldValidationError(
             {
                 "client_ids": refusal_for_refused_link(
-                    composed_firm_store().get_client(
+                    composed_firm_store(deps).get_client(
                         accessor.firm_id, refused.client_id
                     )
                 )
@@ -283,19 +286,23 @@ def create_case_route() -> ResponseReturnValue:
         record_access(case_id=case.id, principal=accessor.subject, action="case.create")
     )
     # Every case opens retained: opening it is the engagement starting.
-    stamp_first_retained(case.id, access_log)
+    stamp_first_retained(deps, accessor, case.id, access_log)
 
     # GLBA: the case id and nothing about its contents. The FIRM id is not
     # logged either — a request log that accumulated tenant ids would be a
     # per-firm activity record sitting in CloudWatch.
     logger.info("case created", extra={"case_id": case.id})
-    return jsonify(case_json(case)), 201
+    return wire.Case.model_validate(case_json(case))
 
 
-@blueprint.get("/v1/cases")
-@require_auth
-@requires(CASES, VIEW_ONLY)
-def list_cases_route() -> ResponseReturnValue:
+@router.get("/v1/cases", responses=responses(400))
+def list_cases(
+    accessor: CaseReader,
+    deps: Deps,
+    limit: str | None = None,
+    cursor: str | None = None,
+    archived: str | None = None,
+) -> wire.Cases:
     """The cases the caller may see, newest first.
 
     WHICH CASES THAT IS depends on the caller: a firm admin or anyone with
@@ -317,21 +324,20 @@ def list_cases_route() -> ResponseReturnValue:
     working list. An archived case leaves the default list, never the firm's
     records; a deleted one is in neither.
     """
-    store, _ = case_stores()
-    limit = parse_list_limit(request.args.get("limit"))
-    cursor = request.args.get("cursor") or None
-    archived = _parse_archived_view(request.args.get("archived"))
-
+    store, _ = case_stores(deps)
     page = store.list_for_accessor(
-        current_accessor(), limit=limit, cursor=cursor, archived=archived
+        accessor,
+        limit=parse_list_limit(limit),
+        cursor=cursor or None,
+        archived=_parse_archived_view(archived),
     )
 
-    body: dict[str, object] = {"cases": [case_json(case) for case in page.cases]}
+    cases = [wire.Case.model_validate(case_json(case)) for case in page.cases]
     # Absent rather than null when there is no next page — the client contract
     # distinguishes the two.
-    if page.next_cursor is not None:
-        body["nextCursor"] = page.next_cursor
-    return jsonify(body), 200
+    if page.next_cursor is None:
+        return wire.Cases(cases=cases)
+    return wire.Cases(cases=cases, next_cursor=page.next_cursor)
 
 
 def _parse_archived_view(raw: str | None) -> bool:
@@ -342,10 +348,8 @@ def _parse_archived_view(raw: str | None) -> bool:
     raise ValidationError("archived must be true or false")
 
 
-@blueprint.get("/v1/cases/<case_id>")
-@require_auth
-@requires(CASES, VIEW_ONLY)
-def get_case_route(case_id: str) -> ResponseReturnValue:
+@router.get("/v1/cases/{case_id}", responses=responses(404))
+def read_case(case_id: str, accessor: CaseReader, deps: Deps) -> wire.Case:
     """One case, if the caller may see it.
 
     Another firm's case answers 404, identically to one that does not exist —
@@ -359,9 +363,7 @@ def get_case_route(case_id: str) -> ResponseReturnValue:
     The refused read IS recorded: someone walking case ids is exactly what the
     access log should show.
     """
-    store, access_log = case_stores()
-    accessor = current_accessor()
-
+    store, access_log = case_stores(deps)
     case = store.get(case_id, accessor=accessor)
     access_log.record(
         record_access(
@@ -373,13 +375,17 @@ def get_case_route(case_id: str) -> ResponseReturnValue:
     )
     if case is None:
         raise NotFoundError("case not found")
-    return jsonify(case_json(case)), 200
+    return wire.Case.model_validate(case_json(case))
 
 
-@blueprint.patch("/v1/cases/<case_id>")
-@require_auth
-@requires(CASES, ADD_EDIT)
-def update_case_route(case_id: str) -> ResponseReturnValue:
+@router.patch(
+    "/v1/cases/{case_id}",
+    dependencies=[Depends(max_body(MAX_REQUEST_BYTES))],
+    responses=responses(404, 409),
+)
+def update_case(
+    case_id: str, body: wire.CaseUpdate, accessor: CaseWriter, deps: Deps
+) -> wire.Case:
     """Change a case's chapter, court, status,
     exemption election, filed and § 341 dates, or post-filing docket facts.
 
@@ -390,19 +396,18 @@ def update_case_route(case_id: str) -> ResponseReturnValue:
     conditional write closes the gap between the two, so a case cannot move
     firms out from under the caller between the read and the write.
 
-    A `view_only` caller never reaches here — `@requires` refuses with 403,
+    A `view_only` caller never reaches here — `permitted` refuses with 403,
     which is the right answer rather than a 404: they can see this case, and
     telling them it does not exist while it sits in their own listing would be
     a lie their client cannot act on.
     """
-    store, access_log = case_stores()
-    changes = parse_case_update(_json_body())
-    accessor = current_accessor()
+    store, access_log = case_stores(deps)
+    changes = parse_case_update(body.model_dump(exclude_unset=True))
 
     existing = store.get(case_id, accessor=accessor)
     updated = None
     if existing is not None:
-        _refuse_forbidden_election(case_id, changes)
+        _refuse_forbidden_election(deps, case_id, changes)
         # Refuses a move off the lifecycle's map (409) or a filing without
         # its docket facts (400) before anything is written.
         changed = apply_changes(existing, changes)
@@ -430,10 +435,10 @@ def update_case_route(case_id: str) -> ResponseReturnValue:
     # the case write, so a regeneration that fails leaves the case correct
     # and the calendar a request behind, never the reverse.
     if changes.touches_deadline_anchors:
-        regenerate_deadlines(updated, actor=accessor.subject)
+        regenerate_deadlines(deps, updated, actor=accessor.subject)
 
     logger.info("case updated", extra={"case_id": updated.id})
-    return jsonify(case_json(updated)), 200
+    return wire.Case.model_validate(case_json(updated))
 
 
 # ── Assignment: who in the firm is on this matter ───────────────
@@ -450,40 +455,34 @@ def update_case_route(case_id: str) -> ResponseReturnValue:
 # admin can do everything; they just are not the only one.
 
 
-@blueprint.get("/v1/cases/<case_id>/assignees")
-@require_auth
-@requires(CASES, VIEW_ONLY)
-def list_assignees_route(case_id: str) -> ResponseReturnValue:
+@router.get("/v1/cases/{case_id}/assignees", responses=responses(404))
+def list_assignees(case_id: str, accessor: CaseReader, deps: Deps) -> wire.Assignees:
     """Who is linked to this case, oldest link first.
 
     Subjects, not names: turning one into a person is GET /v1/firm/directory's
     job, and duplicating the display name here would be a copy that goes stale
     the moment somebody is renamed.
     """
-    store, _ = case_stores()
-    accessor = current_accessor()
-
+    store, _ = case_stores(deps)
     if store.get(case_id, accessor=accessor) is None:
         raise NotFoundError("case not found")
 
-    return jsonify(
-        {
-            "assignees": [
-                {
-                    "subject": a.subject,
-                    "assignedAt": a.assigned_at,
-                    "assignedBy": a.assigned_by,
-                }
-                for a in store.assignees(case_id)
-            ]
-        }
-    ), 200
+    return wire.Assignees(
+        assignees=[
+            wire.Assignee(
+                subject=a.subject, assigned_at=a.assigned_at, assigned_by=a.assigned_by
+            )
+            for a in store.assignees(case_id)
+        ]
+    )
 
 
-@blueprint.put("/v1/cases/<case_id>/assignees/<subject>")
-@require_auth
-@requires(CASES, ADD_EDIT)
-def assign_case_route(case_id: str, subject: str) -> ResponseReturnValue:
+@router.put(
+    "/v1/cases/{case_id}/assignees/{subject}",
+    status_code=204,
+    responses=responses(404),
+)
+def add_assignee(case_id: str, subject: str, accessor: CaseWriter, deps: Deps) -> None:
     """Link a colleague to this case.
 
     PUT rather than POST because it is idempotent — the firm-admin UI cannot
@@ -499,9 +498,8 @@ def assign_case_route(case_id: str, subject: str) -> ResponseReturnValue:
     A 404, not a 403: a subject in another firm and a subject that does not
     exist are the same answer, or this becomes a probe for who works where.
     """
-    store, access_log = case_stores()
-    accessor = current_accessor()
-    firm_store = composed_firm_store()
+    store, access_log = case_stores(deps)
+    firm_store = composed_firm_store(deps)
 
     case = store.get(case_id, accessor=accessor)
     if case is None:
@@ -519,13 +517,16 @@ def assign_case_route(case_id: str, subject: str) -> ResponseReturnValue:
         record_access(case_id=case_id, principal=accessor.subject, action="case.update")
     )
     logger.info("case assignee added", extra={"case_id": case_id})
-    return "", 204
 
 
-@blueprint.delete("/v1/cases/<case_id>/assignees/<subject>")
-@require_auth
-@requires(CASES, ADD_EDIT)
-def unassign_case_route(case_id: str, subject: str) -> ResponseReturnValue:
+@router.delete(
+    "/v1/cases/{case_id}/assignees/{subject}",
+    status_code=204,
+    responses=responses(404),
+)
+def remove_assignee(
+    case_id: str, subject: str, accessor: CaseWriter, deps: Deps
+) -> None:
     """Unlink a colleague from this case.
 
     UNLINKING THE LAST PERSON IS ALLOWED, unlike removing a firm's last admin,
@@ -539,9 +540,7 @@ def unassign_case_route(case_id: str, subject: str) -> ResponseReturnValue:
     matter" and the alternative — refusing it — would leave someone unable to
     hand a case over without asking an admin.
     """
-    store, access_log = case_stores()
-    accessor = current_accessor()
-
+    store, access_log = case_stores(deps)
     if store.get(case_id, accessor=accessor) is None:
         raise NotFoundError("case not found")
     if not store.unassign(case_id, subject):
@@ -551,4 +550,3 @@ def unassign_case_route(case_id: str, subject: str) -> ResponseReturnValue:
         record_access(case_id=case_id, principal=accessor.subject, action="case.update")
     )
     logger.info("case assignee removed", extra={"case_id": case_id})
-    return "", 204

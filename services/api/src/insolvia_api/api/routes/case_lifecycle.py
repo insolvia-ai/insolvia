@@ -19,8 +19,8 @@ import logging
 from dataclasses import replace
 from typing import Any
 
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends
+from insolvia_core.access import Accessor
 from insolvia_core.access_log import record_access
 from insolvia_core.case_collections import COLLECTIONS
 from insolvia_core.case_copy import copy_case
@@ -39,55 +39,58 @@ from insolvia_core.errors import (
     ConflictError,
     ForbiddenError,
     NotFoundError,
-    ValidationError,
 )
 from insolvia_core.firm_clients import refusal_for_refused_link
 from insolvia_core.firms import ADD_EDIT, CASES, CLIENTS, VIEW_ONLY
 from insolvia_core.ports import AccessLog
 
-from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.auth import Member, permitted
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import responses
 from insolvia_api.api.routes.cases import (
     MAX_REQUEST_BYTES,
     RETAINED_ROLES,
+    CaseReader,
+    CaseWriter,
     case_stores,
     composed_firm_store,
     stamp_first_retained,
 )
+from insolvia_api.api.routing import WireRoute, max_body
+from insolvia_api.api.schemas import case_lifecycle as wire
+from insolvia_api.api.schemas.cases import Case
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("case_lifecycle", __name__)
+router = APIRouter(route_class=WireRoute, tags=["cases"])
 
 
-def _json_body() -> dict[str, object]:
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 64 KiB")
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        raise ValidationError("request body must be a JSON object")
-    return payload
-
-
-@blueprint.get("/v1/cases/<case_id>/status-history")
-@require_auth
-@requires(CASES, VIEW_ONLY)
-def status_history_route(case_id: str) -> ResponseReturnValue:
+@router.get("/v1/cases/{case_id}/status-history", responses=responses(404))
+def read_status_history(
+    case_id: str, accessor: CaseReader, deps: Deps
+) -> wire.StatusHistory:
     """Every lifecycle move of this case, oldest first — who moved it, when,
     from what to what. Not access-logged, like the assignee list: it is a
     fact about the matter's handling, read beside the case that was."""
-    store, _ = case_stores()
-    if store.get(case_id, accessor=current_accessor()) is None:
+    store, _ = case_stores(deps)
+    if store.get(case_id, accessor=accessor) is None:
         raise NotFoundError("case not found")
-    return jsonify(
-        {"history": [status_change_json(c) for c in store.status_history(case_id)]}
-    ), 200
+    return wire.StatusHistory(
+        history=[
+            wire.StatusChange.model_validate(status_change_json(change))
+            for change in store.status_history(case_id)
+        ]
+    )
 
 
-@blueprint.put("/v1/cases/<case_id>/archived")
-@require_auth
-@requires(CASES, ADD_EDIT)
-def archive_case_route(case_id: str) -> ResponseReturnValue:
+@router.put(
+    "/v1/cases/{case_id}/archived",
+    dependencies=[Depends(max_body(MAX_REQUEST_BYTES))],
+    responses=responses(404),
+)
+def archive_case(
+    case_id: str, body: wire.CaseArchiving, accessor: CaseWriter, deps: Deps
+) -> Case:
     """Archive a case (`{"archived": true}`) or restore it to the working
     list (`false`). Idempotent, like `PUT` should be: archiving an archived
     case keeps its first stamp.
@@ -99,9 +102,8 @@ def archive_case_route(case_id: str) -> ResponseReturnValue:
     Logged as `case.update`: it is an edit to the record, not a new verb
     (the client directory's archive is the precedent).
     """
-    store, access_log = case_stores()
-    archived = parse_archive(_json_body())
-    accessor = current_accessor()
+    store, access_log = case_stores(deps)
+    archived = parse_archive(body.model_dump(exclude_unset=True))
 
     existing = store.get(case_id, accessor=accessor)
     updated = (
@@ -123,13 +125,11 @@ def archive_case_route(case_id: str) -> ResponseReturnValue:
     if updated is None:
         raise NotFoundError("case not found")
     logger.info("case archive changed", extra={"case_id": case_id})
-    return jsonify(case_json(updated)), 200
+    return Case.model_validate(case_json(updated))
 
 
-@blueprint.delete("/v1/cases/<case_id>")
-@require_auth
-@requires(CASES, ADD_EDIT)
-def delete_case_route(case_id: str) -> ResponseReturnValue:
+@router.delete("/v1/cases/{case_id}", status_code=204, responses=responses(404, 409))
+def delete_case(case_id: str, accessor: CaseWriter, deps: Deps) -> None:
     """Delete a case — SOFTLY, and only one that never reached the court.
 
     Nothing is removed. The case is stamped deleted and from then on every
@@ -147,9 +147,7 @@ def delete_case_route(case_id: str) -> ResponseReturnValue:
     A FILED case is refused (409), whatever happened to it since: its
     petition is a court record. Archive it instead.
     """
-    store, access_log = case_stores()
-    accessor = current_accessor()
-
+    store, access_log = case_stores(deps)
     existing = store.get(case_id, accessor=accessor)
     if existing is None:
         access_log.record(
@@ -181,11 +179,13 @@ def delete_case_route(case_id: str) -> ResponseReturnValue:
     if deleted is None:
         raise NotFoundError("case not found")
     logger.info("case deleted", extra={"case_id": case_id})
-    return "", 204
 
 
 def _refuse_uncopyable_clients(
-    debtors: tuple[Debtor, ...], access_log: AccessLog
+    deps: ApiDependencies,
+    accessor: Accessor,
+    debtors: tuple[Debtor, ...],
+    access_log: AccessLog,
 ) -> None:
     """The copy is opened for the source's clients, so it obeys the rules
     opening a case does (`cases._clients_to_open_for`): Debtor 1 must name a
@@ -197,8 +197,7 @@ def _refuse_uncopyable_clients(
 
     A read, for the message: `CaseStore.create`'s condition on each client's
     row is what decides, and the route answers the same 409 when it refuses."""
-    accessor = current_accessor()
-    firm_store = composed_firm_store()
+    firm_store = composed_firm_store(deps)
     if not any(
         d.filing_role == "debtor_1" and d.client_id is not None for d in debtors
     ):
@@ -227,11 +226,16 @@ def _refuse_uncopyable_clients(
             raise ConflictError(refusal)
 
 
-@blueprint.post("/v1/cases/<case_id>/copy")
-@require_auth
-@requires(CASES, ADD_EDIT)
-@requires(CLIENTS, VIEW_ONLY)
-def copy_case_route(case_id: str) -> ResponseReturnValue:
+@router.post(
+    "/v1/cases/{case_id}/copy",
+    status_code=201,
+    dependencies=[
+        Depends(permitted(CASES, ADD_EDIT)),
+        Depends(permitted(CLIENTS, VIEW_ONLY)),
+    ],
+    responses=responses(404, 409),
+)
+def copy_case_as_new(case_id: str, accessor: Member, deps: Deps) -> Case:
     """Open a NEW case from this one's data (`insolvia_core.case_copy` says
     what travels and what does not), every copied value naming this case in
     its provenance. The body is ignored — the copy is the source's data;
@@ -249,15 +253,13 @@ def copy_case_route(case_id: str) -> ResponseReturnValue:
     unreachable rows under an id nobody holds — never a half-copied case
     somebody can open.
     """
-    store, access_log = case_stores()
-    deps = dependencies()
+    store, access_log = case_stores(deps)
     if (
         deps.debtor_store is None
         or deps.case_entity_store is None
         or deps.tax_id_store is None
     ):
         raise RuntimeError("debtor, entity and tax-id stores are not composed")
-    accessor = current_accessor()
 
     source = store.get(case_id, accessor=accessor)
     access_log.record(
@@ -272,7 +274,7 @@ def copy_case_route(case_id: str) -> ResponseReturnValue:
         raise NotFoundError("case not found")
 
     debtors = deps.debtor_store.list_for_case(source.id)
-    _refuse_uncopyable_clients(debtors, access_log)
+    _refuse_uncopyable_clients(deps, accessor, debtors, access_log)
     entities: list[CaseEntity[Any]] = [
         entity
         for kind in COLLECTIONS.values()
@@ -306,7 +308,9 @@ def copy_case_route(case_id: str) -> ResponseReturnValue:
         # unreachable kind the docstring describes; answer the check's 409.
         raise ConflictError(
             refusal_for_refused_link(
-                composed_firm_store().get_client(accessor.firm_id, refused.client_id)
+                composed_firm_store(deps).get_client(
+                    accessor.firm_id, refused.client_id
+                )
             )
         ) from refused
     access_log.record(
@@ -317,12 +321,12 @@ def copy_case_route(case_id: str) -> ResponseReturnValue:
     # Opened retained, like every case — the retained transition for its
     # clients (`stamp_first_retained`).
     if any(d.filing_role in RETAINED_ROLES for d in copied_debtors):
-        stamp_first_retained(copy.case.id, access_log)
+        stamp_first_retained(deps, accessor, copy.case.id, access_log)
 
     logger.info(
         "case copied", extra={"case_id": copy.case.id, "source_case_id": source.id}
     )
-    return jsonify(case_json(copy.case)), 201
+    return Case.model_validate(case_json(copy.case))
 
 
 def _without_tax_id(debtor: Debtor) -> Debtor:

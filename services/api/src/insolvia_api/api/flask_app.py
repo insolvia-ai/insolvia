@@ -19,16 +19,9 @@ from werkzeug.exceptions import HTTPException
 from insolvia_api.api.dependencies import ApiDependencies
 from insolvia_api.api.errors import INTERNAL, body_json, error_response
 from insolvia_api.api.routes.calendar import blueprint as calendar_blueprint
-from insolvia_api.api.routes.case_entities import blueprint as case_entities_blueprint
-from insolvia_api.api.routes.case_lifecycle import (
-    blueprint as case_lifecycle_blueprint,
-)
-from insolvia_api.api.routes.case_summary import blueprint as case_summary_blueprint
-from insolvia_api.api.routes.cases import blueprint as cases_blueprint
 from insolvia_api.api.routes.creditor_matrix import (
     blueprint as creditor_matrix_blueprint,
 )
-from insolvia_api.api.routes.debtors import blueprint as debtors_blueprint
 from insolvia_api.api.routes.document_requests import (
     blueprint as document_requests_blueprint,
 )
@@ -51,7 +44,6 @@ from insolvia_api.api.routes.forms_hub import blueprint as forms_hub_blueprint
 from insolvia_api.api.routes.jobs import blueprint as jobs_blueprint
 from insolvia_api.api.routes.liens import blueprint as liens_blueprint
 from insolvia_api.api.routes.means_test import blueprint as means_test_blueprint
-from insolvia_api.api.routes.notes import blueprint as notes_blueprint
 from insolvia_api.api.routes.packets import blueprint as packets_blueprint
 from insolvia_api.api.routes.plan import blueprint as plan_blueprint
 from insolvia_api.api.routes.portal_documents import (
@@ -66,11 +58,6 @@ logger = logging.getLogger(__name__)
 def create_flask_app(dependencies: ApiDependencies) -> Flask:
     app = Flask(__name__)
     app.extensions["insolvia_api_dependencies"] = dependencies
-    app.register_blueprint(cases_blueprint)
-    # The lifecycle's acts that are not a field edit (#355): history,
-    # archive, soft delete, copy.
-    app.register_blueprint(case_lifecycle_blueprint)
-    app.register_blueprint(case_summary_blueprint)
     app.register_blueprint(liens_blueprint)
     # /v1/cases/<id>/standards — a static segment, same argument as /summary.
     app.register_blueprint(standards_blueprint)
@@ -90,20 +77,10 @@ def create_flask_app(dependencies: ApiDependencies) -> Flask:
     # /v1/firm/document-checklist and /v1/cases/<id>/document-requests (ADR
     # 0023 PR 5) — the client's side is portal_documents_blueprint.
     app.register_blueprint(document_requests_blueprint)
-    app.register_blueprint(debtors_blueprint)
     app.register_blueprint(creditor_matrix_blueprint)
-    # /v1/cases/<id>/notes — same static-segment argument (issue 14.5 / #357),
-    # and it is its OWN module rather than a case_entities.COLLECTIONS entry:
-    # core/notes.py says why (server-stamped authorship, per-record edit
-    # ownership, no provenance).
-    app.register_blueprint(notes_blueprint)
     # /v1/cases/<id>/tasks[/<task_id>] and /v1/me/tasks (issue #356 / 14.4) —
     # same static-segment argument as debtors and documents.
     app.register_blueprint(tasks_blueprint)
-    # AFTER debtors and documents in this list, though registration order does
-    # not decide matching — Werkzeug ranks static URL segments above dynamic
-    # ones, so /debtors and /documents always beat /<collection>.
-    app.register_blueprint(case_entities_blueprint)
     # /v1/cases/<id>/jobs — a static segment, so it always beats
     # /<collection> for the same Werkzeug-ranking reason debtors does.
     app.register_blueprint(jobs_blueprint)

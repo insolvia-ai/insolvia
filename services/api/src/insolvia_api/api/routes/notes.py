@@ -1,9 +1,7 @@
 """Case and form notes (issue 14.5 / #357): `/v1/cases/<id>/notes`.
 
-A STATIC segment, so Werkzeug matches this ahead of the generic
-`/v1/cases/<id>/<collection>` dispatch (case_entities.py's own docstring
-explains the ranking) — the same reason debtors and documents are their own
-modules rather than entries in `case_collections.COLLECTIONS`. `core/notes.py`
+Its own module rather than an entry in `case_collections.COLLECTIONS`, the
+same as debtors and documents. `core/notes.py`
 says why a note needs that: server-stamped authorship and per-record edit
 ownership, neither of which the generic routes can express, and no
 provenance, which they always enforce.
@@ -16,9 +14,9 @@ bespoke.
 from __future__ import annotations
 
 import logging
+from typing import Annotated
 
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends
 from insolvia_core.access import Accessor
 from insolvia_core.access_log import record_access
 from insolvia_core.case_entities import (
@@ -27,26 +25,31 @@ from insolvia_core.case_entities import (
     create_entity,
     replace_entity,
 )
-from insolvia_core.errors import ForbiddenError, NotFoundError, ValidationError
+from insolvia_core.errors import ForbiddenError, NotFoundError
 from insolvia_core.firms import ADD_EDIT, NOTES, VIEW_ONLY, full_name
 from insolvia_core.notes import NOTE, NoteBody, may_edit_note, note_json, stamp_author
 from insolvia_core.ports import AccessLog, CaseEntityStore, CaseStore
 
-from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.auth import permitted
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import responses
+from insolvia_api.api.routing import WireRoute, max_body
+from insolvia_api.api.schemas import notes as wire
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("notes", __name__)
+router = APIRouter(route_class=WireRoute, tags=["notes"])
 
 # A note is one narrative box (2000 chars, `parse_note_body`'s cap) plus a
 # short form-series id — far smaller than a case entity with provenance, so a
 # far smaller ceiling than case_entities.py's 256 KiB.
 MAX_REQUEST_BYTES = 8 * 1024
 
+Reader = Annotated[Accessor, Depends(permitted(NOTES, VIEW_ONLY))]
+Writer = Annotated[Accessor, Depends(permitted(NOTES, ADD_EDIT))]
 
-def _stores() -> tuple[CaseStore, CaseEntityStore, AccessLog]:
-    deps = dependencies()
+
+def _stores(deps: ApiDependencies) -> tuple[CaseStore, CaseEntityStore, AccessLog]:
     if (
         deps.case_store is None
         or deps.case_entity_store is None
@@ -56,20 +59,13 @@ def _stores() -> tuple[CaseStore, CaseEntityStore, AccessLog]:
     return deps.case_store, deps.case_entity_store, deps.access_log
 
 
-def _json_body() -> dict[str, object]:
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 8 KiB")
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        raise ValidationError("request body must be a JSON object")
-    return payload
-
-
-def _reachable_case_or_404(accessor: Accessor, case_id: str, action: str) -> None:
+def _reachable_case_or_404(
+    deps: ApiDependencies, accessor: Accessor, case_id: str, action: str
+) -> None:
     """Resolve the case first, and record the attempt either way — the same
     single authorisation path every case-child route uses. See
     case_entities.py's own copy of this function for the full argument."""
-    case_store, _, access_log = _stores()
+    case_store, _, access_log = _stores(deps)
     case = case_store.get(case_id, accessor=accessor)
     access_log.record(
         record_access(
@@ -83,8 +79,10 @@ def _reachable_case_or_404(accessor: Accessor, case_id: str, action: str) -> Non
         raise NotFoundError("case not found")
 
 
-def _note_or_404(case_id: str, note_id: str) -> CaseEntity[NoteBody]:
-    _, entity_store, _ = _stores()
+def _note_or_404(
+    deps: ApiDependencies, case_id: str, note_id: str
+) -> CaseEntity[NoteBody]:
+    _, entity_store, _ = _stores(deps)
     entity = entity_store.get(case_id, NOTE, note_id)
     if entity is None:
         raise NotFoundError("note not found")
@@ -105,20 +103,24 @@ def _require_owner_or_admin(accessor: Accessor, note: CaseEntity[NoteBody]) -> N
         raise ForbiddenError("only the author or a firm admin may change this note")
 
 
-@blueprint.post("/v1/cases/<case_id>/notes")
-@require_auth
-@requires(NOTES, ADD_EDIT)
-def create_note_route(case_id: str) -> ResponseReturnValue:
+@router.post(
+    "/v1/cases/{case_id}/notes",
+    status_code=201,
+    dependencies=[Depends(max_body(MAX_REQUEST_BYTES))],
+    responses=responses(404),
+)
+def create_note(
+    case_id: str, body: wire.NoteDraft, accessor: Writer, deps: Deps
+) -> wire.Note:
     """Add one note. The author is the caller, stamped server-side — never
     read from the request body (`core/notes.stamp_author`)."""
-    _, entity_store, _ = _stores()
-    accessor = current_accessor()
+    _, entity_store, _ = _stores(deps)
 
-    body = NOTE.parse_body(_json_body())
-    _reachable_case_or_404(accessor, case_id, "case.update")
+    note = NOTE.parse_body(body.model_dump(exclude_unset=True))
+    _reachable_case_or_404(deps, accessor, case_id, "case.update")
 
     stamped = stamp_author(
-        body, subject=accessor.subject, author_name=full_name(accessor.user)
+        note, subject=accessor.subject, author_name=full_name(accessor.user)
     )
     entity = create_entity(
         NOTE, EntityDraft(body=stamped, provenance={}), case_id=case_id
@@ -128,44 +130,46 @@ def create_note_route(case_id: str) -> ResponseReturnValue:
         "note saved",
         extra={"case_id": case_id, "collection": NOTE.collection, "id": entity.id},
     )
-    return jsonify(note_json(entity)), 201
+    return wire.Note.model_validate(note_json(entity))
 
 
-@blueprint.get("/v1/cases/<case_id>/notes")
-@require_auth
-@requires(NOTES, VIEW_ONLY)
-def list_notes_route(case_id: str) -> ResponseReturnValue:
+@router.get("/v1/cases/{case_id}/notes", responses=responses(404))
+def list_notes(case_id: str, accessor: Reader, deps: Deps) -> wire.Notes:
     """Every note on the case, newest first — the opposite of the generic
     collections (case_entities.py lists oldest first, a schedule filled top
     to bottom), because a note is a running log: the one just left is the one
     worth seeing first, on the case overview and on a form's panel alike."""
-    _, entity_store, _ = _stores()
-    accessor = current_accessor()
+    _, entity_store, _ = _stores(deps)
 
-    _reachable_case_or_404(accessor, case_id, "case.read")
+    _reachable_case_or_404(deps, accessor, case_id, "case.read")
     entities = entity_store.list_for_case(case_id, NOTE)
-    return jsonify({"notes": [note_json(e) for e in reversed(entities)]}), 200
+    return wire.Notes.model_validate(
+        {"notes": [note_json(e) for e in reversed(entities)]}
+    )
 
 
-@blueprint.put("/v1/cases/<case_id>/notes/<note_id>")
-@require_auth
-@requires(NOTES, ADD_EDIT)
-def put_note_route(case_id: str, note_id: str) -> ResponseReturnValue:
+@router.put(
+    "/v1/cases/{case_id}/notes/{note_id}",
+    dependencies=[Depends(max_body(MAX_REQUEST_BYTES))],
+    responses=responses(404),
+)
+def replace_note(
+    case_id: str, note_id: str, body: wire.NoteDraft, accessor: Writer, deps: Deps
+) -> wire.Note:
     """Replace a note's text/form anchor. Authorship does NOT change here —
     the new body is stamped with the STORED note's author, not the editor's,
     so a firm admin fixing a colleague's note cannot relabel it as their own
     (core/notes.stamp_author)."""
-    _, entity_store, _ = _stores()
-    accessor = current_accessor()
+    _, entity_store, _ = _stores(deps)
 
-    body = NOTE.parse_body(_json_body())
-    _reachable_case_or_404(accessor, case_id, "case.update")
+    note = NOTE.parse_body(body.model_dump(exclude_unset=True))
+    _reachable_case_or_404(deps, accessor, case_id, "case.update")
 
-    stored = _note_or_404(case_id, note_id)
+    stored = _note_or_404(deps, case_id, note_id)
     _require_owner_or_admin(accessor, stored)
 
     restamped = stamp_author(
-        body,
+        note,
         subject=stored.body.author_subject or accessor.subject,
         author_name=stored.body.author_name or full_name(accessor.user),
     )
@@ -176,19 +180,18 @@ def put_note_route(case_id: str, note_id: str) -> ResponseReturnValue:
         "note saved",
         extra={"case_id": case_id, "collection": NOTE.collection, "id": entity.id},
     )
-    return jsonify(note_json(entity)), 200
+    return wire.Note.model_validate(note_json(entity))
 
 
-@blueprint.delete("/v1/cases/<case_id>/notes/<note_id>")
-@require_auth
-@requires(NOTES, ADD_EDIT)
-def delete_note_route(case_id: str, note_id: str) -> ResponseReturnValue:
+@router.delete(
+    "/v1/cases/{case_id}/notes/{note_id}", status_code=204, responses=responses(404)
+)
+def delete_note(case_id: str, note_id: str, accessor: Writer, deps: Deps) -> None:
     """Remove a note. Same ownership rule as the edit route: author or admin."""
-    _, entity_store, _ = _stores()
-    accessor = current_accessor()
+    _, entity_store, _ = _stores(deps)
 
-    _reachable_case_or_404(accessor, case_id, "case.update")
-    stored = _note_or_404(case_id, note_id)
+    _reachable_case_or_404(deps, accessor, case_id, "case.update")
+    stored = _note_or_404(deps, case_id, note_id)
     _require_owner_or_admin(accessor, stored)
 
     if not entity_store.delete(case_id, NOTE, note_id):
@@ -197,4 +200,3 @@ def delete_note_route(case_id: str, note_id: str) -> ResponseReturnValue:
         "note deleted",
         extra={"case_id": case_id, "collection": NOTE.collection, "id": note_id},
     )
-    return "", 204

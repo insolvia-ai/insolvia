@@ -387,7 +387,10 @@ def test_amended_must_be_a_boolean(client):
     file_case(client, case_id)
     response = add_creditor(client, case_id, body={**CREDITOR_BODY, "amended": "yes"})
     assert response.status_code == 400
-    assert "amended" in response.json()["fields"]
+    assert response.json() == {
+        "error": "ValidationError",
+        "message": "amended: Input should be a valid boolean",
+    }
 
 
 # ── Listing ─────────────────────────────────────────────────────
