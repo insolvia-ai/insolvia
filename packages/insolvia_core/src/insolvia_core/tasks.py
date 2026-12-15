@@ -424,36 +424,3 @@ def task_from_item(item: Mapping[str, TaskItemValue]) -> Task:
         )
     except (KeyError, ValueError) as error:
         raise ValidationError(f"stored task item is malformed: {error}") from error
-
-
-def task_json(task: Task, *, today: date) -> dict[str, object]:
-    """The API representation. Absent optional values are omitted, matching
-    every other progressive record in this service.
-
-    `overdue` IS included, and it is the one field here that is not a column
-    on `Task` at all — see `is_overdue`. `today` is threaded in rather than
-    read from the clock here so a route computes it once (`datetime.now(UTC)`)
-    and every task in one response agrees on what "today" means, even if the
-    request happens to straddle midnight mid-render.
-    """
-    body: dict[str, object] = {
-        "id": task.id,
-        "caseId": task.case_id,
-        "subject": task.subject,
-        "done": task.done,
-        "overdue": is_overdue(task, today=today),
-        "createdAt": task.created_at,
-        "updatedAt": task.updated_at,
-        "createdBy": task.created_by,
-    }
-    if task.description is not None:
-        body["description"] = task.description
-    if task.due_date is not None:
-        body["dueDate"] = task.due_date
-    if task.assignee_subject is not None:
-        body["assigneeSubject"] = task.assignee_subject
-    if task.form_series is not None:
-        body["formSeries"] = task.form_series
-    if task.completed_at is not None:
-        body["completedAt"] = task.completed_at
-    return body

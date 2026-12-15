@@ -18,7 +18,6 @@ from werkzeug.exceptions import HTTPException
 
 from insolvia_api.api.dependencies import ApiDependencies
 from insolvia_api.api.errors import INTERNAL, body_json, error_response
-from insolvia_api.api.routes.calendar import blueprint as calendar_blueprint
 from insolvia_api.api.routes.creditor_matrix import (
     blueprint as creditor_matrix_blueprint,
 )
@@ -26,10 +25,6 @@ from insolvia_api.api.routes.document_requests import (
     blueprint as document_requests_blueprint,
 )
 from insolvia_api.api.routes.documents import blueprint as documents_blueprint
-from insolvia_api.api.routes.events import blueprint as events_blueprint
-from insolvia_api.api.routes.exemption_analysis import (
-    blueprint as exemption_analysis_blueprint,
-)
 from insolvia_api.api.routes.extraction_review import (
     blueprint as extraction_review_blueprint,
 )
@@ -43,14 +38,10 @@ from insolvia_api.api.routes.filing_set import blueprint as filing_set_blueprint
 from insolvia_api.api.routes.forms_hub import blueprint as forms_hub_blueprint
 from insolvia_api.api.routes.jobs import blueprint as jobs_blueprint
 from insolvia_api.api.routes.liens import blueprint as liens_blueprint
-from insolvia_api.api.routes.means_test import blueprint as means_test_blueprint
 from insolvia_api.api.routes.packets import blueprint as packets_blueprint
-from insolvia_api.api.routes.plan import blueprint as plan_blueprint
 from insolvia_api.api.routes.portal_documents import (
     blueprint as portal_documents_blueprint,
 )
-from insolvia_api.api.routes.standards import blueprint as standards_blueprint
-from insolvia_api.api.routes.tasks import blueprint as tasks_blueprint
 
 logger = logging.getLogger(__name__)
 
@@ -59,17 +50,6 @@ def create_flask_app(dependencies: ApiDependencies) -> Flask:
     app = Flask(__name__)
     app.extensions["insolvia_api_dependencies"] = dependencies
     app.register_blueprint(liens_blueprint)
-    # /v1/cases/<id>/standards — a static segment, same argument as /summary.
-    app.register_blueprint(standards_blueprint)
-    # /v1/cases/<id>/exemption-analysis — likewise; NOT /exemptions, which is
-    # the exemption records' own collection route (the module says why).
-    app.register_blueprint(exemption_analysis_blueprint)
-    # /v1/cases/<id>/means-test — the same static-segment argument again.
-    app.register_blueprint(means_test_blueprint)
-    # /v1/cases/<id>/plan-calculation (issue 16.2 / #366) — the same
-    # static-segment argument; the plan record itself is the `plans`
-    # collection.
-    app.register_blueprint(plan_blueprint)
     # The attorney's own CM/ECF credential (ADR 0024, guardrail 3) —
     # under /v1/me because the owner is always the token's subject.
     app.register_blueprint(filing_credentials_blueprint)
@@ -78,9 +58,6 @@ def create_flask_app(dependencies: ApiDependencies) -> Flask:
     # 0023 PR 5) — the client's side is portal_documents_blueprint.
     app.register_blueprint(document_requests_blueprint)
     app.register_blueprint(creditor_matrix_blueprint)
-    # /v1/cases/<id>/tasks[/<task_id>] and /v1/me/tasks (issue #356 / 14.4) —
-    # same static-segment argument as debtors and documents.
-    app.register_blueprint(tasks_blueprint)
     # /v1/cases/<id>/jobs — a static segment, so it always beats
     # /<collection> for the same Werkzeug-ranking reason debtors does.
     app.register_blueprint(jobs_blueprint)
@@ -96,16 +73,6 @@ def create_flask_app(dependencies: ApiDependencies) -> Flask:
     app.register_blueprint(filing_approval_blueprint)
     # /v1/cases/<id>/extraction/... — same static-segment argument (8.9).
     app.register_blueprint(extraction_review_blueprint)
-    # /v1/cases/<id>/events and /v1/firm/events (issue 14.6 / #358) — static
-    # segments under both namespaces, so /events beats /<collection>.
-    app.register_blueprint(events_blueprint)
-    # /v1/calendar and /v1/me/calendar.ics — the latter is the one route
-    # that authenticates by feed token; its module argues why.
-    app.register_blueprint(calendar_blueprint)
-    # The client portal's documents (ADR 0023). /v1/portal/* is the CLIENT
-    # principal class's whole surface — every rule there carries
-    # @require_client and no rule elsewhere does
-    # (tests/unit/test_portal_routes.py walks both route tables to hold that).
     app.register_blueprint(portal_documents_blueprint)
 
     @app.errorhandler(ApiError)

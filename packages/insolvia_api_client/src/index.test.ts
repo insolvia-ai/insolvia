@@ -5999,7 +5999,7 @@ describe('tasks', () => {
   const TASK_ID = '00000000-0000-4000-8000-0000000000ta';
   const ASSIGNEE = 'b0b00000-0000-4000-8000-00000000b0b0';
 
-  /** The literal `task_json` shape for a fully-populated, not-done task. */
+  /** The literal `schemas/tasks.Task` shape for a fully-populated, not-done task. */
   const TASK = {
     id: TASK_ID,
     caseId: CASE_ID,
@@ -7545,7 +7545,7 @@ describe('getCaseLiens', () => {
 
 // ---------------------------------------------------------------------------
 // The Schedule C workbench (issue #346). Pinned against routes/
-// exemption_analysis.py and core/exemption_analysis.py's `analysis_json`,
+// exemption_analysis.py and api/schemas/exemption_analysis.py,
 // and against insolvia_core.cases.EXEMPTION_SETS.
 // ---------------------------------------------------------------------------
 
@@ -7554,7 +7554,7 @@ describe('getCaseExemptionAnalysis', () => {
     expect(EXEMPTION_SETS).toEqual(['state_and_federal_nonbankruptcy', 'federal']);
   });
 
-  /** The literal `analysis_json` for a Florida house behind a first mortgage
+  /** The literal `ExemptionAnalysis` for a Florida house behind a first mortgage
    * with one $1,000 personal-property claim on it, the table cut to two
    * entries and one federal cap. Copied from the route, not inferred. */
   const ANALYSIS = {
@@ -7909,7 +7909,7 @@ describe('getCaseStandards', () => {
 });
 
 describe('the Chapter 13 plan (issue #366)', () => {
-  // Copied from `plan_calculation_json` (core/chapter13_plan.py) for the
+  // Copied from `PlanCalculation` (api/schemas/plan.py) for the
   // calculator tests' case with a two-month plan — not inferred. Every money
   // figure and rate is a string on the wire; an unanswerable one is null.
   const CALCULATION = {
@@ -8258,7 +8258,7 @@ describe('the Chapter 13 plan (issue #366)', () => {
 });
 
 describe('getCaseMeansTest', () => {
-  // Copied from `means_test_json` (core/means_test_trace.py) for the
+  // Copied from `MeansTest` (api/schemas/means_test.py) for the
   // projection tests' reference case, entries trimmed to one per line —
   // not inferred. Every money figure is a string on the wire.
   const REFERENCE_TRACE = {
@@ -8418,7 +8418,7 @@ describe('getCaseMeansTest', () => {
   };
 
   // The same family filing under Chapter 13 (issue #365), copied from
-  // `means_test_json` for the projection tests' Chapter 13 reference case:
+  // `MeansTest` for the projection tests' Chapter 13 reference case:
   // B122C-1's Part 2-3 lines, B122C-2's line 45, and the verdict block.
   const CHAPTER_13_TRACE = {
     ...REFERENCE_TRACE,
@@ -8748,7 +8748,7 @@ describe('the means-test input enums (issue #349)', () => {
 // ---------------------------------------------------------------------------
 // Events, the calendar and the ICS feed (issue 14.6 / #358). Snake_case on the
 // wire, like every case-domain body — the shapes are copied from
-// services/api/src/insolvia_api/core/events.py's `event_json` and the two
+// services/api/src/insolvia_api/api/schemas/events.py's `Event` and the two
 // route modules that serve them.
 // ---------------------------------------------------------------------------
 

@@ -23,7 +23,7 @@ const CASE_ID = '00000000-0000-4000-8000-0000000000c1';
 const INPUT_ID = '00000000-0000-4000-8000-0000000000e1';
 const STAMP = '2026-09-01T10:00:00.000000Z';
 
-/** `means_test_json` for a bare case: the engine refused, the window landed. */
+/** `schemas/means_test.MeansTest` for a bare case: the engine refused, the window landed. */
 const UNDETERMINED = {
   asOf: '2026-08-01',
   asOfSource: 'case.created_at',

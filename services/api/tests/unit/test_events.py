@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 
 import pytest
+from insolvia_api.api.routes.events import event
 from insolvia_api.core import deadline_rules, legal_holidays
 from insolvia_api.core.calendar_feed import (
     CalendarToken,
@@ -26,7 +27,6 @@ from insolvia_api.core.events import (
     create_event,
     event_from_item,
     event_item,
-    event_json,
     parse_dismissal,
     parse_event,
     replace_event,
@@ -143,7 +143,7 @@ def test_the_item_round_trips_every_field() -> None:
 
 
 def test_the_wire_shape_omits_absent_fields_and_names_generated() -> None:
-    body = event_json(hand_made())
+    body = event(hand_made()).model_dump(exclude_unset=True)
     assert body["generated"] is False
     assert body["all_day"] is True
     assert "description" not in body

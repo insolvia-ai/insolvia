@@ -26,9 +26,9 @@ from __future__ import annotations
 
 import logging
 from datetime import date
+from typing import Annotated
 
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends
 from insolvia_core.access import Accessor
 from insolvia_core.access_log import record_access
 from insolvia_core.cases import Case
@@ -36,8 +36,11 @@ from insolvia_core.errors import NotFoundError, ValidationError
 from insolvia_core.firms import ADD_EDIT, EVENTS, VIEW_ONLY
 from insolvia_core.ports import AccessLog, CaseStore, FirmStore
 
-from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import ApiDependencies, dependencies
+from insolvia_api.api.auth import permitted
+from insolvia_api.api.dependencies import ApiDependencies, Deps
+from insolvia_api.api.errors import responses
+from insolvia_api.api.routing import WireRoute, max_body
+from insolvia_api.api.schemas import events as wire
 from insolvia_api.core import deadline_rules, legal_holidays
 from insolvia_api.core.deadlines import GeneratedDeadline, generate, reconcile
 from insolvia_api.core.events import (
@@ -45,7 +48,6 @@ from insolvia_api.core.events import (
     EventDraft,
     EventScope,
     create_event,
-    event_json,
     parse_dismissal,
     parse_event,
     replace_event,
@@ -55,47 +57,72 @@ from insolvia_api.core.ports import EventStore
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("events", __name__)
+router = APIRouter(route_class=WireRoute, tags=["events"])
 
 # A title, a description box, a location and a list of subjects.
 MAX_REQUEST_BYTES = 32 * 1024
 
+Viewer = Annotated[Accessor, Depends(permitted(EVENTS, VIEW_ONLY))]
+Editor = Annotated[Accessor, Depends(permitted(EVENTS, ADD_EDIT))]
+# A parameter after the accessor, never `dependencies=[...]`: FastAPI runs a
+# route's own dependencies first, and the cap would answer before the 401/403.
+Capped = Annotated[None, Depends(max_body(MAX_REQUEST_BYTES))]
 
-def _event_store() -> EventStore:
-    deps = dependencies()
+
+def _event_store(deps: ApiDependencies) -> EventStore:
     if deps.event_store is None:
         raise RuntimeError("event store is not composed")
     return deps.event_store
 
 
-def _case_stores() -> tuple[CaseStore, AccessLog]:
-    deps = dependencies()
+def _case_stores(deps: ApiDependencies) -> tuple[CaseStore, AccessLog]:
     if deps.case_store is None or deps.access_log is None:
         raise RuntimeError("case store and access log are not composed")
     return deps.case_store, deps.access_log
 
 
-def _firm_store() -> FirmStore:
-    deps = dependencies()
+def _firm_store(deps: ApiDependencies) -> FirmStore:
     if deps.firm_store is None:
         raise RuntimeError("firm store is not composed")
     return deps.firm_store
 
 
-def _json_body() -> dict[str, object]:
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 32 KiB")
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        raise ValidationError("request body must be a JSON object")
-    return payload
+def event(event: Event) -> wire.Event:
+    """The API representation; absent values left out rather than null."""
+    model = wire.Event(
+        id=event.id,
+        title=event.title,
+        start=event.start,
+        end=event.end,
+        all_day=event.all_day,
+        attendees=list(event.attendees),
+        generated=event.generated,
+        dismissed=event.dismissed,
+        created_by=event.created_by,
+        created_at=event.created_at,
+        updated_at=event.updated_at,
+    )
+    optional = {
+        "case_id": event.case_id,
+        "description": event.description,
+        "location": event.location,
+        "rule_id": event.rule_id,
+        "rule_citation": event.rule_citation,
+    }
+    return model.model_copy(update={k: v for k, v in optional.items() if v is not None})
 
 
-def _reachable_case_or_404(accessor: Accessor, case_id: str, action: str) -> Case:
+def _draft(body: wire.EventDraft) -> EventDraft:
+    return parse_event(body.model_dump(exclude_unset=True))
+
+
+def _reachable_case_or_404(
+    deps: ApiDependencies, accessor: Accessor, case_id: str, action: str
+) -> Case:
     """The case, if this accessor may see it — recorded either way, like
     every case child route. 404 for another firm's, an unlinked one, and a
     missing one alike (core/errors.py's anti-oracle rule)."""
-    case_store, access_log = _case_stores()
+    case_store, access_log = _case_stores(deps)
     case = case_store.get(case_id, accessor=accessor)
     access_log.record(
         record_access(
@@ -110,24 +137,26 @@ def _reachable_case_or_404(accessor: Accessor, case_id: str, action: str) -> Cas
     return case
 
 
-def _check_attendees(accessor: Accessor, draft: EventDraft) -> None:
+def _check_attendees(
+    deps: ApiDependencies, accessor: Accessor, draft: EventDraft
+) -> None:
     """Every attendee must be somebody in the caller's firm. A 400 keyed on
     the attendee, not a 404: the subject came from the firm directory the
     caller can already read, so there is nothing to hide, and the client
     needs to know which entry to drop."""
     if not draft.attendees:
         return
-    members = {u.subject for u in _firm_store().list_users(accessor.firm_id)}
+    members = {u.subject for u in _firm_store(deps).list_users(accessor.firm_id)}
     for index, subject in enumerate(draft.attendees):
         if subject not in members:
             raise ValidationError(f"attendees[{index}] is not a member of your firm")
 
 
-def _event_or_404(scope: EventScope, event_id: str) -> Event:
-    event = _event_store().get(scope, event_id)
-    if event is None:
+def _event_or_404(deps: ApiDependencies, scope: EventScope, event_id: str) -> Event:
+    found = _event_store(deps).get(scope, event_id)
+    if found is None:
         raise NotFoundError("event not found")
-    return event
+    return found
 
 
 def _log(message: str, event: Event) -> None:
@@ -147,11 +176,8 @@ def regenerate_deadlines(deps: ApiDependencies, case: Case, *, actor: str) -> in
     date is cleared, which is the "regenerate when the anchors change" rule
     working in reverse.
     """
-    # Its caller, the case PATCH, is a FastAPI route: the ports come in as
-    # `deps`, not from the Flask app context.
-    store, case_store = deps.event_store, deps.case_store
-    if store is None or case_store is None:
-        raise RuntimeError("event store and case store are not composed")
+    store = _event_store(deps)
+    case_store, _ = _case_stores(deps)
     scope = EventScope(case.firm_id, case.id)
     existing = store.list_for_scope(scope)
     generated: tuple[GeneratedDeadline, ...] = ()
@@ -162,12 +188,12 @@ def regenerate_deadlines(deps: ApiDependencies, case: Case, *, actor: str) -> in
         )
     attendees = tuple(a.subject for a in case_store.assignees(case.id))
     plan = reconcile(case, generated, existing, attendees=attendees, actor=actor)
-    for event in plan.create:
-        store.create(event)
-    for event in plan.put:
-        store.put(event)
-    for event in plan.delete:
-        store.delete(scope, event.id)
+    for created in plan.create:
+        store.create(created)
+    for replaced in plan.put:
+        store.put(replaced)
+    for removed in plan.delete:
+        store.delete(scope, removed.id)
     written = len(plan.create) + len(plan.put) + len(plan.delete)
     if written:
         logger.info(
@@ -179,172 +205,166 @@ def regenerate_deadlines(deps: ApiDependencies, case: Case, *, actor: str) -> in
 # ── Case scope ──────────────────────────────────────────────────
 
 
-@blueprint.get("/v1/cases/<case_id>/events")
-@require_auth
-@requires(EVENTS, VIEW_ONLY)
-def list_case_events_route(case_id: str) -> ResponseReturnValue:
+@router.get("/v1/cases/{case_id}/events", responses=responses(404))
+def list_case_events(case_id: str, accessor: Viewer, deps: Deps) -> wire.EventList:
     """A case's events — hand-made and generated, dismissed included (the
     overview shows a dismissed deadline struck through rather than gone,
     so a dismissal can be undone), in start order."""
-    accessor = current_accessor()
-    case = _reachable_case_or_404(accessor, case_id, "case.read")
-    events = _event_store().list_for_scope(EventScope(case.firm_id, case.id))
-    return jsonify({"events": [event_json(e) for e in events]}), 200
+    case = _reachable_case_or_404(deps, accessor, case_id, "case.read")
+    events = _event_store(deps).list_for_scope(EventScope(case.firm_id, case.id))
+    return wire.EventList(events=[event(e) for e in events])
 
 
-@blueprint.post("/v1/cases/<case_id>/events")
-@require_auth
-@requires(EVENTS, ADD_EDIT)
-def create_case_event_route(case_id: str) -> ResponseReturnValue:
-    accessor = current_accessor()
-    draft = parse_event(_json_body())
-    case = _reachable_case_or_404(accessor, case_id, "case.update")
-    _check_attendees(accessor, draft)
-    event = create_event(
+@router.post("/v1/cases/{case_id}/events", status_code=201, responses=responses(404))
+def create_case_event(
+    case_id: str, accessor: Editor, _cap: Capped, body: wire.EventDraft, deps: Deps
+) -> wire.Event:
+    draft = _draft(body)
+    case = _reachable_case_or_404(deps, accessor, case_id, "case.update")
+    _check_attendees(deps, accessor, draft)
+    created = create_event(
         draft, scope=EventScope(case.firm_id, case.id), created_by=accessor.subject
     )
-    _event_store().create(event)
-    _log("case event created", event)
-    return jsonify(event_json(event)), 201
+    _event_store(deps).create(created)
+    _log("case event created", created)
+    return event(created)
 
 
-@blueprint.get("/v1/cases/<case_id>/events/<event_id>")
-@require_auth
-@requires(EVENTS, VIEW_ONLY)
-def get_case_event_route(case_id: str, event_id: str) -> ResponseReturnValue:
-    accessor = current_accessor()
-    case = _reachable_case_or_404(accessor, case_id, "case.read")
-    event = _event_or_404(EventScope(case.firm_id, case.id), event_id)
-    return jsonify(event_json(event)), 200
+@router.get("/v1/cases/{case_id}/events/{event_id}", responses=responses(404))
+def read_case_event(
+    case_id: str, event_id: str, accessor: Viewer, deps: Deps
+) -> wire.Event:
+    case = _reachable_case_or_404(deps, accessor, case_id, "case.read")
+    return event(_event_or_404(deps, EventScope(case.firm_id, case.id), event_id))
 
 
-@blueprint.put("/v1/cases/<case_id>/events/<event_id>")
-@require_auth
-@requires(EVENTS, ADD_EDIT)
-def put_case_event_route(case_id: str, event_id: str) -> ResponseReturnValue:
+@router.put("/v1/cases/{case_id}/events/{event_id}", responses=responses(404))
+def replace_case_event(
+    case_id: str,
+    event_id: str,
+    accessor: Editor,
+    _cap: Capped,
+    body: wire.EventDraft,
+    deps: Deps,
+) -> wire.Event:
     """Replace a hand-made event whole. A generated one answers 400 — see
     the module docstring."""
-    accessor = current_accessor()
-    draft = parse_event(_json_body())
-    case = _reachable_case_or_404(accessor, case_id, "case.update")
-    _check_attendees(accessor, draft)
+    draft = _draft(body)
+    case = _reachable_case_or_404(deps, accessor, case_id, "case.update")
+    _check_attendees(deps, accessor, draft)
     scope = EventScope(case.firm_id, case.id)
-    updated = replace_event(_event_or_404(scope, event_id), draft)
-    if not _event_store().put(updated):
+    updated = replace_event(_event_or_404(deps, scope, event_id), draft)
+    if not _event_store(deps).put(updated):
         raise NotFoundError("event not found")
     _log("case event updated", updated)
-    return jsonify(event_json(updated)), 200
+    return event(updated)
 
 
-@blueprint.patch("/v1/cases/<case_id>/events/<event_id>")
-@require_auth
-@requires(EVENTS, ADD_EDIT)
-def dismiss_case_event_route(case_id: str, event_id: str) -> ResponseReturnValue:
+@router.patch("/v1/cases/{case_id}/events/{event_id}", responses=responses(404))
+def dismiss_case_event(
+    case_id: str,
+    event_id: str,
+    accessor: Editor,
+    _cap: Capped,
+    body: wire.EventDismissal,
+    deps: Deps,
+) -> wire.Event:
     """`{"dismissed": true|false}` — the one edit a generated deadline
     admits, and allowed on a hand-made event too so the client has one
     control for both."""
-    accessor = current_accessor()
-    dismissed = parse_dismissal(_json_body())
-    case = _reachable_case_or_404(accessor, case_id, "case.update")
+    dismissed = parse_dismissal(body.model_dump(exclude_unset=True))
+    case = _reachable_case_or_404(deps, accessor, case_id, "case.update")
     scope = EventScope(case.firm_id, case.id)
-    updated = set_dismissed(_event_or_404(scope, event_id), dismissed)
-    if not _event_store().put(updated):
+    updated = set_dismissed(_event_or_404(deps, scope, event_id), dismissed)
+    if not _event_store(deps).put(updated):
         raise NotFoundError("event not found")
     _log("case event dismissal changed", updated)
-    return jsonify(event_json(updated)), 200
+    return event(updated)
 
 
-@blueprint.delete("/v1/cases/<case_id>/events/<event_id>")
-@require_auth
-@requires(EVENTS, ADD_EDIT)
-def delete_case_event_route(case_id: str, event_id: str) -> ResponseReturnValue:
+@router.delete(
+    "/v1/cases/{case_id}/events/{event_id}",
+    status_code=204,
+    responses=responses(404),
+)
+def delete_case_event(
+    case_id: str, event_id: str, accessor: Editor, deps: Deps
+) -> None:
     """Remove a hand-made event. A generated one is refused: the engine
     would only write it back on the next regeneration — dismiss it."""
-    accessor = current_accessor()
-    case = _reachable_case_or_404(accessor, case_id, "case.update")
+    case = _reachable_case_or_404(deps, accessor, case_id, "case.update")
     scope = EventScope(case.firm_id, case.id)
-    event = _event_or_404(scope, event_id)
-    if event.generated:
+    found = _event_or_404(deps, scope, event_id)
+    if found.generated:
         raise ValidationError("a generated deadline cannot be deleted — dismiss it")
-    if not _event_store().delete(scope, event_id):
+    if not _event_store(deps).delete(scope, event_id):
         raise NotFoundError("event not found")
-    _log("case event deleted", event)
-    return "", 204
+    _log("case event deleted", found)
 
 
 # ── Firm scope ──────────────────────────────────────────────────
 
 
-@blueprint.get("/v1/firm/events")
-@require_auth
-@requires(EVENTS, VIEW_ONLY)
-def list_firm_events_route() -> ResponseReturnValue:
-    accessor = current_accessor()
-    events = _event_store().list_for_scope(EventScope(accessor.firm_id))
-    return jsonify({"events": [event_json(e) for e in events]}), 200
+@router.get("/v1/firm/events")
+def list_firm_events(accessor: Viewer, deps: Deps) -> wire.EventList:
+    events = _event_store(deps).list_for_scope(EventScope(accessor.firm_id))
+    return wire.EventList(events=[event(e) for e in events])
 
 
-@blueprint.post("/v1/firm/events")
-@require_auth
-@requires(EVENTS, ADD_EDIT)
-def create_firm_event_route() -> ResponseReturnValue:
-    accessor = current_accessor()
-    draft = parse_event(_json_body())
-    _check_attendees(accessor, draft)
-    event = create_event(
+@router.post("/v1/firm/events", status_code=201)
+def create_firm_event(
+    accessor: Editor, _cap: Capped, body: wire.EventDraft, deps: Deps
+) -> wire.Event:
+    draft = _draft(body)
+    _check_attendees(deps, accessor, draft)
+    created = create_event(
         draft, scope=EventScope(accessor.firm_id), created_by=accessor.subject
     )
-    _event_store().create(event)
-    _log("firm event created", event)
-    return jsonify(event_json(event)), 201
+    _event_store(deps).create(created)
+    _log("firm event created", created)
+    return event(created)
 
 
-@blueprint.get("/v1/firm/events/<event_id>")
-@require_auth
-@requires(EVENTS, VIEW_ONLY)
-def get_firm_event_route(event_id: str) -> ResponseReturnValue:
-    accessor = current_accessor()
-    event = _event_or_404(EventScope(accessor.firm_id), event_id)
-    return jsonify(event_json(event)), 200
+@router.get("/v1/firm/events/{event_id}", responses=responses(404))
+def read_firm_event(event_id: str, accessor: Viewer, deps: Deps) -> wire.Event:
+    return event(_event_or_404(deps, EventScope(accessor.firm_id), event_id))
 
 
-@blueprint.put("/v1/firm/events/<event_id>")
-@require_auth
-@requires(EVENTS, ADD_EDIT)
-def put_firm_event_route(event_id: str) -> ResponseReturnValue:
-    accessor = current_accessor()
-    draft = parse_event(_json_body())
-    _check_attendees(accessor, draft)
+@router.put("/v1/firm/events/{event_id}", responses=responses(404))
+def replace_firm_event(
+    event_id: str, accessor: Editor, _cap: Capped, body: wire.EventDraft, deps: Deps
+) -> wire.Event:
+    draft = _draft(body)
+    _check_attendees(deps, accessor, draft)
     scope = EventScope(accessor.firm_id)
-    updated = replace_event(_event_or_404(scope, event_id), draft)
-    if not _event_store().put(updated):
+    updated = replace_event(_event_or_404(deps, scope, event_id), draft)
+    if not _event_store(deps).put(updated):
         raise NotFoundError("event not found")
     _log("firm event updated", updated)
-    return jsonify(event_json(updated)), 200
+    return event(updated)
 
 
-@blueprint.patch("/v1/firm/events/<event_id>")
-@require_auth
-@requires(EVENTS, ADD_EDIT)
-def dismiss_firm_event_route(event_id: str) -> ResponseReturnValue:
-    accessor = current_accessor()
-    dismissed = parse_dismissal(_json_body())
+@router.patch("/v1/firm/events/{event_id}", responses=responses(404))
+def dismiss_firm_event(
+    event_id: str,
+    accessor: Editor,
+    _cap: Capped,
+    body: wire.EventDismissal,
+    deps: Deps,
+) -> wire.Event:
+    dismissed = parse_dismissal(body.model_dump(exclude_unset=True))
     scope = EventScope(accessor.firm_id)
-    updated = set_dismissed(_event_or_404(scope, event_id), dismissed)
-    if not _event_store().put(updated):
+    updated = set_dismissed(_event_or_404(deps, scope, event_id), dismissed)
+    if not _event_store(deps).put(updated):
         raise NotFoundError("event not found")
     _log("firm event dismissal changed", updated)
-    return jsonify(event_json(updated)), 200
+    return event(updated)
 
 
-@blueprint.delete("/v1/firm/events/<event_id>")
-@require_auth
-@requires(EVENTS, ADD_EDIT)
-def delete_firm_event_route(event_id: str) -> ResponseReturnValue:
-    accessor = current_accessor()
+@router.delete("/v1/firm/events/{event_id}", status_code=204, responses=responses(404))
+def delete_firm_event(event_id: str, accessor: Editor, deps: Deps) -> None:
     scope = EventScope(accessor.firm_id)
-    event = _event_or_404(scope, event_id)
-    if not _event_store().delete(scope, event_id):
+    found = _event_or_404(deps, scope, event_id)
+    if not _event_store(deps).delete(scope, event_id):
         raise NotFoundError("event not found")
-    _log("firm event deleted", event)
-    return "", 204
+    _log("firm event deleted", found)

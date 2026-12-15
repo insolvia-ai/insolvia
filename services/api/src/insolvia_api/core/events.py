@@ -418,36 +418,6 @@ def event_from_item(item: Mapping[str, Any]) -> Event:
         raise ValidationError(f"stored event item is malformed: {error}") from error
 
 
-def event_json(event: Event) -> dict[str, Any]:
-    """The API representation. Snake_case like every case-domain body;
-    absent values omitted rather than sent as null. `generated` is derived
-    and sent because it is the one fact the client branches on."""
-    body: dict[str, Any] = {
-        "id": event.id,
-        "title": event.title,
-        "start": event.start,
-        "end": event.end,
-        "all_day": event.all_day,
-        "attendees": list(event.attendees),
-        "generated": event.generated,
-        "dismissed": event.dismissed,
-        "created_by": event.created_by,
-        "created_at": event.created_at,
-        "updated_at": event.updated_at,
-    }
-    if event.case_id is not None:
-        body["case_id"] = event.case_id
-    if event.description is not None:
-        body["description"] = event.description
-    if event.location is not None:
-        body["location"] = event.location
-    if event.rule_id is not None:
-        body["rule_id"] = event.rule_id
-    if event.rule_citation is not None:
-        body["rule_citation"] = event.rule_citation
-    return body
-
-
 def valid_subject(value: str) -> bool:
     return bool(_SUBJECT_RE.match(value))
 

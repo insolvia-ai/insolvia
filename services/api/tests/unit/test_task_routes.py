@@ -589,3 +589,23 @@ def test_assigned_to_me_sorts_by_due_date_then_undated_last(client):
     response = client.get("/v1/me/tasks", headers=auth(ALICE))
     subjects = [t["subject"] for t in response.json()["tasks"]]
     assert subjects == ["Soonest", "Later", "No date"]
+
+
+def test_the_wire_task_carries_the_computed_overdue_flag_and_omits_absent_fields():
+    from datetime import date
+
+    from insolvia_api.api.routes.tasks import task
+    from insolvia_core.tasks import create_task, parse_task_creation
+
+    stored = create_task(
+        parse_task_creation({"subject": "File B122A", "dueDate": "2026-01-01"}),
+        case_id="case-1",
+        created_by="subject-1",
+    )
+    body = task(stored, today=date(2026, 2, 1)).model_dump(
+        by_alias=True, exclude_unset=True
+    )
+    assert body["overdue"] is True
+    assert body["dueDate"] == "2026-01-01"
+    assert "completedAt" not in body
+    assert "assigneeSubject" not in body

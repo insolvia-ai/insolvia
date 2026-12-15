@@ -86,7 +86,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Final
+from typing import Final, overload
 
 from insolvia_core.assets import AssetBody
 from insolvia_core.cases import Case
@@ -719,100 +719,15 @@ def analyse(inputs: ExemptionCase, *, today: date) -> ExemptionAnalysis:
     )
 
 
-# --- the wire shape ----------------------------------------------------------
+# --- the wire's money ------------------------------------------------------
 
 
-def _money_json(value: Decimal | None) -> str | None:
+@overload
+def money_text(value: Decimal) -> str: ...
+@overload
+def money_text(value: None) -> None: ...
+@overload
+def money_text(value: Decimal | None) -> str | None: ...
+def money_text(value: Decimal | None) -> str | None:
+    """A figure as the wire carries it: a two-place string."""
     return f"{_money(value):f}" if value is not None else None
-
-
-def _entry_json(row: EntryAvailability) -> dict[str, object]:
-    entry = row.entry
-    return {
-        "entryId": entry.entry_id,
-        "category": entry.category.value,
-        "description": entry.description,
-        "citation": entry.citation,
-        "unlimited": entry.unlimited,
-        "limit": _money_json(row.limit),
-        "perItemAmount": entry.per_item_amount,
-        "carryover": _money_json(row.carryover),
-        "claimed": _money_json(row.claimed),
-        "available": _money_json(row.available),
-        "notes": entry.notes,
-    }
-
-
-def _claim_json(claim: AssetClaim) -> dict[str, object]:
-    return {
-        "exemptionId": claim.exemption_id,
-        "statuteCitation": claim.statute_citation,
-        "amount": _money_json(claim.amount),
-        "claimsFullFmv": claim.claims_full_fmv,
-        "acquiredWithin1215Days": claim.acquired_within_1215_days,
-        "claimed": _money_json(claim.claimed),
-        "knownStatute": claim.known_statute,
-    }
-
-
-def _asset_json(row: AssetExemptions) -> dict[str, object]:
-    return {
-        "assetId": row.asset_id,
-        "description": row.description,
-        "category": row.category,
-        "currentValue": _money_json(row.current_value),
-        "liens": _money_json(row.liens),
-        "netEquity": _money_json(row.net_equity),
-        "claimed": _money_json(row.claimed),
-        "unexempt": _money_json(row.unexempt),
-        "homesteadCap": _money_json(row.homestead_cap),
-        "capApplied": row.cap_applied,
-        "claims": [_claim_json(c) for c in row.claims],
-        "suggestions": {
-            entry_id: _money_json(value) for entry_id, value in row.suggestions
-        },
-    }
-
-
-def analysis_json(analysis: ExemptionAnalysis) -> dict[str, object]:
-    """camelCase, money as two-place strings, and NULL where a figure is not
-    derivable — not absent, because the panel labels every box and needs to
-    know which one is missing (the standards route's rule, not the liens
-    route's)."""
-    election = analysis.election
-    return {
-        "asOf": analysis.as_of.isoformat(),
-        "asOfSource": analysis.as_of_source,
-        "election": {
-            "stored": election.stored,
-            "effective": election.effective,
-            "state": election.state,
-            "optedOut": election.opted_out,
-            "optOutCitation": election.opt_out_citation,
-            "options": [
-                {"value": o.value, "schemeId": o.scheme_id, "name": o.name}
-                for o in election.options
-            ],
-        },
-        "entries": [_entry_json(row) for row in analysis.entries],
-        "limits": [
-            {
-                "limitId": limit.limit_id,
-                "citation": limit.citation,
-                "description": limit.description,
-                "amount": limit.amount,
-            }
-            for limit in analysis.limits
-        ],
-        "lookbacks": {
-            "section522o": analysis.lookbacks.section_522o.isoformat(),
-            "section522p": analysis.lookbacks.section_522p.isoformat(),
-            "section522q": analysis.lookbacks.section_522q.isoformat(),
-            "domicilePeriodStart": (
-                analysis.lookbacks.domicile_period_start.isoformat()
-            ),
-        },
-        "assets": [_asset_json(row) for row in analysis.assets],
-        "warnings": list(analysis.warnings),
-        "problems": list(analysis.problems),
-    }
