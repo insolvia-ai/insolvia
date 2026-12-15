@@ -16,6 +16,11 @@ build/
 # change.
 *.md
 
+# Generated from services/api/openapi.json by the api client's
+# `npm run generate`; its `--check` compares bytes, so a reformat would read
+# as stale.
+packages/insolvia_api_client/src/generated/
+
 # NOTE — the token outputs that used to be listed here left with the design
 # system (github.com/insolvia-ai/design-system): tokens.json, the generated
 # tokens.ts, and the generated theme.css are all that repo's now, and its own

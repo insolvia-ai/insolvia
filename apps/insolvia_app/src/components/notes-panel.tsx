@@ -54,7 +54,7 @@ export function NotesPanel({ caseId, notes, formSeries, onChanged }: NotesPanelP
   const subject = me.kind === 'ready' ? me.principal.subject : undefined;
   const firm = me.kind === 'ready' ? me.principal.firm : undefined;
   // Fail closed exactly as the server does: no firm answer yet, no button.
-  const mayAdd = firm !== undefined && permits(firm.permissions.notes, 'add_edit');
+  const mayAdd = firm != null && permits(firm.permissions.notes, 'add_edit');
   const isAdmin = firm?.isAdmin ?? false;
   const mayEdit = (note: Note) => mayAdd && (isAdmin || note.author_subject === subject);
 
@@ -191,7 +191,7 @@ export function NotesPanel({ caseId, notes, formSeries, onChanged }: NotesPanelP
                     <View style={styles.metaRow}>
                       <Text style={[styles.meta, muted]}>
                         {note.author_name} · {note.created_at.slice(0, 10)}
-                        {formSeries === undefined && note.form_series !== undefined
+                        {formSeries === undefined && note.form_series != null
                           ? ` · ${anchorLabel(note.form_series)}`
                           : ''}
                       </Text>

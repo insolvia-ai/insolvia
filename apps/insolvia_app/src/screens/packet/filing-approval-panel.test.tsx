@@ -42,6 +42,11 @@ function membership(electronicFiling: 'hidden' | 'view_only' | 'add_edit') {
       displayName: 'Alice Attorney',
       isAdmin: false,
       accessAllCases: true,
+      signatureBlock: null,
+      defaultChapter: null,
+      defaultCourt: null,
+      defaultDivision: null,
+      letterhead: null,
       permissions: { cases: 'add_edit', electronic_filing: electronicFiling },
     },
   };

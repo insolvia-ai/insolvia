@@ -122,7 +122,7 @@ export function ClaimCollateralPanel({
           <Figure
             label="Value of the collateral"
             value={
-              state.lien.collateralValue === undefined
+              state.lien.collateralValue == null
                 ? 'Not known yet'
                 : formatMoney(state.lien.collateralValue)
             }
@@ -131,7 +131,7 @@ export function ClaimCollateralPanel({
           <Figure
             label="Secured portion"
             value={
-              state.lien.securedAmount === undefined
+              state.lien.securedAmount == null
                 ? 'Not known yet'
                 : formatMoney(state.lien.securedAmount)
             }
@@ -139,7 +139,7 @@ export function ClaimCollateralPanel({
           <Figure
             label="Unsecured portion"
             value={
-              state.lien.unsecuredAmount === undefined
+              state.lien.unsecuredAmount == null
                 ? 'Not known yet'
                 : formatMoney(state.lien.unsecuredAmount)
             }
@@ -305,7 +305,7 @@ export function AssetLiensPanel({
             const claim = index >= 0 ? state.claims[index] : undefined;
             const label = claim === undefined ? claimId : claimLabel(claim, index);
             const portions =
-              lien?.unsecuredAmount === undefined
+              lien?.unsecuredAmount == null
                 ? 'portions not known yet'
                 : `${formatMoney(lien.securedAmount ?? '0.00')} secured, ${formatMoney(
                     lien.unsecuredAmount,

@@ -49,6 +49,11 @@ function me(permissions: Record<string, string> = ALL_ADD_EDIT) {
       displayName: 'Alice Attorney',
       isAdmin: false,
       accessAllCases: true,
+      signatureBlock: null,
+      defaultChapter: null,
+      defaultCourt: null,
+      defaultDivision: null,
+      letterhead: null,
       permissions,
     },
   };
@@ -62,6 +67,7 @@ const DIRECTORY = {
       lastName: 'Attorney',
       displayName: 'Alice Attorney',
       role: 'attorney',
+      signatureBlock: null,
     },
     {
       subject: BOB,
@@ -69,6 +75,7 @@ const DIRECTORY = {
       lastName: 'Paralegal',
       displayName: 'Bob Paralegal',
       role: 'paralegal',
+      signatureBlock: null,
     },
   ],
 };

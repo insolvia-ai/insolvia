@@ -82,13 +82,13 @@ export function FilingRecordPanel({
         <Badge intent={STATE_INTENT[filing.state]} size="sm">
           {STATE_LABEL[filing.state]}
         </Badge>
-        {resolution !== undefined ? (
+        {resolution != null ? (
           <Badge intent={resolution.outcome === 'filed' ? 'success' : 'neutral'} size="sm">
             {resolution.outcome === 'filed' ? 'Recorded as filed' : 'Recorded as not filed'}
           </Badge>
         ) : null}
       </View>
-      {filing.handBack !== undefined && filing.state !== 'filed' ? (
+      {filing.handBack != null && filing.state !== 'filed' ? (
         <View style={styles.status}>
           <Text style={[styles.rowTitle, ink]}>{filing.handBack.title}</Text>
           <Text style={[styles.body, ink]}>{filing.handBack.action}</Text>
@@ -99,12 +99,12 @@ export function FilingRecordPanel({
           ) : null}
         </View>
       ) : null}
-      {confirmation !== undefined ? (
+      {confirmation != null ? (
         <Text style={[styles.body, ink]} selectable>
           {`The court confirmed case ${confirmation.caseNumber}, filed ${confirmation.filedAt}.`}
         </Text>
       ) : null}
-      {resolution !== undefined ? (
+      {resolution != null ? (
         <Text style={[styles.body, muted]}>
           {resolution.outcome === 'filed'
             ? `Recorded as filed: case ${resolution.caseNumber ?? ''}, petition date ${resolution.filedAt ?? ''}. Docket checked ${resolution.docketCheckedAt.slice(0, 16).replace('T', ' ')} UTC.`
@@ -186,9 +186,9 @@ function ResolutionForm({
           chosen === 'filed'
             ? {
                 outcome: 'filed',
-                caseNumber: caseNumber.trim(),
-                filedAt,
-                ...(documentId === '' ? {} : { confirmationDocumentId: documentId }),
+                case_number: caseNumber.trim(),
+                filed_at: filedAt,
+                ...(documentId === '' ? {} : { confirmation_document_id: documentId }),
               }
             : { outcome: 'not_filed' },
         ),

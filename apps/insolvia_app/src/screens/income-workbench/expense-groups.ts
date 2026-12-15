@@ -88,8 +88,8 @@ export interface ExpenseGroupTotal {
 
 export function groupExpenseTotals(expenses: readonly ExpenseBody[]): readonly ExpenseGroupTotal[] {
   return EXPENSE_GROUPS.map((group) => {
-    const matching = expenses.filter(
-      (expense) => expense.category !== undefined && group.categories.includes(expense.category),
+    const matching = expenses.filter((expense) =>
+      group.categories.some((category) => category === expense.category),
     );
     return {
       name: group.name,

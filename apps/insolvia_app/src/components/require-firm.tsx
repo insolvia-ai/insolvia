@@ -80,7 +80,7 @@ export function RequireFirm({ children }: RequireFirmProps) {
           return;
         }
         const { firm } = result.value;
-        settle(firm === undefined ? { kind: 'no-firm' } : { kind: 'ready', membership: firm });
+        settle(firm == null ? { kind: 'no-firm' } : { kind: 'ready', membership: firm });
       } catch {
         settle({ kind: 'error' });
       }

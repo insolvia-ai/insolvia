@@ -82,7 +82,7 @@ function size(bytes: number): string {
 }
 
 function documentFacts(document: FilingApprovalDocument): string {
-  if (document.file === undefined) {
+  if (document.file == null) {
     return 'Prepared outside Insolvia — not part of what Insolvia uploads.';
   }
   const pages =
@@ -211,7 +211,7 @@ function ApprovalBody({
         <Text style={[styles.body, muted]}>
           {filedItem?.detail ?? 'No further filing is possible from this filing set.'}
         </Text>
-        {filing !== undefined ? (
+        {filing != null ? (
           <FilingRecordPanel
             caseId={caseId}
             filing={filing}
@@ -294,7 +294,7 @@ function ApprovalBody({
         voids the approval.
       </Text>
 
-      {approval !== undefined ? (
+      {approval != null ? (
         <View style={styles.status}>
           <View style={styles.badges}>
             <Badge intent={STATUS_INTENT[approval.status]} size="sm">
@@ -312,7 +312,7 @@ function ApprovalBody({
         </View>
       ) : null}
 
-      {filing !== undefined ? (
+      {filing != null ? (
         <FilingRecordPanel
           caseId={caseId}
           filing={filing}
@@ -332,7 +332,7 @@ function ApprovalBody({
 
       <Heading level={3}>Court</Heading>
       <Text style={[styles.body, ink]}>
-        {basis.court === undefined
+        {basis.court == null
           ? 'No court is set on the case.'
           : `${basis.court.name}${basis.court.divisionName !== undefined ? `, ${basis.court.divisionName}` : ''}`}
       </Text>

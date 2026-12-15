@@ -102,7 +102,7 @@ export function ClaimSecuredPaymentPanel({
         const body =
           first === undefined ? {} : inputBodyOf(first as unknown as Record<string, unknown>);
         const row = securedPaymentFor(body, claimId);
-        setBucket(row?.bucket ?? null);
+        setBucket(SECURED_PAYMENT_BUCKETS.find((known) => known === row?.bucket) ?? null);
         setMonthly(row?.monthly_payment ?? '');
         setCure(row?.cure_total ?? '');
         setState({ kind: 'ready', inputId: first?.id ?? null, body });

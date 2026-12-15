@@ -482,7 +482,7 @@ export function Plan({ caseId }: PlanProps) {
                   <Field.Error match>{errorFor('treatment')}</Field.Error>
                 ) : null}
               </Field.Root>
-              {treatment?.treatment === undefined
+              {treatment == null || !isSecuredTreatment(treatment.treatment)
                 ? null
                 : TREATMENT_FIELDS[treatment.treatment].map((field) => (
                     <TextField
@@ -996,3 +996,8 @@ const styles = StyleSheet.create({
   status: { fontSize: fontSizes.label },
   trace: { gap: spacing.sm },
 });
+
+/** The server stores `treatment` as a plain string; only a known kind has fields. */
+function isSecuredTreatment(value: string | null | undefined): value is SecuredTreatmentKind {
+  return SECURED_TREATMENTS.some((kind) => kind === value);
+}

@@ -66,8 +66,10 @@ function toFormDate(date: Date): string {
  * malformed — a screen with nothing to compute from shows nothing computed,
  * rather than a date arithmetic on today's date would invent.
  */
-export function statutoryDates(expectedFilingDate: string | undefined): StatutoryDates | null {
-  if (expectedFilingDate === undefined) return null;
+export function statutoryDates(
+  expectedFilingDate: string | null | undefined,
+): StatutoryDates | null {
+  if (expectedFilingDate == null) return null;
   const filing = parseFormDate(expectedFilingDate);
   if (filing === null) return null;
 

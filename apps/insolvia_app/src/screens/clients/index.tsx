@@ -324,7 +324,7 @@ export function ClientList({ membership }: { membership: FirmMembership }) {
                             ? 'Merged'
                             : 'Archived'
                           : isProspect(client)
-                            ? client.prospect_stage === undefined
+                            ? client.prospect_stage == null
                               ? 'Prospect'
                               : PROSPECT_STAGE_LABEL[client.prospect_stage]
                             : 'Active'}

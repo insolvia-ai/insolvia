@@ -62,7 +62,7 @@ export const EMPTY_CLIENT_FORM: ClientFormState = {
   firstRetainedAt: '',
 };
 
-function addressState(address: Address | undefined): AddressState {
+function addressState(address: Address | null | undefined): AddressState {
   return {
     line1: address?.line1 ?? '',
     line2: address?.line2 ?? '',

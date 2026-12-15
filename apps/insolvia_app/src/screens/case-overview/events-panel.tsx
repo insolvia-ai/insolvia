@@ -75,7 +75,7 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
 
   if (!mayView) return null;
 
-  const saveDate = async (field: 'filedAt' | 'meeting341At', value: string) => {
+  const saveDate = async (field: 'filed_at' | 'meeting_341_at', value: string) => {
     setDateErrors({});
     setStatus('Saving…');
     try {
@@ -202,7 +202,7 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
             disabled={!mayEditCase}
             onValueChange={(next, dateStatus) => {
               if (dateStatus === 'incomplete') return;
-              if (next !== (matter.filedAt ?? '')) void saveDate('filedAt', next);
+              if (next !== (matter.filedAt ?? '')) void saveDate('filed_at', next);
             }}
           />
           <Field.Description>The order for relief in a voluntary case.</Field.Description>
@@ -215,7 +215,7 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
             disabled={!mayEditCase}
             onValueChange={(next, dateStatus) => {
               if (dateStatus === 'incomplete') return;
-              if (next !== (matter.meeting341At ?? '')) void saveDate('meeting341At', next);
+              if (next !== (matter.meeting341At ?? '')) void saveDate('meeting_341_at', next);
             }}
           />
           <Field.Description>

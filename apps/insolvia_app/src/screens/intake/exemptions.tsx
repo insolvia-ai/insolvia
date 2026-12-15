@@ -130,7 +130,7 @@ export function AssetExemptionsPanel({
       setStatus('Saving the election…');
       setElectionError(null);
       try {
-        const result = await call((client) => client.updateCase(caseId, { exemptionSet: next }));
+        const result = await call((client) => client.updateCase(caseId, { exemption_set: next }));
         if (!result.ok) {
           setStatus('');
           return;

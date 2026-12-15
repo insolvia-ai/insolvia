@@ -244,7 +244,7 @@ export function NewCase({ initialClientId }: { initialClientId?: string | undefi
           chapter,
           court: court ?? '',
           division: division ?? '',
-          clientIds,
+          client_ids: clientIds,
         }),
       );
       if (result.ok) router.replace(`/cases/${result.value.id}`);

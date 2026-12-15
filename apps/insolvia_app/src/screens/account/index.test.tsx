@@ -38,6 +38,11 @@ function membership(firstName = 'Alice', lastName = 'Attorney') {
       displayName: [firstName, lastName].filter(Boolean).join(' '),
       isAdmin: false,
       accessAllCases: false,
+      signatureBlock: null,
+      defaultChapter: null,
+      defaultCourt: null,
+      defaultDivision: null,
+      letterhead: null,
       permissions: {
         cases: 'view_only',
         intake: 'view_only',

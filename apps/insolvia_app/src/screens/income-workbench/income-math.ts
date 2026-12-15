@@ -89,7 +89,7 @@ export function summarizePayRecordsByEmployer(
   const byEmployer = new Map<string, PayPeriodRecordBody[]>();
   for (const record of records) {
     const employmentId = record.employment_id;
-    if (employmentId === undefined) continue;
+    if (employmentId == null) continue;
     const bucket = byEmployer.get(employmentId) ?? [];
     bucket.push(record);
     byEmployer.set(employmentId, bucket);

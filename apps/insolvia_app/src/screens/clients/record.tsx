@@ -43,26 +43,24 @@ type CasesState =
   | { readonly kind: 'ready'; readonly cases: readonly FirmClientCase[] }
   | { readonly kind: 'error' };
 
-function addressLines(address: Address | undefined): string | undefined {
-  if (address === undefined) return undefined;
+function addressLines(address: Address | null | undefined): string | undefined {
+  if (address == null) return undefined;
   const cityLine = [
-    [address.city, address.state].filter((part) => part !== undefined && part !== '').join(', '),
+    [address.city, address.state].filter((part) => part != null && part !== '').join(', '),
     address.postal_code,
   ]
-    .filter((part) => part !== undefined && part !== '')
+    .filter((part) => part != null && part !== '')
     .join(' ');
   const lines = [address.line1, address.line2, cityLine].filter(
-    (part): part is string => part !== undefined && part !== '',
+    (part): part is string => part != null && part !== '',
   );
-  const county = address.county === undefined ? '' : ` (${address.county} County)`;
+  const county = address.county == null ? '' : ` (${address.county} County)`;
   return lines.length === 0 ? undefined : lines.join('\n') + county;
 }
 
-function otherNames(names: readonly OtherName[] | undefined): string | undefined {
+function otherNames(names: readonly OtherName[] | null | undefined): string | undefined {
   const rendered = (names ?? [])
-    .map((name) =>
-      [name.given, name.middle, name.surname].filter((part) => part !== undefined).join(' '),
-    )
+    .map((name) => [name.given, name.middle, name.surname].filter((part) => part != null).join(' '))
     .filter((name) => name !== '');
   return rendered.length === 0 ? undefined : rendered.join('\n');
 }
@@ -156,7 +154,7 @@ export function ClientRecord({
   const mergedInto = record.kind === 'ready' ? record.client.merged_into : undefined;
   useEffect(() => {
     setSurvivorName(null);
-    if (mergedInto === undefined) return;
+    if (mergedInto == null) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -304,10 +302,10 @@ export function ClientRecord({
   };
 
   const details: readonly (readonly [string, string | undefined])[] = [
-    ['Date of birth', client.date_of_birth],
-    ['Email', client.email],
-    ['Phone', client.phone],
-    ['Mobile', client.mobile],
+    ['Date of birth', client.date_of_birth ?? undefined],
+    ['Email', client.email ?? undefined],
+    ['Phone', client.phone ?? undefined],
+    ['Mobile', client.mobile ?? undefined],
     ['Lives at', addressLines(client.residence_address)],
     ['Mailing address', addressLines(client.mailing_address)],
     ['Other names used', otherNames(client.other_names_used)],
@@ -317,9 +315,9 @@ export function ClientRecord({
         ? 'Not on file — it is entered on a case'
         : `Ending ${client.tax_id_last_four}`,
     ],
-    ['Lead source', client.lead_source],
-    ['Referred by', client.referred_by],
-    ['First retained', client.first_retained_at],
+    ['Lead source', client.lead_source ?? undefined],
+    ['Referred by', client.referred_by ?? undefined],
+    ['First retained', client.first_retained_at ?? undefined],
     ['Added', client.created_at.slice(0, 10)],
   ];
 

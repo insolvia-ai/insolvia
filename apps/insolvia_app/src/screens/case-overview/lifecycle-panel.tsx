@@ -159,10 +159,10 @@ export function LifecyclePanel({ colleagues }: { colleagues: readonly FirmCollea
   /** The docket fields as a PATCH: what changed, blanks as `null` (clear). */
   const docketChanges = (): UpdateCaseChanges => {
     const before = docketOf(matter);
-    const changes: Record<string, string | null> = {};
+    const changes: Partial<Record<(typeof DOCKET_FIELDS)[number]['wire'], string | null>> = {};
     for (const field of DOCKET_FIELDS) {
       const next = docket[field.key].trim();
-      if (next !== before[field.key]) changes[field.key] = next === '' ? null : next;
+      if (next !== before[field.key]) changes[field.wire] = next === '' ? null : next;
     }
     return changes;
   };

@@ -162,7 +162,7 @@ export function RecentCasesCard() {
                   <Text style={[styles.rowMeta, muted]}>
                     {chapterAndDistrict(matter)} ·{' '}
                     {isFiledStatus(matter.status)
-                      ? `Filed${matter.filedAt === undefined ? '' : ` ${matter.filedAt.slice(0, 10)}`}`
+                      ? `Filed${matter.filedAt == null ? '' : ` ${matter.filedAt.slice(0, 10)}`}`
                       : 'Not yet filed'}
                   </Text>
                 </View>

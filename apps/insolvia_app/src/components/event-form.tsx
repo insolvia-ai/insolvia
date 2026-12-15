@@ -85,8 +85,8 @@ export function fromEvent(event: {
   readonly all_day: boolean;
   readonly start: string;
   readonly end: string;
-  readonly location?: string | undefined;
-  readonly description?: string | undefined;
+  readonly location?: string | null | undefined;
+  readonly description?: string | null | undefined;
   readonly attendees: readonly string[];
 }): EventFormState {
   if (event.all_day) {

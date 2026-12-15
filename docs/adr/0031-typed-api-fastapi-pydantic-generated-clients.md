@@ -54,6 +54,10 @@ written when the API had "two endpoints"; it now has 133 routes.
    PR that adopts it, from its primary docs and its current maintenance
    status. The app client keeps its hand-written public surface (method names,
    error classes) on top of the generated types.
+
+   > **Amended 2026-12-14 (the generator).** The app client generates valibot
+   > validators with `@hey-api/openapi-ts` and takes its types from them; the
+   > reasons are in [`packages/insolvia_api_client/README.md`](../../packages/insolvia_api_client/README.md#generated-from-the-openapi-spec).
 6. **Reference documentation is FastAPI's own** `/docs` page, served by the
    local stack and by staging. Prod turns it off (`docs_url=None`) because the
    API is not public.

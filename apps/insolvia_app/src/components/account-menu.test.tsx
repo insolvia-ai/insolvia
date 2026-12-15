@@ -68,6 +68,11 @@ describe('the account menu', () => {
         displayName: 'Alice Attorney',
         isAdmin: false,
         accessAllCases: true,
+        signatureBlock: null,
+        defaultChapter: null,
+        defaultCourt: null,
+        defaultDivision: null,
+        letterhead: null,
         permissions: {
           cases: 'add_edit',
           intake: 'view_only',

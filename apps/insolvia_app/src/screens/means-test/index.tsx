@@ -166,7 +166,9 @@ const EXEMPTIONS: readonly {
 ];
 
 type MoneyKey = {
-  [K in keyof MeansTestInputBody]-?: MeansTestInputBody[K] extends string | undefined ? K : never;
+  [K in keyof MeansTestInputBody]-?: MeansTestInputBody[K] extends string | null | undefined
+    ? K
+    : never;
 }[keyof MeansTestInputBody];
 
 /** The B122A-2 deductions the debtor supplies, in the form's line order. */
@@ -394,7 +396,7 @@ export function MeansTest({ caseId }: MeansTestProps) {
 
       <Section title="Expected filing date">
         <Text style={[styles.row, ink]}>
-          {petition?.expected_filing_date === undefined
+          {petition?.expected_filing_date == null
             ? 'No expected filing date is set — the case’s opening date stands in for it.'
             : `Planned for ${formatFormDate(petition.expected_filing_date)}.`}
           {ready === null
@@ -829,7 +831,7 @@ function CountField({
   onValueChange,
 }: {
   readonly label: string;
-  readonly value: number | undefined;
+  readonly value: number | null | undefined;
   readonly error: string | undefined;
   readonly description?: string | undefined;
   readonly onValueChange: (next: string) => void;
@@ -838,7 +840,7 @@ function CountField({
     <Field.Root invalid={Boolean(error)}>
       <Field.Label>{label}</Field.Label>
       <Input
-        value={value === undefined ? '' : String(value)}
+        value={value == null ? '' : String(value)}
         onValueChange={onValueChange}
         autoCorrect={false}
       />
@@ -984,7 +986,7 @@ function IncomeGrid({
       const override = overrideFor(body, column, line.category);
       const errorKey = Object.keys(errors).find(
         (path) =>
-          override !== undefined &&
+          override?.id != null &&
           path.startsWith(`income_overrides[`) &&
           path.includes(override.id),
       );

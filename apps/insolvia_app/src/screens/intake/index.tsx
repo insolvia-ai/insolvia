@@ -372,7 +372,7 @@ export function Intake() {
         adopt(result.value);
       } else {
         remember(result.value);
-        if (result.value.client_id !== undefined) await refreshClient(result.value.client_id);
+        if (result.value.client_id != null) await refreshClient(result.value.client_id);
       }
       return null;
     } catch (cause) {
@@ -489,7 +489,7 @@ export function Intake() {
                     : 'Changes save automatically'}
             </Text>
 
-            {record?.client_id !== undefined ? (
+            {record?.client_id != null ? (
               <LinkedClient
                 key={`${role}:${record.client_id}`}
                 debtor={record}
@@ -506,7 +506,7 @@ export function Intake() {
                 required={role !== 'non_filing_spouse'}
                 taken={Object.values(records)
                   .filter((debtor) => debtor.filing_role !== role)
-                  .flatMap((debtor) => (debtor.client_id === undefined ? [] : [debtor.client_id]))}
+                  .flatMap((debtor) => (debtor.client_id == null ? [] : [debtor.client_id]))}
                 onLinked={adopt}
               />
             )}
