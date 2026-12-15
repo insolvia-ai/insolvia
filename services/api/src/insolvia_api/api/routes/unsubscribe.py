@@ -2,26 +2,29 @@ from __future__ import annotations
 
 import logging
 
-from flask import Blueprint, jsonify, request
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter, Depends
 from insolvia_core.errors import ValidationError
 
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.dependencies import Deps
+from insolvia_api.api.routing import WireRoute, max_body
+from insolvia_api.api.schemas.unsubscribe import Unsubscribed, UnsubscribeRequest
 from insolvia_api.core.unsubscribe import verify_token
 
 logger = logging.getLogger(__name__)
 
-blueprint = Blueprint("unsubscribe", __name__)
-
-# A token is ~120 characters; this leaves room for a longer address without
-# accepting a body worth parsing defensively.
-MAX_REQUEST_BYTES = 4 * 1024
+router = APIRouter(route_class=WireRoute, tags=["mail"])
 
 _REASON = "unsubscribe"
 
 
-@blueprint.post("/v1/unsubscribe")
-def submit_unsubscribe() -> ResponseReturnValue:
+@router.post(
+    "/v1/unsubscribe",
+    status_code=202,
+    # A token is ~120 characters; this leaves room for a longer address
+    # without accepting a body worth parsing defensively.
+    dependencies=[Depends(max_body(4 * 1024))],
+)
+def submit_unsubscribe(body: UnsubscribeRequest, deps: Deps) -> Unsubscribed:
     """Honour an unsubscribe link (issue #80 / 6.8).
 
     Deliberately UNAUTHENTICATED in the AWS sense, like POST /v1/waitlist:
@@ -43,22 +46,14 @@ def submit_unsubscribe() -> ResponseReturnValue:
       says whether it corresponds to a known account, because this endpoint
       is reachable by anyone holding a link.
     """
-    if request.content_length and request.content_length > MAX_REQUEST_BYTES:
-        raise ValidationError("request body exceeds 4 KiB")
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        raise ValidationError("request body must be a JSON object")
-
-    token = payload.get("token")
-    if not isinstance(token, str):
+    if body.token is None:
         raise ValidationError("token is required")
 
-    config = dependencies().config
-    address = verify_token(token, secret=config.unsubscribe_secret or "")
-    dependencies().mailer.suppress(address, reason=_REASON)
+    address = verify_token(body.token, secret=deps.config.unsubscribe_secret or "")
+    deps.mailer.suppress(address, reason=_REASON)
 
     # The address is PII and stays out of the log line, exactly as the
     # waitlist route logs only its server-generated id. That the mailer
     # stores only a hash would be undone by logging the plaintext here.
     logger.info("unsubscribe honoured")
-    return jsonify({"status": "unsubscribed"}), 202
+    return Unsubscribed(status="unsubscribed")

@@ -51,4 +51,6 @@ RUN cd /build/services/api && pip install --no-cache-dir -r requirements-worker.
 COPY services/api/src/ src/
 
 EXPOSE 8080
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--threads", "4", "insolvia_api.entrypoints.development_server:app"]
+# uvicorn, one process: the sync routes and the mounted Flask app run on its
+# thread pools, as gunicorn's four threads did (ADR 0031).
+CMD ["uvicorn", "--host", "0.0.0.0", "--port", "8080", "insolvia_api.entrypoints.development_server:app"]

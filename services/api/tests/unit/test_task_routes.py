@@ -20,6 +20,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -158,7 +159,7 @@ def client(access_log, firm_store, case_store, task_store):
             task_store=task_store,
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -170,7 +171,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def add_task(client, case_id, subject=ALICE, body=None):
@@ -196,7 +197,7 @@ def add_task(client, case_id, subject=ALICE, body=None):
     ],
 )
 def test_every_route_refuses_an_unauthenticated_caller(client, method, path):
-    assert getattr(client, method)(path, json={}).status_code == 401
+    assert client.request(method, path, json={}).status_code == 401
 
 
 def test_another_firms_case_is_not_found_on_write(client):
@@ -206,17 +207,17 @@ def test_another_firms_case_is_not_found_on_write(client):
 
 def test_a_task_written_by_one_firm_is_invisible_to_another(client):
     case_id = open_case(client, ALICE)
-    task_id = add_task(client, case_id).get_json()["id"]
+    task_id = add_task(client, case_id).json()["id"]
     foreign = client.get(f"/v1/cases/{case_id}/tasks/{task_id}", headers=auth(CARL))
     missing = client.get("/v1/cases/no-such-case/tasks/no-such-id", headers=auth(CARL))
     assert foreign.status_code == missing.status_code == 404
-    assert foreign.get_json() == missing.get_json()
+    assert foreign.json() == missing.json()
 
 
 def test_a_task_id_from_another_case_does_not_resolve(client):
     case_a = open_case(client)
     case_b = open_case(client)
-    task_id = add_task(client, case_a).get_json()["id"]
+    task_id = add_task(client, case_a).json()["id"]
     response = client.get(f"/v1/cases/{case_b}/tasks/{task_id}", headers=auth(ALICE))
     assert response.status_code == 404
 
@@ -269,7 +270,7 @@ def test_creating_a_task_answers_201_with_the_stored_record(client):
         },
     )
     assert response.status_code == 201
-    body = response.get_json()
+    body = response.json()
     assert body["subject"] == "Get the vehicle payoff"
     assert body["description"] == "Call the lender on the credit report."
     assert body["dueDate"] == "2099-10-01"
@@ -291,21 +292,21 @@ def test_creating_without_a_subject_is_a_400(client):
     case_id = open_case(client)
     response = add_task(client, case_id, body={})
     assert response.status_code == 400
-    assert "subject" in response.get_json()["fields"]
+    assert "subject" in response.json()["fields"]
 
 
 def test_assigning_on_create_to_someone_outside_the_firm_is_refused(client):
     case_id = open_case(client)
     response = add_task(client, case_id, body={"subject": "x", "assigneeSubject": CARL})
     assert response.status_code == 400
-    assert "assigneeSubject" in response.get_json()["fields"]
+    assert "assigneeSubject" in response.json()["fields"]
 
 
 def test_assigning_on_create_to_a_firm_colleague_succeeds(client):
     case_id = open_case(client)
     response = add_task(client, case_id, body={"subject": "x", "assigneeSubject": BOB})
     assert response.status_code == 201
-    assert response.get_json()["assigneeSubject"] == BOB
+    assert response.json()["assigneeSubject"] == BOB
 
 
 def test_an_overdue_task_is_marked_overdue(client):
@@ -313,7 +314,7 @@ def test_an_overdue_task_is_marked_overdue(client):
     response = add_task(
         client, case_id, body={"subject": "Old task", "dueDate": "2000-01-01"}
     )
-    assert response.get_json()["overdue"] is True
+    assert response.json()["overdue"] is True
 
 
 # ── List and get ─────────────────────────────────────────────────
@@ -321,10 +322,10 @@ def test_an_overdue_task_is_marked_overdue(client):
 
 def test_listing_is_creation_order(client):
     case_id = open_case(client)
-    first = add_task(client, case_id, body={"subject": "First"}).get_json()["id"]
-    second = add_task(client, case_id, body={"subject": "Second"}).get_json()["id"]
+    first = add_task(client, case_id, body={"subject": "First"}).json()["id"]
+    second = add_task(client, case_id, body={"subject": "Second"}).json()["id"]
     response = client.get(f"/v1/cases/{case_id}/tasks", headers=auth(ALICE))
-    assert [t["id"] for t in response.get_json()["tasks"]] == [first, second]
+    assert [t["id"] for t in response.json()["tasks"]] == [first, second]
 
 
 def test_getting_an_unknown_task_is_404(client):
@@ -340,21 +341,21 @@ def test_patch_edits_only_the_named_fields(client):
     case_id = open_case(client)
     task = add_task(
         client, case_id, body={"subject": "x", "dueDate": "2099-10-01"}
-    ).get_json()
+    ).json()
     response = client.patch(
         f"/v1/cases/{case_id}/tasks/{task['id']}",
         json={"subject": "Renamed"},
         headers=auth(ALICE),
     )
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert body["subject"] == "Renamed"
     assert body["dueDate"] == "2099-10-01"
 
 
 def test_patch_with_no_fields_is_a_400(client):
     case_id = open_case(client)
-    task = add_task(client, case_id).get_json()
+    task = add_task(client, case_id).json()
     response = client.patch(
         f"/v1/cases/{case_id}/tasks/{task['id']}", json={}, headers=auth(ALICE)
     )
@@ -365,31 +366,31 @@ def test_patch_clears_a_due_date_with_explicit_null(client):
     case_id = open_case(client)
     task = add_task(
         client, case_id, body={"subject": "x", "dueDate": "2099-10-01"}
-    ).get_json()
+    ).json()
     response = client.patch(
         f"/v1/cases/{case_id}/tasks/{task['id']}",
         json={"dueDate": None},
         headers=auth(ALICE),
     )
-    assert "dueDate" not in response.get_json()
+    assert "dueDate" not in response.json()
 
 
 def test_completing_a_task_stamps_completed_at(client):
     case_id = open_case(client)
-    task = add_task(client, case_id).get_json()
+    task = add_task(client, case_id).json()
     response = client.patch(
         f"/v1/cases/{case_id}/tasks/{task['id']}",
         json={"done": True},
         headers=auth(ALICE),
     )
-    body = response.get_json()
+    body = response.json()
     assert body["done"] is True
     assert body["completedAt"]
 
 
 def test_reopening_clears_completed_at(client):
     case_id = open_case(client)
-    task = add_task(client, case_id).get_json()
+    task = add_task(client, case_id).json()
     client.patch(
         f"/v1/cases/{case_id}/tasks/{task['id']}",
         json={"done": True},
@@ -400,25 +401,25 @@ def test_reopening_clears_completed_at(client):
         json={"done": False},
         headers=auth(ALICE),
     )
-    body = response.get_json()
+    body = response.json()
     assert body["done"] is False
     assert "completedAt" not in body
 
 
 def test_reassigning_to_a_colleague_succeeds(client):
     case_id = open_case(client)
-    task = add_task(client, case_id).get_json()
+    task = add_task(client, case_id).json()
     response = client.patch(
         f"/v1/cases/{case_id}/tasks/{task['id']}",
         json={"assigneeSubject": BOB},
         headers=auth(ALICE),
     )
-    assert response.get_json()["assigneeSubject"] == BOB
+    assert response.json()["assigneeSubject"] == BOB
 
 
 def test_reassigning_to_a_stranger_is_refused(client):
     case_id = open_case(client)
-    task = add_task(client, case_id).get_json()
+    task = add_task(client, case_id).json()
     response = client.patch(
         f"/v1/cases/{case_id}/tasks/{task['id']}",
         json={"assigneeSubject": CARL},
@@ -431,13 +432,13 @@ def test_unassigning_with_explicit_null_succeeds(client):
     case_id = open_case(client)
     task = add_task(
         client, case_id, body={"subject": "x", "assigneeSubject": BOB}
-    ).get_json()
+    ).json()
     response = client.patch(
         f"/v1/cases/{case_id}/tasks/{task['id']}",
         json={"assigneeSubject": None},
         headers=auth(ALICE),
     )
-    assert "assigneeSubject" not in response.get_json()
+    assert "assigneeSubject" not in response.json()
 
 
 def test_patching_an_unknown_task_is_404(client):
@@ -455,7 +456,7 @@ def test_patching_an_unknown_task_is_404(client):
 
 def test_deleting_a_task_removes_it(client):
     case_id = open_case(client)
-    task = add_task(client, case_id).get_json()
+    task = add_task(client, case_id).json()
     response = client.delete(
         f"/v1/cases/{case_id}/tasks/{task['id']}", headers=auth(ALICE)
     )
@@ -488,7 +489,7 @@ def test_assigned_to_me_lists_tasks_across_reachable_cases(client):
 
     response = client.get("/v1/me/tasks", headers=auth(ALICE))
     assert response.status_code == 200
-    subjects = {t["subject"] for t in response.get_json()["tasks"]}
+    subjects = {t["subject"] for t in response.json()["tasks"]}
     assert subjects == {"In case 1", "In case 2"}
 
 
@@ -507,7 +508,7 @@ def test_assigned_to_me_never_leaks_a_task_from_an_unreachable_case(client):
 
     response = client.get("/v1/me/tasks", headers=auth(BOB))
     assert response.status_code == 200
-    assert response.get_json()["tasks"] == []
+    assert response.json()["tasks"] == []
 
 
 def test_assigned_to_me_never_crosses_firms(client):
@@ -518,7 +519,7 @@ def test_assigned_to_me_never_crosses_firms(client):
 
     response = client.get("/v1/me/tasks", headers=auth(CARL))
     assert response.status_code == 200
-    assert response.get_json()["tasks"] == []
+    assert response.json()["tasks"] == []
 
 
 def test_assigned_to_me_reaches_a_task_once_the_case_is_linked(client, case_store):
@@ -532,7 +533,7 @@ def test_assigned_to_me_reaches_a_task_once_the_case_is_linked(client, case_stor
     assert link.status_code == 204
 
     response = client.get("/v1/me/tasks", headers=auth(BOB))
-    subjects = {t["subject"] for t in response.get_json()["tasks"]}
+    subjects = {t["subject"] for t in response.json()["tasks"]}
     assert subjects == {"Now reachable"}
 
 
@@ -546,8 +547,8 @@ def test_scope_firm_includes_tasks_assigned_to_a_colleague(client, firm_store):
     mine = client.get("/v1/me/tasks", headers=auth(ALICE))
     firm = client.get("/v1/me/tasks?scope=firm", headers=auth(ALICE))
 
-    assert {t["subject"] for t in mine.get_json()["tasks"]} == {"Alice's"}
-    assert {t["subject"] for t in firm.get_json()["tasks"]} == {"Alice's", "Bob's"}
+    assert {t["subject"] for t in mine.json()["tasks"]} == {"Alice's"}
+    assert {t["subject"] for t in firm.json()["tasks"]} == {"Alice's", "Bob's"}
 
 
 def test_scope_firm_still_respects_reachability(client):
@@ -558,7 +559,7 @@ def test_scope_firm_still_respects_reachability(client):
 
     response = client.get("/v1/me/tasks?scope=firm", headers=auth(BOB))
     assert response.status_code == 200
-    assert response.get_json()["tasks"] == []
+    assert response.json()["tasks"] == []
 
 
 def test_scope_must_be_mine_or_firm(client):
@@ -586,5 +587,5 @@ def test_assigned_to_me_sorts_by_due_date_then_undated_last(client):
     )
 
     response = client.get("/v1/me/tasks", headers=auth(ALICE))
-    subjects = [t["subject"] for t in response.get_json()["tasks"]]
+    subjects = [t["subject"] for t in response.json()["tasks"]]
     assert subjects == ["Soonest", "Later", "No date"]

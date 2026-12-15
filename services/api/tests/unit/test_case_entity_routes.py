@@ -14,6 +14,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.event_store import MemoryEventStore
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
@@ -131,7 +132,7 @@ def client(access_log):
             case_entity_store=MemoryCaseEntityStore(),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -143,7 +144,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def file_case(client, case_id, subject=ALICE):
@@ -194,7 +195,7 @@ def add_creditor(client, case_id, subject=ALICE, body=None):
     ],
 )
 def test_every_route_refuses_an_unauthenticated_caller(client, method, path):
-    assert getattr(client, method)(path, json={}).status_code == 401
+    assert client.request(method, path, json={}).status_code == 401
 
 
 def test_another_firms_case_is_not_found_on_write(client):
@@ -204,7 +205,7 @@ def test_another_firms_case_is_not_found_on_write(client):
 
 def test_a_record_written_by_one_firm_is_invisible_to_another(client):
     case_id = open_case(client, ALICE)
-    entity_id = add_creditor(client, case_id).get_json()["id"]
+    entity_id = add_creditor(client, case_id).json()["id"]
     foreign = client.get(
         f"/v1/cases/{case_id}/creditors/{entity_id}", headers=auth(BOB)
     )
@@ -212,7 +213,7 @@ def test_a_record_written_by_one_firm_is_invisible_to_another(client):
         "/v1/cases/no-such-case/creditors/no-such-id", headers=auth(BOB)
     )
     assert foreign.status_code == missing.status_code == 404
-    assert foreign.get_json() == missing.get_json()
+    assert foreign.json() == missing.json()
 
 
 def test_an_unknown_collection_is_a_plain_404(client):
@@ -223,7 +224,7 @@ def test_an_unknown_collection_is_a_plain_404(client):
 
 def test_an_entity_id_does_not_resolve_through_another_collection(client):
     case_id = open_case(client)
-    entity_id = add_creditor(client, case_id).get_json()["id"]
+    entity_id = add_creditor(client, case_id).json()["id"]
     response = client.get(
         f"/v1/cases/{case_id}/claims/{entity_id}", headers=auth(ALICE)
     )
@@ -236,7 +237,7 @@ def test_the_static_debtor_and_document_routes_are_not_shadowed(client):
     case_id = open_case(client)
     response = client.get(f"/v1/cases/{case_id}/debtors", headers=auth(ALICE))
     assert response.status_code == 200
-    assert response.get_json() == {"debtors": []}
+    assert response.json() == {"debtors": []}
 
 
 # ── The write path ──────────────────────────────────────────────
@@ -246,7 +247,7 @@ def test_adding_a_record_answers_201_with_the_stored_record(client):
     case_id = open_case(client)
     response = add_creditor(client, case_id)
     assert response.status_code == 201
-    record = response.get_json()
+    record = response.json()
     assert record["name"] == "Example Bank"
     assert record["address"] == {"line1": "1 Example Way", "city": "Exampleville"}
     assert record["case_id"] == case_id
@@ -261,7 +262,7 @@ def test_a_populated_field_without_provenance_is_a_400(client):
         client, case_id, body={"name": "Example Bank", "provenance": {}}
     )
     assert response.status_code == 400
-    assert "provenance.name" in response.get_json()["fields"]
+    assert "provenance.name" in response.json()["fields"]
 
 
 def test_an_unconfirmed_extracted_value_is_a_400(client):
@@ -275,19 +276,19 @@ def test_an_unconfirmed_extracted_value_is_a_400(client):
         },
     )
     assert response.status_code == 400
-    assert "provenance.name" in response.get_json()["fields"]
+    assert "provenance.name" in response.json()["fields"]
 
 
 def test_editing_a_record_replaces_it_whole(client):
     case_id = open_case(client)
-    entity_id = add_creditor(client, case_id).get_json()["id"]
+    entity_id = add_creditor(client, case_id).json()["id"]
     response = client.put(
         f"/v1/cases/{case_id}/creditors/{entity_id}",
         json={"name": "Renamed Bank", "provenance": {"name": TYPED}},
         headers=auth(ALICE),
     )
     assert response.status_code == 200
-    record = response.get_json()
+    record = response.json()
     assert record["name"] == "Renamed Bank"
     # The PUT replaced the record: the address sent on create is gone.
     assert "address" not in record
@@ -307,7 +308,7 @@ def test_editing_an_id_the_server_never_minted_is_a_404(client):
 
 def test_removing_a_record_answers_204_then_404(client):
     case_id = open_case(client)
-    entity_id = add_creditor(client, case_id).get_json()["id"]
+    entity_id = add_creditor(client, case_id).json()["id"]
     first = client.delete(
         f"/v1/cases/{case_id}/creditors/{entity_id}", headers=auth(ALICE)
     )
@@ -317,7 +318,7 @@ def test_removing_a_record_answers_204_then_404(client):
     assert first.status_code == 204
     assert second.status_code == 404
     listing = client.get(f"/v1/cases/{case_id}/creditors", headers=auth(ALICE))
-    assert listing.get_json() == {"creditors": []}
+    assert listing.json() == {"creditors": []}
 
 
 # ── Amendments (issue #370) ──────────────────────────────────────
@@ -325,7 +326,7 @@ def test_removing_a_record_answers_204_then_404(client):
 
 def test_amended_defaults_false_and_is_always_present(client):
     case_id = open_case(client)
-    record = add_creditor(client, case_id).get_json()
+    record = add_creditor(client, case_id).json()
     assert record["amended"] is False
 
 
@@ -340,12 +341,12 @@ def test_amended_true_is_accepted_once_the_case_is_filed(client):
     file_case(client, case_id)
     response = add_creditor(client, case_id, body={**CREDITOR_BODY, "amended": True})
     assert response.status_code == 201
-    assert response.get_json()["amended"] is True
+    assert response.json()["amended"] is True
 
 
 def test_editing_to_amended_true_is_refused_before_the_case_is_filed(client):
     case_id = open_case(client)
-    entity_id = add_creditor(client, case_id).get_json()["id"]
+    entity_id = add_creditor(client, case_id).json()["id"]
     response = client.put(
         f"/v1/cases/{case_id}/creditors/{entity_id}",
         json={"name": "Renamed Bank", "provenance": {"name": TYPED}, "amended": True},
@@ -358,7 +359,7 @@ def test_amended_false_is_always_allowed_even_unfiled(client):
     case_id = open_case(client)
     response = add_creditor(client, case_id, body={**CREDITOR_BODY, "amended": False})
     assert response.status_code == 201
-    assert response.get_json()["amended"] is False
+    assert response.json()["amended"] is False
 
 
 @pytest.mark.parametrize(
@@ -371,14 +372,14 @@ def test_a_put_that_omits_amended_keeps_the_stored_flag(client, sent, expected):
     file_case(client, case_id)
     entity_id = add_creditor(
         client, case_id, body={**CREDITOR_BODY, "amended": True}
-    ).get_json()["id"]
+    ).json()["id"]
     response = client.put(
         f"/v1/cases/{case_id}/creditors/{entity_id}",
         json={"name": "Renamed Bank", "provenance": {"name": TYPED}, **sent},
         headers=auth(ALICE),
     )
     assert response.status_code == 200
-    assert response.get_json()["amended"] is expected
+    assert response.json()["amended"] is expected
 
 
 def test_amended_must_be_a_boolean(client):
@@ -386,7 +387,7 @@ def test_amended_must_be_a_boolean(client):
     file_case(client, case_id)
     response = add_creditor(client, case_id, body={**CREDITOR_BODY, "amended": "yes"})
     assert response.status_code == 400
-    assert "amended" in response.get_json()["fields"]
+    assert "amended" in response.json()["fields"]
 
 
 # ── Listing ─────────────────────────────────────────────────────
@@ -394,15 +395,15 @@ def test_amended_must_be_a_boolean(client):
 
 def test_listing_returns_records_in_creation_order(client):
     case_id = open_case(client)
-    first = add_creditor(client, case_id).get_json()["id"]
+    first = add_creditor(client, case_id).json()["id"]
     second = add_creditor(
         client,
         case_id,
         body={"name": "Second Bank", "provenance": {"name": TYPED}},
-    ).get_json()["id"]
+    ).json()["id"]
     listing = client.get(f"/v1/cases/{case_id}/creditors", headers=auth(ALICE))
     assert listing.status_code == 200
-    assert [record["id"] for record in listing.get_json()["creditors"]] == [
+    assert [record["id"] for record in listing.json()["creditors"]] == [
         first,
         second,
     ]
@@ -423,8 +424,8 @@ def test_collections_are_listed_separately(client):
     assert response.status_code == 201
     expenses = client.get(f"/v1/cases/{case_id}/expenses", headers=auth(ALICE))
     creditors = client.get(f"/v1/cases/{case_id}/creditors", headers=auth(ALICE))
-    assert len(expenses.get_json()["expenses"]) == 1
-    assert len(creditors.get_json()["creditors"]) == 1
+    assert len(expenses.json()["expenses"]) == 1
+    assert len(creditors.json()["creditors"]) == 1
 
 
 def test_a_sofa_entry_round_trips_over_the_api(client):
@@ -443,7 +444,7 @@ def test_a_sofa_entry_round_trips_over_the_api(client):
         headers=auth(ALICE),
     )
     assert response.status_code == 201
-    record = response.get_json()
+    record = response.json()
     assert record["entry_type"] == "gift"
     assert record["payload"] == {
         "recipient": {"name": "Example Recipient"},

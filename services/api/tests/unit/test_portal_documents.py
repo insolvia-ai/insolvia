@@ -17,6 +17,7 @@ from __future__ import annotations
 import inspect
 
 import pytest
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.job_queue import MemoryJobQueue
 from insolvia_api.adapters.memory.job_store import MemoryJobStore
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
@@ -113,7 +114,7 @@ class World:
                 job_queue=self.queue,
             )
         )
-        self.client = self.app.test_client()
+        self.client = TestClient(self.app)
 
     def open_case(self, subject: str = ALICE) -> str:
         response = self.client.post(
@@ -125,8 +126,8 @@ class World:
             ),
             headers=staff(subject),
         )
-        assert response.status_code == 201, response.get_json()
-        return str(response.get_json()["id"])
+        assert response.status_code == 201, response.json()
+        return str(response.json()["id"])
 
     def invite(self, case_id: str, email: str = "pat@example.test", **body) -> str:
         response = self.client.post(
@@ -134,23 +135,23 @@ class World:
             json={"email": email, "displayName": "Pat Example", **body},
             headers=staff(ALICE),
         )
-        assert response.status_code == 201, response.get_json()
-        return str(response.get_json()["subject"])
+        assert response.status_code == 201, response.json()
+        return str(response.json()["subject"])
 
     def apply_checklist(self, case_id: str) -> dict:
         response = self.client.post(
             f"/v1/cases/{case_id}/document-requests/from-checklist",
             headers=staff(ALICE),
         )
-        assert response.status_code == 200, response.get_json()
-        return response.get_json()
+        assert response.status_code == 200, response.json()
+        return response.json()
 
     def staff_requests(self, case_id: str) -> dict:
         response = self.client.get(
             f"/v1/cases/{case_id}/document-requests", headers=staff(ALICE)
         )
-        assert response.status_code == 200, response.get_json()
-        return response.get_json()
+        assert response.status_code == 200, response.json()
+        return response.json()
 
     def client_upload(self, subject: str, request_id: str, **body) -> dict:
         """Create, PUT (the blob store's stand-in) and complete."""
@@ -159,8 +160,8 @@ class World:
             json={**UPLOAD, "requestId": request_id, **body},
             headers=portal(subject),
         )
-        assert created.status_code == 201, created.get_json()
-        document = created.get_json()["document"]
+        assert created.status_code == 201, created.json()
+        document = created.json()["document"]
         # The client's answer names no case, so find the row behind the API.
         (stored,) = [
             d for d in self.documents.documents.values() if d.id == document["id"]
@@ -170,8 +171,8 @@ class World:
             f"/v1/portal/documents/{document['id']}/complete",
             headers=portal(subject),
         )
-        assert completed.status_code == 200, completed.get_json()
-        return completed.get_json()["document"]
+        assert completed.status_code == 200, completed.json()
+        return completed.json()["document"]
 
 
 @pytest.fixture
@@ -201,7 +202,7 @@ def test_a_client_upload_satisfies_its_request_and_the_case_counts_it(world):
 
     seen = world.client.get("/v1/portal/document-requests", headers=portal(pat))
     assert seen.status_code == 200
-    bank = by_title(seen.get_json()["requests"], "Bank statements")
+    bank = by_title(seen.json()["requests"], "Bank statements")
     assert bank["status"] == "requested"
 
     uploaded = world.client_upload(pat, bank["id"])
@@ -219,9 +220,7 @@ def test_a_client_upload_satisfies_its_request_and_the_case_counts_it(world):
         "waived": 0,
     }
 
-    mine = world.client.get(
-        "/v1/portal/document-requests", headers=portal(pat)
-    ).get_json()
+    mine = world.client.get("/v1/portal/document-requests", headers=portal(pat)).json()
     assert by_title(mine["requests"], "Bank statements")["status"] == "received"
     assert [
         u["id"] for u in by_title(mine["requests"], "Bank statements")["uploads"]
@@ -241,7 +240,7 @@ def test_a_client_upload_lands_on_the_case_as_the_clients_with_the_requests_kind
 
     staff_view = world.client.get(
         f"/v1/cases/{case_id}/documents", headers=staff(ALICE)
-    ).get_json()["documents"]
+    ).json()["documents"]
     (document,) = staff_view
     assert document["id"] == uploaded["id"]
     assert document["kind"] == "tax_return"  # the request's, not the body's
@@ -271,8 +270,8 @@ def test_a_clients_upload_is_never_auto_extracted(world):
         json={**UPLOAD, "kind": "pay_stub", "requestId": stubs["id"]},
         headers=staff(ALICE),
     )
-    assert created.status_code == 201, created.get_json()
-    document = created.get_json()["document"]
+    assert created.status_code == 201, created.json()
+    document = created.json()["document"]
     assert document["channel"] == "staff"
     world.blobs.accept_upload(f"cases/{case_id}/{document['id']}", byte_size=2048)
     done = world.client.post(
@@ -296,16 +295,14 @@ def test_a_client_sees_their_own_uploads_and_never_a_staff_one(world):
         json={**UPLOAD, "kind": "bank_statement", "requestId": bank["id"]},
         headers=staff(ALICE),
     )
-    document = created.get_json()["document"]
+    document = created.json()["document"]
     world.blobs.accept_upload(f"cases/{case_id}/{document['id']}", byte_size=2048)
     world.client.post(
         f"/v1/cases/{case_id}/documents/{document['id']}/complete",
         headers=staff(ALICE),
     )
 
-    body = world.client.get(
-        "/v1/portal/document-requests", headers=portal(pat)
-    ).get_json()
+    body = world.client.get("/v1/portal/document-requests", headers=portal(pat)).json()
 
     seen = by_title(body["requests"], "Bank statements")
     # Received — by the firm's upload — and nothing of that upload shown.
@@ -323,7 +320,7 @@ def test_a_client_cannot_complete_a_staff_upload(world):
         json={**UPLOAD, "kind": "other"},
         headers=staff(ALICE),
     )
-    document_id = created.get_json()["document"]["id"]
+    document_id = created.json()["document"]["id"]
 
     response = world.client.post(
         f"/v1/portal/documents/{document_id}/complete", headers=portal(pat)
@@ -344,7 +341,7 @@ def test_the_portal_upload_answer_names_no_case(world):
     )
 
     assert response.status_code == 201
-    body = response.get_json()
+    body = response.json()
     assert "caseId" not in body["document"]
     assert body["upload"]["method"] == "PUT"
     assert "x-amz-server-side-encryption" not in body["upload"]["headers"]
@@ -371,7 +368,7 @@ def test_a_waived_request_takes_no_upload(world):
     )
 
     assert response.status_code == 400
-    assert "requestId" in response.get_json()["fields"]
+    assert "requestId" in response.json()["fields"]
     assert world.staff_requests(case_id)["progress"]["waived"] == 1
 
 
@@ -400,7 +397,7 @@ def test_an_upload_names_a_request(world):
     )
 
     assert response.status_code == 400
-    assert "requestId" in response.get_json()["fields"]
+    assert "requestId" in response.json()["fields"]
 
 
 def test_a_revoked_client_cannot_upload(world):
@@ -487,7 +484,7 @@ def test_one_request_can_be_added_and_withdrawn(world):
         headers=staff(ALICE),
     )
     assert made.status_code == 201
-    request_id = made.get_json()["id"]
+    request_id = made.json()["id"]
 
     gone = world.client.delete(
         f"/v1/cases/{case_id}/document-requests/{request_id}", headers=staff(ALICE)
@@ -545,16 +542,14 @@ def test_a_staff_upload_naming_a_waived_request_is_refused(world):
     )
 
     assert response.status_code == 400
-    assert "requestId" in response.get_json()["fields"]
+    assert "requestId" in response.json()["fields"]
 
 
 # ── Staff: the firm's checklist ─────────────────────────────────
 
 
 def test_a_firm_that_saved_nothing_reads_the_default(world):
-    body = world.client.get(
-        "/v1/firm/document-checklist", headers=staff(ALICE)
-    ).get_json()
+    body = world.client.get("/v1/firm/document-checklist", headers=staff(ALICE)).json()
 
     assert body["isDefault"] is True
     assert [i["title"] for i in body["items"]] == [i.title for i in DEFAULT_CHECKLIST]
@@ -572,7 +567,7 @@ def test_reset_returns_the_firm_to_the_default(world):
     reset = world.client.delete("/v1/firm/document-checklist", headers=staff(ALICE))
 
     assert reset.status_code == 200
-    assert reset.get_json()["isDefault"] is True
+    assert reset.json()["isDefault"] is True
     assert world.firms.get_document_checklist(FIRM_A) is None
 
 
@@ -583,16 +578,14 @@ def test_another_firms_checklist_does_not_reach_this_one(world):
         headers=staff(CAROL),
     )
 
-    body = world.client.get(
-        "/v1/firm/document-checklist", headers=staff(ALICE)
-    ).get_json()
+    body = world.client.get("/v1/firm/document-checklist", headers=staff(ALICE)).json()
 
     assert body["isDefault"] is True
 
 
 @pytest.mark.parametrize(("method", "status"), [("get", 403), ("put", 403)])
 def test_the_checklist_is_a_firm_administration_setting(world, method, status):
-    response = getattr(world.client, method)(
-        "/v1/firm/document-checklist", json={"items": []}, headers=staff(BOB)
+    response = world.client.request(
+        method, "/v1/firm/document-checklist", json={"items": []}, headers=staff(BOB)
     )
     assert response.status_code == status

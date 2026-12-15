@@ -16,6 +16,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -123,7 +124,7 @@ def client():
             case_entity_store=MemoryCaseEntityStore(),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -137,7 +138,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def add(client, case_id, collection, **body):
@@ -146,8 +147,8 @@ def add(client, case_id, collection, **body):
         json={**body, "provenance": dict.fromkeys(body, TYPED)},
         headers=auth(ALICE),
     )
-    assert response.status_code == 201, response.get_json()
-    return response.get_json()["id"]
+    assert response.status_code == 201, response.json()
+    return response.json()["id"]
 
 
 def liens(client, case_id, subject=ALICE):
@@ -174,7 +175,7 @@ def test_the_static_segment_is_not_shadowed_by_the_collection_routes(client):
     case_id = open_case(client)
     response = liens(client, case_id)
     assert response.status_code == 200
-    assert response.get_json() == {"claims": [], "assets": []}
+    assert response.json() == {"claims": [], "assets": []}
 
 
 # ── The wiring ──────────────────────────────────────────────────
@@ -204,7 +205,7 @@ def test_a_stored_claim_and_its_asset_reach_the_arithmetic(client):
         lien_position=2,
     )
 
-    body = liens(client, case_id).get_json()
+    body = liens(client, case_id).json()
 
     assert body["assets"] == [
         {"assetId": house, "claimIds": [first, second], "securedTotal": "330000.00"}
@@ -248,9 +249,9 @@ def test_moving_a_lien_senior_changes_the_deficiency(client):
         json={**demoted, "provenance": dict.fromkeys(demoted, TYPED)},
         headers=auth(ALICE),
     )
-    assert response.status_code == 200, response.get_json()
+    assert response.status_code == 200, response.json()
 
-    rows = {row["claimId"]: row for row in liens(client, case_id).get_json()["claims"]}
+    rows = {row["claimId"]: row for row in liens(client, case_id).json()["claims"]}
 
     assert rows[big]["seniorLiens"] == "80000.00"
     assert rows[big]["unsecuredAmount"] == "30000.00"
@@ -260,7 +261,7 @@ def test_money_is_a_string_never_a_json_number(client):
     case_id = open_case(client)
     add(client, case_id, "claims", claim_class="secured", amount="8412.66")
 
-    (row,) = liens(client, case_id).get_json()["claims"]
+    (row,) = liens(client, case_id).json()["claims"]
 
     assert row["amount"] == "8412.66"
     assert isinstance(row["seniorLiens"], str)

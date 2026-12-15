@@ -25,6 +25,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -204,7 +205,7 @@ def client(store, access_log, firms, debtors):
             case_entity_store=MemoryCaseEntityStore(),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE, *, chapter=7, court="flmb", division="tampa"):
@@ -218,7 +219,7 @@ def open_case(client, subject=ALICE, *, chapter=7, court="flmb", division="tampa
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()
+    return response.json()
 
 
 def accessor_for(firms, subject: str) -> Accessor:
@@ -239,7 +240,7 @@ def accessor_for(firms, subject: str) -> Accessor:
     ],
 )
 def test_every_case_route_requires_a_token(client, method, path):
-    assert getattr(client, method)(path, json={}).status_code == 401
+    assert client.request(method, path, json={}).status_code == 401
 
 
 @pytest.mark.parametrize(
@@ -255,9 +256,9 @@ def test_a_signed_in_user_with_no_firm_is_403_not_401(client, method, path):
     """THE NEW FAILURE STATE. Their token is fine and signing in again will not
     help, so 401 would send them round a loop. It is a fact about their own
     account, so it is not hidden behind a 404 either."""
-    response = getattr(client, method)(path, json=TAMPA, headers=auth(FRANK))
+    response = client.request(method, path, json=TAMPA, headers=auth(FRANK))
     assert response.status_code == 403
-    assert response.get_json()["error"] == "ForbiddenError"
+    assert response.json()["error"] == "ForbiddenError"
 
 
 def test_a_disabled_user_is_refused(client):
@@ -266,7 +267,7 @@ def test_a_disabled_user_is_refused(client):
     frank = client.get("/v1/cases", headers=auth(FRANK))
     erin = client.get("/v1/cases", headers=auth(ERIN))
     assert erin.status_code == frank.status_code == 403
-    assert erin.get_json() == frank.get_json()
+    assert erin.json() == frank.json()
 
 
 def test_a_suspended_firm_locks_out_even_its_admin(client, firms):
@@ -345,7 +346,7 @@ def test_create_ignores_a_firm_supplied_by_the_client(client, store):
         headers=auth(ALICE),
     )
     assert response.status_code == 201
-    stored = store.cases[response.get_json()["id"]]
+    stored = store.cases[response.json()["id"]]
     assert (stored.firm_id, stored.created_by) == (FIRM_A, ALICE)
 
 
@@ -358,7 +359,7 @@ def test_creating_a_case_links_its_creator(client, store):
     assert (case_id, BOB) in store.assignments
     assert client.get(f"/v1/cases/{case_id}", headers=auth(BOB)).status_code == 200
     assert [
-        c["id"] for c in client.get("/v1/cases", headers=auth(BOB)).get_json()["cases"]
+        c["id"] for c in client.get("/v1/cases", headers=auth(BOB)).json()["cases"]
     ] == [case_id]
 
 
@@ -370,7 +371,7 @@ def test_create_starts_at_intake_even_if_asked_otherwise(client, asked):
         headers=auth(ALICE),
     )
     # Every case opens retained (#355): the funnel before it is the client's.
-    assert response.get_json()["status"] == "intake"
+    assert response.json()["status"] == "intake"
 
 
 @pytest.mark.parametrize(
@@ -397,7 +398,7 @@ def test_create_starts_at_intake_even_if_asked_otherwise(client, asked):
 def test_create_rejects_bad_input(client, payload, field):
     response = client.post("/v1/cases", json=payload, headers=auth(ALICE))
     assert response.status_code == 400
-    body = response.get_json()
+    body = response.json()
     assert body["error"] == "ValidationError"
     assert field in body["fields"]
 
@@ -442,7 +443,7 @@ def test_linking_a_colleague_makes_the_case_reachable(client, store, firms):
     assert client.get(f"/v1/cases/{case_id}", headers=auth(BOB)).status_code == 200
     # And it appears in the listing in the same write — the assignment row IS
     # the by-assignee index entry.
-    listed = client.get("/v1/cases", headers=auth(BOB)).get_json()["cases"]
+    listed = client.get("/v1/cases", headers=auth(BOB)).json()["cases"]
     assert [case["id"] for case in listed] == [case_id]
 
 
@@ -471,21 +472,21 @@ def test_a_foreign_case_is_indistinguishable_from_a_missing_one(client):
     unlinked = client.get(f"/v1/cases/{case_id}", headers=auth(BOB))
     missing = client.get("/v1/cases/does-not-exist", headers=auth(CAROL))
     assert foreign.status_code == unlinked.status_code == missing.status_code == 404
-    assert foreign.get_json() == unlinked.get_json() == missing.get_json()
+    assert foreign.json() == unlinked.json() == missing.json()
 
 
 def test_list_shows_only_the_firms_cases(client):
     open_case(client, ALICE)
     open_case(client, DANA)
     open_case(client, CAROL)
-    assert len(client.get("/v1/cases", headers=auth(CAROL)).get_json()["cases"]) == 1
-    assert len(client.get("/v1/cases", headers=auth(ALICE)).get_json()["cases"]) == 2
+    assert len(client.get("/v1/cases", headers=auth(CAROL)).json()["cases"]) == 1
+    assert len(client.get("/v1/cases", headers=auth(ALICE)).json()["cases"]) == 2
 
 
 def test_list_shows_a_restricted_user_only_their_own_matters(client):
     open_case(client, ALICE)
     mine = open_case(client, BOB)["id"]
-    listed = client.get("/v1/cases", headers=auth(BOB)).get_json()["cases"]
+    listed = client.get("/v1/cases", headers=auth(BOB)).json()["cases"]
     assert [case["id"] for case in listed] == [mine]
 
 
@@ -573,7 +574,7 @@ def test_get_returns_the_case(client):
     created = open_case(client)
     fetched = client.get(f"/v1/cases/{created['id']}", headers=auth(ALICE))
     assert fetched.status_code == 200
-    assert fetched.get_json() == created
+    assert fetched.json() == created
 
 
 def stored_case(case_id: str, created_at: str, firm_id: str = FIRM_A) -> Case:
@@ -623,7 +624,7 @@ def test_list_returns_the_firms_cases_over_http(client):
     second = open_case(client, DANA, division="orlando")
     ids = {
         case["id"]
-        for case in client.get("/v1/cases", headers=auth(ALICE)).get_json()["cases"]
+        for case in client.get("/v1/cases", headers=auth(ALICE)).json()["cases"]
     }
     assert ids == {first["id"], second["id"]}
 
@@ -631,13 +632,13 @@ def test_list_returns_the_firms_cases_over_http(client):
 def test_list_paginates(client):
     for _ in range(3):
         open_case(client)
-    first = client.get("/v1/cases?limit=2", headers=auth(ALICE)).get_json()
+    first = client.get("/v1/cases?limit=2", headers=auth(ALICE)).json()
     assert len(first["cases"]) == 2
     assert "nextCursor" in first
 
     second = client.get(
         f"/v1/cases?limit=2&cursor={first['nextCursor']}", headers=auth(ALICE)
-    ).get_json()
+    ).json()
     assert len(second["cases"]) == 1
     # Absent, not null — the client contract distinguishes them.
     assert "nextCursor" not in second
@@ -655,9 +656,7 @@ def test_a_cursor_from_the_other_listing_is_refused(client, firms):
     """
     for _ in range(3):
         open_case(client, ALICE)
-    cursor = client.get("/v1/cases?limit=2", headers=auth(ALICE)).get_json()[
-        "nextCursor"
-    ]
+    cursor = client.get("/v1/cases?limit=2", headers=auth(ALICE)).json()["nextCursor"]
 
     firms.users[(FIRM_A, ALICE)] = member(ALICE, is_admin=False, access_all_cases=False)
     refused = client.get(f"/v1/cases?limit=2&cursor={cursor}", headers=auth(ALICE))
@@ -666,7 +665,7 @@ def test_a_cursor_from_the_other_listing_is_refused(client, firms):
 
 def test_list_omits_the_cursor_on_a_single_page(client):
     open_case(client)
-    assert "nextCursor" not in client.get("/v1/cases", headers=auth(ALICE)).get_json()
+    assert "nextCursor" not in client.get("/v1/cases", headers=auth(ALICE)).json()
 
 
 @pytest.mark.parametrize("limit", ["0", "101", "-1", "abc"])
@@ -687,7 +686,7 @@ def test_update_changes_only_what_was_sent(client):
     created = open_case(client, chapter=7)
     updated = client.patch(
         f"/v1/cases/{created['id']}", json=ORLANDO, headers=auth(ALICE)
-    ).get_json()
+    ).json()
     assert updated["division"] == "orlando"
     assert updated["district"] == "Middle District of Florida"
     assert updated["chapter"] == 7
@@ -704,7 +703,7 @@ def test_a_colleague_can_update_the_firms_case(client):
     assert updated.status_code == 200
     # created_by is not rewritten by whoever edits it — it records who OPENED
     # the matter, and an edit is not an opening.
-    assert updated.get_json()["createdBy"] == ALICE
+    assert updated.json()["createdBy"] == ALICE
 
 
 def test_update_refreshes_updated_at(client):
@@ -713,7 +712,7 @@ def test_update_refreshes_updated_at(client):
         f"/v1/cases/{created['id']}",
         json={"status": "ready_to_file"},
         headers=auth(ALICE),
-    ).get_json()
+    ).json()
     assert updated["updatedAt"] >= created["updatedAt"]
     assert updated["createdAt"] == created["createdAt"]
 
@@ -730,7 +729,7 @@ def test_update_rejects_an_unknown_status(client):
         f"/v1/cases/{created['id']}", json={"status": "shredded"}, headers=auth(ALICE)
     )
     assert response.status_code == 400
-    assert "status" in response.get_json()["fields"]
+    assert "status" in response.json()["fields"]
 
 
 def test_update_of_a_missing_case_is_404(client):
@@ -751,7 +750,7 @@ def put_debtor_1_in(client, case_id, state):
         headers=auth(ALICE),
     )
     # 200: Debtor 1 exists from the moment the case is opened for its client.
-    assert response.status_code == 200, response.get_json()
+    assert response.status_code == 200, response.json()
 
 
 def test_a_case_starts_with_no_election(client):
@@ -767,9 +766,9 @@ def test_the_election_is_stored_and_echoed(client):
         headers=auth(ALICE),
     )
     assert updated.status_code == 200
-    assert updated.get_json()["exemptionSet"] == "state_and_federal_nonbankruptcy"
+    assert updated.json()["exemptionSet"] == "state_and_federal_nonbankruptcy"
     fetched = client.get(f"/v1/cases/{created['id']}", headers=auth(ALICE))
-    assert fetched.get_json()["exemptionSet"] == "state_and_federal_nonbankruptcy"
+    assert fetched.json()["exemptionSet"] == "state_and_federal_nonbankruptcy"
 
 
 def test_the_election_must_be_one_of_the_two_106c_answers(client):
@@ -780,7 +779,7 @@ def test_the_election_must_be_one_of_the_two_106c_answers(client):
         headers=auth(ALICE),
     )
     assert response.status_code == 400
-    assert "exemption_set" in response.get_json()["fields"]
+    assert "exemption_set" in response.json()["fields"]
 
 
 def test_an_opt_out_state_refuses_the_federal_election(client):
@@ -794,7 +793,7 @@ def test_an_opt_out_state_refuses_the_federal_election(client):
         headers=auth(ALICE),
     )
     assert response.status_code == 400
-    assert "opted out" in response.get_json()["fields"]["exemption_set"]
+    assert "opted out" in response.json()["fields"]["exemption_set"]
 
 
 def test_an_election_state_accepts_the_federal_election(client):
@@ -805,8 +804,8 @@ def test_an_election_state_accepts_the_federal_election(client):
         json={"exemption_set": "federal"},
         headers=auth(ALICE),
     )
-    assert response.status_code == 200, response.get_json()
-    assert response.get_json()["exemptionSet"] == "federal"
+    assert response.status_code == 200, response.json()
+    assert response.json()["exemptionSet"] == "federal"
 
 
 def test_a_case_with_no_debtor_state_yet_accepts_either_election(client):
@@ -1049,7 +1048,7 @@ def test_case_assignment_denormalises_the_cases_timestamp():
 def debtors_of(client, case_id, subject=ALICE):
     response = client.get(f"/v1/cases/{case_id}/debtors", headers=auth(subject))
     assert response.status_code == 200
-    return response.get_json()["debtors"]
+    return response.json()["debtors"]
 
 
 def test_a_case_opened_for_a_client_starts_with_that_client_as_debtor_1(client):
@@ -1062,7 +1061,7 @@ def test_a_case_opened_for_a_client_starts_with_that_client_as_debtor_1(client):
     )
     case = client.post(
         "/v1/cases", json={**TAMPA, "client_ids": [client_id]}, headers=auth(ALICE)
-    ).get_json()
+    ).json()
 
     [debtor] = debtors_of(client, case["id"])
     assert debtor["filing_role"] == "debtor_1"
@@ -1087,7 +1086,7 @@ def test_two_clients_open_a_joint_case_in_filing_order(client):
         "/v1/cases",
         json={**TAMPA, "client_ids": [first, second]},
         headers=auth(ALICE),
-    ).get_json()
+    ).json()
     listed = debtors_of(client, case["id"])
     assert [(d["filing_role"], d["client_id"]) for d in listed] == [
         ("debtor_1", first),
@@ -1104,7 +1103,7 @@ def test_a_case_needs_one_or_two_clients(client, client_ids):
     body = {**TAMPA} if client_ids is None else {**TAMPA, "client_ids": client_ids}
     response = client.post("/v1/cases", json=body, headers=auth(ALICE))
     assert response.status_code == 400
-    assert "client_ids" in response.get_json()["fields"]
+    assert "client_ids" in response.json()["fields"]
 
 
 def test_the_same_client_cannot_be_both_debtors(client, store):
@@ -1115,7 +1114,7 @@ def test_the_same_client_cannot_be_both_debtors(client, store):
         headers=auth(ALICE),
     )
     assert response.status_code == 400
-    assert "client_ids" in response.get_json()["fields"]
+    assert "client_ids" in response.json()["fields"]
     assert store.cases == {}
 
 
@@ -1135,7 +1134,7 @@ def test_another_firms_client_is_indistinguishable_from_no_client(
         headers=auth(ALICE),
     )
     assert foreign.status_code == unknown.status_code == 400
-    assert foreign.get_json() == unknown.get_json()
+    assert foreign.json() == unknown.json()
     assert store.cases == {}
     denied = [e for e in access_log.events if e.outcome == "denied"]
     assert [(e.action, e.client_id) for e in denied] == [
@@ -1155,7 +1154,7 @@ def test_an_archived_client_is_restored_before_a_case_is_opened_for_them(client)
         "/v1/cases", json={**TAMPA, "client_ids": [client_id]}, headers=auth(ALICE)
     )
     assert response.status_code == 400
-    assert "archived" in response.get_json()["fields"]["client_ids"]
+    assert "archived" in response.json()["fields"]["client_ids"]
 
 
 def test_a_case_opened_for_a_client_a_merge_claimed_after_the_read_is_refused(
@@ -1175,7 +1174,7 @@ def test_a_case_opened_for_a_client_a_merge_claimed_after_the_read_is_refused(
     )
 
     assert response.status_code == 400
-    assert response.get_json()["fields"] == {
+    assert response.json()["fields"] == {
         "client_ids": "That client is being merged into another client."
     }
     assert store.cases == {}

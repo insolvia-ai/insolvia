@@ -14,6 +14,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -98,7 +99,7 @@ def client():
             firm_store=firms,
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def test_the_registry_needs_a_token(client):
@@ -111,7 +112,7 @@ def test_a_caller_in_no_firm_is_403(client):
 
 def test_every_member_reads_the_ten_launch_districts(client):
     # Staff with role defaults only — no feature gate applies here.
-    body = client.get("/v1/courts", headers=auth(GREG)).get_json()
+    body = client.get("/v1/courts", headers=auth(GREG)).json()
     # The release in force today: @2026-10-06 added each district's docket
     # order and file names (ADR 0024 PR 3) to @2026-09-26+2's records.
     assert body["releaseId"] == "courts/us-bankruptcy@2026-10-06"
@@ -123,7 +124,7 @@ def test_every_member_reads_the_ten_launch_districts(client):
 
 
 def test_a_district_carries_what_a_picker_and_a_caption_need(client):
-    body = client.get("/v1/courts", headers=auth(GREG)).get_json()
+    body = client.get("/v1/courts", headers=auth(GREG)).json()
     flmb = next(d for d in body["districts"] if d["code"] == "flmb")
     assert flmb["name"] == "Middle District of Florida"
     assert flmb["courtId"] == "FLMBK"
@@ -139,7 +140,7 @@ def test_a_district_carries_what_a_picker_and_a_caption_need(client):
 
 
 def test_an_unverified_office_code_is_null_and_says_so(client):
-    body = client.get("/v1/courts", headers=auth(GREG)).get_json()
+    body = client.get("/v1/courts", headers=auth(GREG)).json()
     txsb = next(d for d in body["districts"] if d["code"] == "txsb")
     houston = next(d for d in txsb["divisions"] if d["code"] == "houston")
     assert houston["officeCode"] is None

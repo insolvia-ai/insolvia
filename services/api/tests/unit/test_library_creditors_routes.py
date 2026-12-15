@@ -21,6 +21,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -140,7 +141,7 @@ def client(firms):
             user_directory=MemoryUserDirectory(),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def add(client, name="Acme Collections", subject=ADMIN, **overrides):
@@ -173,38 +174,38 @@ def test_no_auth_is_401(client):
 def test_a_created_creditor_is_returned_and_then_listed(client):
     created = add(client, address={"line1": "1 Main St", "city": "Springfield"})
     assert created.status_code == 201
-    body = created.get_json()
+    body = created.json()
     assert body["name"] == "Acme Collections"
     assert body["address"]["line1"] == "1 Main St"
     assert body["preferred"] is False
 
     listed = client.get("/v1/firm/creditors", headers=auth(ADMIN))
     assert listed.status_code == 200
-    assert [c["id"] for c in listed.get_json()["creditors"]] == [body["id"]]
+    assert [c["id"] for c in listed.json()["creditors"]] == [body["id"]]
 
 
 def test_a_missing_name_is_a_400_naming_the_field(client):
     response = client.post("/v1/firm/creditors", json={}, headers=auth(ADMIN))
     assert response.status_code == 400
-    assert "name" in response.get_json()["fields"]
+    assert "name" in response.json()["fields"]
 
 
 def test_get_one_by_id(client):
-    created = add(client).get_json()
+    created = add(client).json()
     fetched = client.get(f"/v1/firm/creditors/{created['id']}", headers=auth(ADMIN))
     assert fetched.status_code == 200
-    assert fetched.get_json()["id"] == created["id"]
+    assert fetched.json()["id"] == created["id"]
 
 
 def test_a_replace_keeps_the_id_and_changes_the_fields(client):
-    created = add(client).get_json()
+    created = add(client).json()
     replaced = client.put(
         f"/v1/firm/creditors/{created['id']}",
         json={"name": "Acme Collections LLC", "preferred": True},
         headers=auth(ADMIN),
     )
     assert replaced.status_code == 200
-    body = replaced.get_json()
+    body = replaced.json()
     assert body["id"] == created["id"]
     assert body["name"] == "Acme Collections LLC"
     assert body["preferred"] is True
@@ -213,16 +214,16 @@ def test_a_replace_keeps_the_id_and_changes_the_fields(client):
 
 
 def test_deleting_removes_it_from_the_list(client):
-    created = add(client).get_json()
+    created = add(client).json()
     deleted = client.delete(f"/v1/firm/creditors/{created['id']}", headers=auth(ADMIN))
     assert deleted.status_code == 204
 
     listed = client.get("/v1/firm/creditors", headers=auth(ADMIN))
-    assert listed.get_json()["creditors"] == []
+    assert listed.json()["creditors"] == []
 
 
 def test_deleting_twice_is_404_the_second_time(client):
-    created = add(client).get_json()
+    created = add(client).json()
     client.delete(f"/v1/firm/creditors/{created['id']}", headers=auth(ADMIN))
     again = client.delete(f"/v1/firm/creditors/{created['id']}", headers=auth(ADMIN))
     assert again.status_code == 404
@@ -235,7 +236,7 @@ def test_another_firms_creditor_is_a_404_not_a_403(client):
     """Same anti-oracle rule test_firm_routes.py's cross-tenant checks hold:
     an id belonging to another firm must read exactly like an id that never
     existed, or a caller could probe for other firms' library sizes."""
-    created = add(client).get_json()
+    created = add(client).json()
 
     assert (
         client.get(
@@ -261,7 +262,7 @@ def test_another_firms_creditor_is_a_404_not_a_403(client):
     # And it is untouched, from the owning firm's side.
     still_there = client.get(f"/v1/firm/creditors/{created['id']}", headers=auth(ADMIN))
     assert still_there.status_code == 200
-    assert still_there.get_json()["name"] == "Acme Collections"
+    assert still_there.json()["name"] == "Acme Collections"
 
 
 def test_additional_notice_parties_round_trip(client):
@@ -270,7 +271,7 @@ def test_additional_notice_parties_round_trip(client):
         additional_notice_parties=[
             {"id": "np1", "name": "Legal Dept", "account_last4": "1234"}
         ],
-    ).get_json()
+    ).json()
     assert created["additional_notice_parties"] == [
         {"id": "np1", "name": "Legal Dept", "account_last4": "1234", "address": {}}
     ]

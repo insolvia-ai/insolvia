@@ -98,7 +98,7 @@ def denials(app: App) -> list[str | None]:
 def test_the_approval_screen_carries_the_filing_record(app):
     filing = handed_back(app)
 
-    body = app.read().get_json()
+    body = app.read().json()
 
     assert body["filing"]["filingId"] == filing.filing_id
     assert body["filing"]["state"] == "handed_back"
@@ -114,7 +114,7 @@ def test_filed_by_me_files_the_case_with_its_number_and_history(app):
 
     response = resolve(app, filing, **filed_body())
 
-    assert response.status_code == 200, response.get_json()
+    assert response.status_code == 200, response.json()
     case = app.world.case()
     assert case.status == "filed"
     assert case.case_number == NUMBER + "-ABC"
@@ -124,7 +124,7 @@ def test_filed_by_me_files_the_case_with_its_number_and_history(app):
     assert history[-1].to_status == "filed"
     assert history[-1].changed_by == ATTORNEY
     assert history[-1].filing_id == filing.filing_id
-    record = response.get_json()["filing"]
+    record = response.json()["filing"]
     assert record["resolvable"] is False
     assert record["resolution"]["outcome"] == "filed"
     assert record["resolution"]["docketCheckedAt"]
@@ -138,7 +138,7 @@ def test_once_filed_the_pins_freeze_and_nothing_is_approved_again(app):
     pins = app.world.case().form_revisions
     resolve(app, filing, **filed_body())
 
-    basis = app.read().get_json()["basis"]
+    basis = app.read().json()["basis"]
     assert "filed" in basis["blockers"]
     assert app.approve().status_code == 409
     assert app.world.case().form_revisions == pins
@@ -152,7 +152,7 @@ def test_a_confirmation_document_must_be_a_stored_document_of_the_case(app):
         **filed_body(confirmation_document_id="00000000-0000-4000-8000-0000000000d9"),
     )
     assert response.status_code == 400
-    assert "confirmation_document_id" in response.get_json()["fields"]
+    assert "confirmation_document_id" in response.json()["fields"]
     assert app.world.case().status != "filed"
 
 
@@ -174,10 +174,9 @@ def test_an_uploaded_notice_is_recorded_with_the_resolution(app):
 
     response = resolve(app, filing, **filed_body(confirmation_document_id=notice.id))
 
-    assert response.status_code == 200, response.get_json()
+    assert response.status_code == 200, response.json()
     assert (
-        response.get_json()["filing"]["resolution"]["confirmationDocumentId"]
-        == notice.id
+        response.json()["filing"]["resolution"]["confirmationDocumentId"] == notice.id
     )
 
 
@@ -195,7 +194,7 @@ def test_a_filed_resolution_needs_a_real_number_and_date(app, changes, field):
     filing = handed_back(app)
     response = resolve(app, filing, **filed_body(**changes))
     assert response.status_code == 400
-    assert field in response.get_json()["fields"]
+    assert field in response.json()["fields"]
     assert app.world.case().status != "filed"
 
 
@@ -207,7 +206,7 @@ def test_the_docket_check_must_be_confirmed(app):
         headers=auth(ATTORNEY),
     )
     assert response.status_code == 400
-    assert "docket_checked" in response.get_json()["fields"]
+    assert "docket_checked" in response.json()["fields"]
 
 
 def test_the_courts_confirmation_decides_the_number(app):
@@ -218,7 +217,7 @@ def test_the_courts_confirmation_decides_the_number(app):
     )
     wrong = resolve(app, filing, **filed_body(case_number="6:99-bk-10001"))
     assert wrong.status_code == 400
-    assert NUMBER in wrong.get_json()["fields"]["case_number"]
+    assert NUMBER in wrong.json()["fields"]["case_number"]
 
     right = resolve(app, filing, **filed_body(case_number=NUMBER))
     assert right.status_code == 200
@@ -238,11 +237,11 @@ def test_not_filed_frees_the_case_for_a_new_approval(app):
 
     response = resolve(app, filing, outcome="not_filed")
 
-    assert response.status_code == 200, response.get_json()
+    assert response.status_code == 200, response.json()
     assert app.world.case().status != "filed"
     again = app.approve()
-    assert again.status_code == 201, again.get_json()
-    assert again.get_json()["approval"]["filingId"] != filing.filing_id
+    assert again.status_code == 201, again.json()
+    assert again.json()["approval"]["filingId"] != filing.filing_id
 
 
 def test_an_unknown_outcome_with_the_courts_confirmation_is_never_not_filed(app):
@@ -253,7 +252,7 @@ def test_an_unknown_outcome_with_the_courts_confirmation_is_never_not_filed(app)
     )
     response = resolve(app, filing, outcome="not_filed")
     assert response.status_code == 409
-    assert response.get_json()["reason"] == "court_confirmed"
+    assert response.json()["reason"] == "court_confirmed"
     assert denials(app) == ["court_confirmed"]
     assert app.approve().status_code == 409
 
@@ -265,7 +264,7 @@ def test_an_unknown_outcome_waits_out_the_attempts_lease(app):
     )
     response = resolve(app, filing, outcome="not_filed")
     assert response.status_code == 409
-    assert response.get_json()["reason"] == "attempt_may_be_live"
+    assert response.json()["reason"] == "attempt_may_be_live"
 
 
 def test_an_unknown_outcome_past_its_lease_and_checked_may_be_not_filed(app):
@@ -294,7 +293,7 @@ def test_a_filing_is_resolved_once(app):
     assert resolve(app, filing, outcome="not_filed").status_code == 200
     second = resolve(app, filing, **filed_body())
     assert second.status_code == 409
-    assert second.get_json()["reason"] == "not_resolvable"
+    assert second.json()["reason"] == "not_resolvable"
 
 
 @pytest.mark.parametrize("state", ["claimed", "submitted", "filed"])

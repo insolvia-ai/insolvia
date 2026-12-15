@@ -74,6 +74,7 @@ module "api_service" {
   project             = "insolvia"
   environment         = local.environment
   insolvia_env        = "production"
+  api_docs            = false
   domain_name         = var.api_subdomain
   hosted_zone_id      = data.aws_route53_zone.main.zone_id
   acm_certificate_arn = data.aws_acm_certificate.wildcard.arn

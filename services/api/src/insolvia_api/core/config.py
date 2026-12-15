@@ -94,6 +94,8 @@ class AppConfig:
     app_origin: str = _APP_ORIGINS["local"]
     cors_allowed_origins: tuple[str, ...] = ()
     cors_allow_localhost: bool = True
+    # FastAPI's /docs and /openapi.json (ADR 0031).
+    api_docs: bool = True
 
 
 def load_config(environ: Mapping[str, str] | None = None) -> AppConfig:
@@ -188,6 +190,10 @@ def load_config(environ: Mapping[str, str] | None = None) -> AppConfig:
     answers 401, and staff routes are untouched — see
     insolvia_core.auth.portal_settings_or_raise, which also refuses to verify
     anything if the two ids are ever equal.
+    API_DOCS (on|off) serves FastAPI's /docs page and /openapi.json (ADR
+    0031): Terraform writes `on` for staging and `off` for prod
+    (/insolvia/<env>/api/api-docs). Unset is on everywhere but production,
+    so a prod namespace that lost the key stays closed.
     """
     source = os.environ if environ is None else environ
     environment = source.get("INSOLVIA_ENV", "local")
@@ -218,4 +224,13 @@ def load_config(environ: Mapping[str, str] | None = None) -> AppConfig:
         app_origin=_APP_ORIGINS[environment],
         cors_allowed_origins=_CORS_ALLOWED_ORIGINS[environment],
         cors_allow_localhost=environment != "production",
+        api_docs=_api_docs(source.get("API_DOCS"), environment),
     )
+
+
+def _api_docs(value: str | None, environment: str) -> bool:
+    if not value:
+        return environment != "production"
+    if value not in ("on", "off"):
+        raise ValidationError(f"API_DOCS must be on or off, got {value!r}")
+    return value == "on"

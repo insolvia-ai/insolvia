@@ -86,7 +86,7 @@ def test_each_request_logs_exactly_one_json_line_with_no_pii(client, caplog):
 
     # GLBA: no submitted field value may appear in ANY log line; the
     # generated id is the only waitlist datum allowed.
-    submission_id = response.get_json()["id"]
+    submission_id = response.json()["id"]
     all_output = " ".join(JsonFormatter().format(record) for record in caplog.records)
     for value in body.values():
         assert value not in all_output

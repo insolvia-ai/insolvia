@@ -16,6 +16,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.event_store import (
     MemoryCalendarTokenStore,
     MemoryEventStore,
@@ -156,7 +157,7 @@ def client(firms, events):
             calendar_token_store=MemoryCalendarTokenStore(),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ADMIN, chapter=7) -> str:
@@ -170,7 +171,7 @@ def open_case(client, subject=ADMIN, chapter=7) -> str:
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 HEARING = {
@@ -204,7 +205,7 @@ def add_event(client, case_id, subject=ADMIN, body=None):
     ],
 )
 def test_every_route_refuses_an_unauthenticated_caller(client, method, path):
-    assert getattr(client, method)(path, json={}).status_code == 401
+    assert client.request(method, path, json={}).status_code == 401
 
 
 def test_hidden_cannot_even_list(client):
@@ -247,13 +248,13 @@ def test_a_linked_only_colleague_cannot_reach_an_unlinked_case(client):
 def test_a_created_event_is_returned_and_then_listed(client):
     case_id = open_case(client)
     created = add_event(client, case_id)
-    assert created.status_code == 201, created.get_json()
-    body = created.get_json()
+    assert created.status_code == 201, created.json()
+    body = created.json()
     assert body["title"] == "Hearing on the motion"
     assert body["all_day"] is True
     assert body["generated"] is False
     assert body["case_id"] == case_id
-    listed = client.get(f"/v1/cases/{case_id}/events", headers=auth(ADMIN)).get_json()
+    listed = client.get(f"/v1/cases/{case_id}/events", headers=auth(ADMIN)).json()
     assert [e["id"] for e in listed["events"]] == [body["id"]]
 
 
@@ -261,19 +262,19 @@ def test_a_missing_title_is_a_400_naming_the_field(client):
     case_id = open_case(client)
     response = add_event(client, case_id, body={"start": "2026-03-02"})
     assert response.status_code == 400
-    assert "title" in response.get_json()["fields"]
+    assert "title" in response.json()["fields"]
 
 
 def test_an_attendee_outside_the_firm_is_refused(client):
     case_id = open_case(client)
     response = add_event(client, case_id, body={**HEARING, "attendees": [OTHER_ADMIN]})
     assert response.status_code == 400
-    assert "attendees[0]" in response.get_json()["message"]
+    assert "attendees[0]" in response.json()["message"]
 
 
 def test_a_replace_keeps_the_id_and_a_delete_removes_it(client):
     case_id = open_case(client)
-    event_id = add_event(client, case_id).get_json()["id"]
+    event_id = add_event(client, case_id).json()["id"]
     replaced = client.put(
         f"/v1/cases/{case_id}/events/{event_id}",
         json={
@@ -283,10 +284,10 @@ def test_a_replace_keeps_the_id_and_a_delete_removes_it(client):
         },
         headers=auth(ADMIN),
     )
-    assert replaced.status_code == 200, replaced.get_json()
-    assert replaced.get_json()["id"] == event_id
-    assert replaced.get_json()["start"] == "2026-03-03T19:00:00Z"
-    assert replaced.get_json()["attendees"] == [BOB]
+    assert replaced.status_code == 200, replaced.json()
+    assert replaced.json()["id"] == event_id
+    assert replaced.json()["start"] == "2026-03-03T19:00:00Z"
+    assert replaced.json()["attendees"] == [BOB]
     assert (
         client.delete(
             f"/v1/cases/{case_id}/events/{event_id}", headers=auth(ADMIN)
@@ -308,11 +309,11 @@ def test_firm_events_are_scoped_to_the_callers_firm(client):
         headers=auth(ADMIN),
     )
     assert created.status_code == 201
-    event_id = created.get_json()["id"]
-    assert "case_id" not in created.get_json()
-    mine = client.get("/v1/firm/events", headers=auth(VIEWER)).get_json()["events"]
+    event_id = created.json()["id"]
+    assert "case_id" not in created.json()
+    mine = client.get("/v1/firm/events", headers=auth(VIEWER)).json()["events"]
     assert [e["id"] for e in mine] == [event_id]
-    theirs = client.get("/v1/firm/events", headers=auth(OTHER_ADMIN)).get_json()
+    theirs = client.get("/v1/firm/events", headers=auth(OTHER_ADMIN)).json()
     assert theirs["events"] == []
     assert (
         client.get(f"/v1/firm/events/{event_id}", headers=auth(OTHER_ADMIN)).status_code
@@ -325,12 +326,12 @@ def test_firm_events_are_scoped_to_the_callers_firm(client):
 
 def set_dates(client, case_id, **dates):
     response = client.patch(f"/v1/cases/{case_id}", json=dates, headers=auth(ADMIN))
-    assert response.status_code == 200, response.get_json()
-    return response.get_json()
+    assert response.status_code == 200, response.json()
+    return response.json()
 
 
 def generated(client, case_id):
-    listed = client.get(f"/v1/cases/{case_id}/events", headers=auth(ADMIN)).get_json()
+    listed = client.get(f"/v1/cases/{case_id}/events", headers=auth(ADMIN)).json()
     return {e["rule_id"]: e for e in listed["events"] if e["generated"]}
 
 
@@ -361,7 +362,7 @@ def test_setting_the_341_date_regenerates_and_keeps_a_dismissal(client):
         headers=auth(ADMIN),
     )
     assert dismissed.status_code == 200
-    assert dismissed.get_json()["dismissed"] is True
+    assert dismissed.json()["dismissed"] is True
 
     set_dates(client, case_id, meeting_341_at="2026-04-07")
     rules = generated(client, case_id)
@@ -378,7 +379,7 @@ def test_clearing_the_filed_date_removes_every_generated_event(client):
     add_event(client, case_id)
     body = set_dates(client, case_id, filed_at=None)
     assert "filedAt" not in body
-    listed = client.get(f"/v1/cases/{case_id}/events", headers=auth(ADMIN)).get_json()
+    listed = client.get(f"/v1/cases/{case_id}/events", headers=auth(ADMIN)).json()
     assert [e["generated"] for e in listed["events"]] == [False]
 
 
@@ -390,7 +391,7 @@ def test_a_meeting_before_the_petition_is_refused(client):
         headers=auth(ADMIN),
     )
     assert response.status_code == 400
-    assert "meeting_341_at" in response.get_json()["fields"]
+    assert "meeting_341_at" in response.json()["fields"]
 
 
 def test_a_generated_deadline_cannot_be_edited_or_deleted_only_dismissed(client):
@@ -427,7 +428,7 @@ def test_the_calendar_answers_a_window_across_cases_and_the_firm(client):
     )
     march = client.get(
         "/v1/calendar?from=2026-03-01&to=2026-03-31", headers=auth(VIEWER)
-    ).get_json()
+    ).json()
     titles = [e["title"] for e in march["events"]]
     assert "Schedules, statements and other documents due" in titles
     assert "Client call" in titles
@@ -439,7 +440,7 @@ def test_the_calendar_answers_a_window_across_cases_and_the_firm(client):
     only_second = client.get(
         f"/v1/calendar?from=2026-03-01&to=2026-03-31&case_id={second}",
         headers=auth(ADMIN),
-    ).get_json()
+    ).json()
     assert [e["title"] for e in only_second["events"]] == ["Client call"]
 
 
@@ -452,7 +453,7 @@ def test_the_calendar_hides_cases_the_caller_cannot_see(client):
     )
     bobs = client.get(
         "/v1/calendar?from=2026-03-01&to=2026-03-31", headers=auth(BOB)
-    ).get_json()
+    ).json()
     assert [e["title"] for e in bobs["events"]] == ["Bob's hearing"]
     # And a case_id filter for a case Bob cannot see is empty, not a 404.
     probe = client.get(
@@ -460,7 +461,7 @@ def test_the_calendar_hides_cases_the_caller_cannot_see(client):
         headers=auth(BOB),
     )
     assert probe.status_code == 200
-    assert probe.get_json()["events"] == []
+    assert probe.json()["events"] == []
 
 
 def test_the_calendar_filters_by_attendee(client):
@@ -472,11 +473,11 @@ def test_the_calendar_filters_by_attendee(client):
     )
     # BOB is not linked to the case, so nothing — the attendee filter never
     # widens visibility.
-    assert mine.get_json()["events"] == []
+    assert mine.json()["events"] == []
     bobs = client.get(
         f"/v1/calendar?from=2026-03-01&to=2026-03-31&attendee={BOB}",
         headers=auth(ADMIN),
-    ).get_json()
+    ).json()
     assert [e["title"] for e in bobs["events"]] == ["Hearing on the motion"]
 
 
@@ -489,7 +490,7 @@ def test_an_event_overlapping_the_window_start_is_included(client):
     )
     march = client.get(
         "/v1/calendar?from=2026-03-01&to=2026-03-31", headers=auth(ADMIN)
-    ).get_json()
+    ).json()
     assert [e["title"] for e in march["events"]] == ["Span"]
 
 
@@ -516,8 +517,8 @@ def test_the_session_feed_carries_the_deadlines(client):
     # today is far from 2026 — pin the window by adding a near event too.
     response = client.get("/v1/me/calendar.ics", headers=auth(ADMIN))
     assert response.status_code == 200
-    assert response.mimetype == "text/calendar"
-    assert response.get_data(as_text=True).startswith("BEGIN:VCALENDAR")
+    assert response.headers["content-type"].split(";")[0] == "text/calendar"
+    assert response.text.startswith("BEGIN:VCALENDAR")
 
 
 def test_a_feed_token_opens_the_feed_and_only_that_users_feed(client):
@@ -525,25 +526,23 @@ def test_a_feed_token_opens_the_feed_and_only_that_users_feed(client):
     add_event(client, case_id, body={"title": "Hearing", "start": "2026-03-02"})
     minted = client.post("/v1/me/calendar-token", headers=auth(ADMIN))
     assert minted.status_code == 201
-    token = minted.get_json()["token"]
-    assert minted.get_json()["feedPath"] == f"/v1/me/calendar.ics?token={token}"
+    token = minted.json()["token"]
+    assert minted.json()["feedPath"] == f"/v1/me/calendar.ics?token={token}"
 
     feed = client.get(f"/v1/me/calendar.ics?token={token}")
     assert feed.status_code == 200
-    assert feed.mimetype == "text/calendar"
+    assert feed.headers["content-type"].split(";")[0] == "text/calendar"
 
     # Bob's token sees Bob's calendar — which does not include Admin's case.
-    bobs = client.post("/v1/me/calendar-token", headers=auth(BOB)).get_json()["token"]
+    bobs = client.post("/v1/me/calendar-token", headers=auth(BOB)).json()["token"]
     bob_feed = client.get(f"/v1/me/calendar.ics?token={bobs}")
     assert bob_feed.status_code == 200
-    assert "SUMMARY:Hearing" not in bob_feed.get_data(as_text=True)
+    assert "SUMMARY:Hearing" not in bob_feed.text
 
 
 def test_a_bad_or_revoked_token_is_401(client):
     assert client.get("/v1/me/calendar.ics?token=garbage").status_code == 401
-    token = client.post("/v1/me/calendar-token", headers=auth(ADMIN)).get_json()[
-        "token"
-    ]
+    token = client.post("/v1/me/calendar-token", headers=auth(ADMIN)).json()["token"]
     assert client.get(f"/v1/me/calendar.ics?token={token}x").status_code == 401
     assert (
         client.delete("/v1/me/calendar-token", headers=auth(ADMIN)).status_code == 204
@@ -555,12 +554,8 @@ def test_a_bad_or_revoked_token_is_401(client):
 
 
 def test_rotating_the_token_retires_the_old_one(client):
-    first = client.post("/v1/me/calendar-token", headers=auth(ADMIN)).get_json()[
-        "token"
-    ]
-    second = client.post("/v1/me/calendar-token", headers=auth(ADMIN)).get_json()[
-        "token"
-    ]
+    first = client.post("/v1/me/calendar-token", headers=auth(ADMIN)).json()["token"]
+    second = client.post("/v1/me/calendar-token", headers=auth(ADMIN)).json()["token"]
     assert first != second
     assert client.get(f"/v1/me/calendar.ics?token={first}").status_code == 401
     assert client.get(f"/v1/me/calendar.ics?token={second}").status_code == 200

@@ -8,6 +8,7 @@ via the forms hub route tests' helpers. Every identifier is fake.
 from __future__ import annotations
 
 import pytest
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.packet_store import MemoryPacketStore
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
@@ -85,7 +86,7 @@ def client(access_log):
             packet_store=MemoryPacketStore(case_store),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, court="txwb", division="austin"):
@@ -97,7 +98,7 @@ def open_case(client, court="txwb", division="austin"):
         headers=auth(ALICE),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def test_an_unauthenticated_caller_is_refused(client):
@@ -123,7 +124,7 @@ def test_a_new_case_gets_its_courts_filing_set_and_what_is_missing(client):
     case_id = open_case(client)
     response = client.get(f"/v1/cases/{case_id}/filing-set", headers=auth(ALICE))
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert body["court"] == {
         "code": "txwb",
         "name": "Western District of Texas",

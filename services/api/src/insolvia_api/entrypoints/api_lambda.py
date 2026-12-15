@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from asgiref.wsgi import WsgiToAsgi
 from insolvia_core.adapters.aws.document_blobs import S3DocumentBlobStore
 from insolvia_core.adapters.aws.filing_credentials import (
     KmsCredentialSealer,
@@ -204,4 +203,5 @@ app = create_app(
         client_binding_store=PostgresClientBindingStore(config.database_url),
     )
 )
-handler = Mangum(WsgiToAsgi(app), lifespan="off")  # type: ignore[no-untyped-call]
+# The app is ASGI (FastAPI, ADR 0031): Mangum wraps it directly.
+handler = Mangum(app, lifespan="off")

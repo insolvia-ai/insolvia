@@ -20,6 +20,7 @@ from dataclasses import replace
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -141,7 +142,7 @@ class Harness:
                 case_entity_store=self.entity_store,
             )
         )
-        self.client = app.test_client()
+        self.client = TestClient(app)
 
     def seed_reference_case(self, *, chapter: int = 7) -> str:
         """The reference case, owned by Alice's firm, in the stores — filing
@@ -196,7 +197,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def money(printed: Text) -> str:
@@ -224,7 +225,7 @@ def test_the_static_segment_is_not_shadowed_by_the_collection_routes(harness):
     case_id = open_case(harness.client)
     response = harness.means_test(case_id)
     assert response.status_code == 200
-    assert "cmi" in response.get_json()
+    assert "cmi" in response.json()
 
 
 # ── Too early to answer ──────────────────────────────────────────
@@ -233,7 +234,7 @@ def test_the_static_segment_is_not_shadowed_by_the_collection_routes(harness):
 def test_a_bare_case_reports_why_rather_than_failing(harness):
     case_id = open_case(harness.client)
 
-    body = harness.means_test(case_id).get_json()
+    body = harness.means_test(case_id).json()
 
     assert body["outcome"] == "undetermined"
     assert body["determinedBy"] is None
@@ -255,7 +256,7 @@ def test_the_trace_equals_what_b122a1_prints(harness):
     case_id = harness.seed_reference_case()
     values = project(latest_form("form/b122a1"), harness.case_file(case_id))
 
-    body = harness.means_test(case_id).get_json()
+    body = harness.means_test(case_id).json()
 
     assert body["asOf"] == "2026-08-01"
     cmi = body["cmi"]
@@ -291,7 +292,7 @@ def test_the_trace_equals_what_b122a2_prints(harness):
     case_id = harness.seed_reference_case()
     values = project(latest_form("form/b122a2"), harness.case_file(case_id))
 
-    body = harness.means_test(case_id).get_json()
+    body = harness.means_test(case_id).json()
 
     assert body["outcome"] == "no_presumption"
     assert body["determinedBy"] == "threshold_floor"
@@ -329,7 +330,7 @@ def test_the_trace_equals_what_b122a2_prints(harness):
 def test_a_chapter_7_trace_carries_no_chapter_13_verdict(harness):
     case_id = harness.seed_reference_case()
 
-    body = harness.means_test(case_id).get_json()
+    body = harness.means_test(case_id).json()
 
     assert body["chapter"] == 7
     assert body["chapter13"] is None
@@ -345,7 +346,7 @@ def test_the_chapter_13_trace_equals_what_b122c1_and_b122c2_print(harness):
     c1 = project(latest_form("form/b122c1"), case_file)
     c2 = project(latest_form("form/b122c2"), case_file)
 
-    body = harness.means_test(case_id).get_json()
+    body = harness.means_test(case_id).json()
 
     assert body["chapter"] == 13
     assert body["outcome"] == "above_median"
@@ -383,9 +384,9 @@ def test_a_below_median_chapter_13_case_reports_three_years_and_no_122c2(harness
             json={**payload, "provenance": dict.fromkeys(payload, TYPED)},
             headers=auth(ALICE),
         )
-        assert response.status_code == 200, response.get_json()
+        assert response.status_code == 200, response.json()
 
-    body = harness.means_test(case_id).get_json()
+    body = harness.means_test(case_id).json()
 
     assert body["outcome"] == "below_median"
     assert body["chapter13"]["commitmentPeriodMonths"] == 36
@@ -397,7 +398,7 @@ def test_a_below_median_chapter_13_case_reports_three_years_and_no_122c2(harness
 def test_the_inputs_are_reported_as_the_engine_read_them(harness):
     case_id = harness.seed_reference_case()
 
-    body = harness.means_test(case_id).get_json()
+    body = harness.means_test(case_id).json()
 
     assert body["maritalFilingStatus"] == {
         "value": "married_filing_jointly",
@@ -427,9 +428,9 @@ def test_saving_an_exemption_changes_the_verdict(harness):
         json={**payload, "provenance": dict.fromkeys(payload, TYPED)},
         headers=auth(ALICE),
     )
-    assert response.status_code == 200, response.get_json()
+    assert response.status_code == 200, response.json()
 
-    body = harness.means_test(case_id).get_json()
+    body = harness.means_test(case_id).json()
 
     assert body["outcome"] == "exempt"
     assert body["determinedBy"] == "reservist_national_guard"
@@ -448,14 +449,14 @@ def put_expected_filing_date(harness, case_id, expected):
         json={**payload, "provenance": dict.fromkeys(payload, TYPED)},
         headers=auth(ALICE),
     )
-    assert response.status_code == 200, response.get_json()
+    assert response.status_code == 200, response.json()
 
 
 def test_the_window_follows_the_petitions_expected_filing_date(harness):
     case_id = harness.seed_reference_case()
     put_expected_filing_date(harness, case_id, "2026-10-15")
 
-    body = harness.means_test(case_id).get_json()
+    body = harness.means_test(case_id).json()
 
     assert body["asOf"] == "2026-10-15"
     assert body["asOfSource"] == "petition.expected_filing_date"
@@ -479,7 +480,7 @@ def test_a_planned_date_before_the_datasets_begin_is_a_problem_not_a_500(harness
     response = harness.means_test(case_id)
 
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert body["outcome"] == "undetermined"
     assert body["releaseIds"] == {}
     assert any("no release of" in problem for problem in body["problems"])
@@ -490,7 +491,7 @@ def test_a_planned_date_before_the_datasets_begin_is_a_problem_not_a_500(harness
 def test_money_is_a_string_never_a_json_number(harness):
     case_id = harness.seed_reference_case()
 
-    body = harness.means_test(case_id).get_json()
+    body = harness.means_test(case_id).json()
 
     assert isinstance(body["cmi"]["combinedMonthlyTotal"], str)
     assert isinstance(body["comparison"]["annualMedian"], str)
@@ -540,8 +541,8 @@ def test_the_sample_input_body_round_trips_through_the_collection_route(harness)
         json={**payload, "provenance": provenance},
         headers=auth(ALICE),
     )
-    assert response.status_code == 201, response.get_json()
-    stored = response.get_json()
+    assert response.status_code == 201, response.json()
+    stored = response.json()
     assert stored["income_overrides"] == payload["income_overrides"]
     assert stored["other_secured_payments"] == payload["other_secured_payments"]
     assert parse_means_test_input(payload).median_household_size == 4

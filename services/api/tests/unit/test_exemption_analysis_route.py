@@ -17,6 +17,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -127,7 +128,7 @@ def client():
             case_entity_store=MemoryCaseEntityStore(),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -139,7 +140,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def put_debtor_1(client, case_id, *, state):
@@ -152,7 +153,7 @@ def put_debtor_1(client, case_id, *, state):
         },
         headers=auth(ALICE),
     )
-    assert response.status_code == 200, response.get_json()
+    assert response.status_code == 200, response.json()
 
 
 def add(client, case_id, collection, **body):
@@ -161,8 +162,8 @@ def add(client, case_id, collection, **body):
         json={**body, "provenance": dict.fromkeys(body, TYPED)},
         headers=auth(ALICE),
     )
-    assert response.status_code == 201, response.get_json()
-    return response.get_json()["id"]
+    assert response.status_code == 201, response.json()
+    return response.json()["id"]
 
 
 def analysis(client, case_id, subject=ALICE):
@@ -189,7 +190,7 @@ def test_the_static_segment_is_not_shadowed_by_the_collection_routes(client):
     case_id = open_case(client)
     response = analysis(client, case_id)
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert body["election"]["state"] is None
     assert body["entries"] == []
     assert any("no residence state" in p for p in body["problems"])
@@ -200,7 +201,7 @@ def test_the_exemption_records_own_listing_is_untouched(client):
     case_id = open_case(client)
     response = client.get(f"/v1/cases/{case_id}/exemptions", headers=auth(ALICE))
     assert response.status_code == 200
-    assert response.get_json() == {"exemptions": []}
+    assert response.json() == {"exemptions": []}
 
 
 # ── The wiring ──────────────────────────────────────────────────
@@ -236,7 +237,7 @@ def test_the_debtors_state_the_liens_and_the_claims_reach_the_arithmetic(client)
         claims_full_fmv=False,
     )
 
-    body = analysis(client, case_id).get_json()
+    body = analysis(client, case_id).json()
 
     assert body["election"]["optedOut"] is True
     assert body["election"]["effective"] == "state_and_federal_nonbankruptcy"
@@ -258,7 +259,7 @@ def test_the_petitions_expected_filing_date_is_the_resolution_date(client):
     put_debtor_1(client, case_id, state="GA")
     add(client, case_id, "petitions", expected_filing_date="2026-06-01")
 
-    body = analysis(client, case_id).get_json()
+    body = analysis(client, case_id).json()
 
     assert body["asOf"] == "2026-06-01"
     assert body["asOfSource"] == "expected_filing_date"
@@ -271,7 +272,7 @@ def test_the_stored_election_changes_the_table(client):
     case_id = open_case(client)
     put_debtor_1(client, case_id, state="TX")
 
-    before = analysis(client, case_id).get_json()
+    before = analysis(client, case_id).json()
     assert before["election"]["effective"] is None
     assert before["entries"] == []
 
@@ -280,9 +281,9 @@ def test_the_stored_election_changes_the_table(client):
         json={"exemption_set": "federal"},
         headers=auth(ALICE),
     )
-    assert response.status_code == 200, response.get_json()
+    assert response.status_code == 200, response.json()
 
-    after = analysis(client, case_id).get_json()
+    after = analysis(client, case_id).json()
     assert after["election"]["stored"] == "federal"
     assert after["election"]["effective"] == "federal"
     assert any(e["entryId"] == "us-homestead" for e in after["entries"])
@@ -293,7 +294,7 @@ def test_money_is_a_string_never_a_json_number(client):
     put_debtor_1(client, case_id, state="FL")
     add(client, case_id, "assets", category="vehicle", value_entire="8412.66")
 
-    (row,) = analysis(client, case_id).get_json()["assets"]
+    (row,) = analysis(client, case_id).json()["assets"]
 
     assert row["currentValue"] == "8412.66"
     assert isinstance(row["liens"], str)

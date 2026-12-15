@@ -13,6 +13,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.packet_store import MemoryPacketStore
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
@@ -125,7 +126,7 @@ def client(stores):
             packet_store=stores["packet_store"],
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -137,7 +138,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def store_packet(stores, case_id):
@@ -186,7 +187,7 @@ def test_listing_returns_packets_newest_first(client, stores):
     case_id = open_case(client)
     first = store_packet(stores, case_id)
     second = store_packet(stores, case_id)
-    body = client.get(f"/v1/cases/{case_id}/packets", headers=auth(ALICE)).get_json()
+    body = client.get(f"/v1/cases/{case_id}/packets", headers=auth(ALICE)).json()
     ids = [p["id"] for p in body["packets"]]
     assert set(ids) == {first.id, second.id}
     listed = {p["id"]: p for p in body["packets"]}
@@ -219,7 +220,7 @@ def test_the_url_route_mints_a_short_lived_get(client, stores):
         f"/v1/cases/{case_id}/packets/{packet.id}/url", headers=auth(ALICE)
     )
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert body["method"] == "GET"
     assert "expiresAt" in body
     minted = stores["blobs"].minted[-1]
@@ -243,12 +244,12 @@ def test_a_pinned_case_reports_its_revisions(client, stores):
     renders which printed revisions the packet used."""
     case_id = open_case(client)
     store_packet(stores, case_id)
-    body = client.get(f"/v1/cases/{case_id}", headers=auth(ALICE)).get_json()
+    body = client.get(f"/v1/cases/{case_id}", headers=auth(ALICE)).json()
     assert body["formRevisions"] == {"form/b101": "2024-06-22"}
 
 
 def test_an_unpinned_case_omits_the_revisions(client):
     case_id = open_case(client)
-    body = client.get(f"/v1/cases/{case_id}", headers=auth(ALICE)).get_json()
+    body = client.get(f"/v1/cases/{case_id}", headers=auth(ALICE)).json()
     assert "formRevisions" not in body
     assert "constantsSetId" not in body

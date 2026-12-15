@@ -31,6 +31,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -186,7 +187,7 @@ def world() -> World:
         filing_credential_sealer=LocalCredentialSealer(),
         filing_authorization_store=authorizations,
     )
-    world = World(create_app(deps).test_client(), store, authorizations, log, deps)
+    world = World(TestClient(create_app(deps)), store, authorizations, log, deps)
     # Guardrail 2 is a precondition of enrolment, so everyone the vault
     # tests enrol as has signed — through the route, as an attorney would.
     for subject in (ATTORNEY, COLLEAGUE, ADMIN):
@@ -251,24 +252,24 @@ def test_enrol_answers_the_status_view_and_never_the_secret(world: World) -> Non
     response = enrol(world, seed=seed, courts=["txsb"])
     assert response.status_code == 201
     assert response.headers["Cache-Control"] == "no-store"
-    body = response.get_json()
+    body = response.json()
     assert set(body) == {"id", "login", "courts", "status", "created_at", "updated_at"}
     assert body["login"] == LOGIN
     assert body["courts"] == ["txsb"]
     assert body["status"] == "active"
-    raw = response.get_data(as_text=True)
+    raw = response.text
     assert PASSWORD not in raw
     assert seed not in raw
 
 
 def test_status_lists_the_callers_own_and_carries_no_secret(world: World) -> None:
     seed = fresh_seed()
-    enrolled = enrol(world, seed=seed).get_json()
+    enrolled = enrol(world, seed=seed).json()
     response = status(world)
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
-    assert response.get_json() == {"credentials": [enrolled]}
-    raw = response.get_data(as_text=True)
+    assert response.json() == {"credentials": [enrolled]}
+    raw = response.text
     assert PASSWORD not in raw
     assert seed not in raw
     assert "ciphertext" not in raw
@@ -278,7 +279,7 @@ def test_status_lists_the_callers_own_and_carries_no_secret(world: World) -> Non
 def test_a_bad_enrolment_is_a_400_naming_the_field(world: World) -> None:
     response = enrol(world, seed="not-base32!")
     assert response.status_code == 400
-    assert "totp_seed" in response.get_json()["fields"]
+    assert "totp_seed" in response.json()["fields"]
 
 
 def test_the_same_login_twice_is_a_409(world: World) -> None:
@@ -290,22 +291,22 @@ def test_the_same_login_twice_is_a_409(world: World) -> None:
 
 
 def test_a_colleague_sees_none_of_it_and_cannot_revoke_it(world: World) -> None:
-    enrolled = enrol(world).get_json()
-    assert status(world, COLLEAGUE).get_json() == {"credentials": []}
+    enrolled = enrol(world).json()
+    assert status(world, COLLEAGUE).json() == {"credentials": []}
     assert revoke(world, enrolled["id"], COLLEAGUE).status_code == 404
-    assert status(world).get_json() == {"credentials": [enrolled]}
+    assert status(world).json() == {"credentials": [enrolled]}
 
 
 def test_an_admin_holding_every_feature_cannot_reach_it_either(world: World) -> None:
-    enrolled = enrol(world).get_json()
-    assert status(world, ADMIN).get_json() == {"credentials": []}
+    enrolled = enrol(world).json()
+    assert status(world, ADMIN).json() == {"credentials": []}
     assert revoke(world, enrolled["id"], ADMIN).status_code == 404
 
 
 def test_a_body_naming_another_attorney_is_ignored(world: World) -> None:
     enrol(world, attorney_id=COLLEAGUE)
-    assert len(status(world).get_json()["credentials"]) == 1
-    assert status(world, COLLEAGUE).get_json() == {"credentials": []}
+    assert len(status(world).json()["credentials"]) == 1
+    assert status(world, COLLEAGUE).json() == {"credentials": []}
 
 
 # ── Revoke, and the worker's open ───────────────────────────────
@@ -329,25 +330,25 @@ def _worker_open(world: World, credential_id: str, attorney: str = ATTORNEY):
 
 def test_what_the_api_sealed_the_worker_opens(world: World) -> None:
     seed = fresh_seed()
-    enrolled = enrol(world, seed=seed).get_json()
+    enrolled = enrol(world, seed=seed).json()
     secret = _worker_open(world, enrolled["id"])
     assert secret.password == PASSWORD
     assert secret.totp_seed == seed
 
 
 def test_revoke_destroys_it_and_the_next_open_fails(world: World) -> None:
-    enrolled = enrol(world).get_json()
+    enrolled = enrol(world).json()
     response = revoke(world, enrolled["id"])
     assert response.status_code == 204
     assert world.store.items == {}
-    assert status(world).get_json() == {"credentials": []}
+    assert status(world).json() == {"credentials": []}
     with pytest.raises(CredentialUnavailableError):
         _worker_open(world, enrolled["id"])
     assert revoke(world, enrolled["id"]).status_code == 404
 
 
 def test_every_act_is_in_the_access_log(world: World) -> None:
-    enrolled = enrol(world).get_json()
+    enrolled = enrol(world).json()
     _worker_open(world, enrolled["id"])
     revoke(world, enrolled["id"])
     rows = [
@@ -406,7 +407,7 @@ def test_the_text_is_served_with_its_version_and_digest(world: World) -> None:
     response = read_authorization(world, UNSIGNED)
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
-    body = response.get_json()
+    body = response.json()
     assert body["text"] == text_json()
     assert body["current_version"] == TEXT_VERSION
     assert body["current"] is False
@@ -418,19 +419,19 @@ def test_enrolment_without_a_signature_is_a_403_and_stores_nothing(
 ) -> None:
     response = enrol(world, UNSIGNED)
     assert response.status_code == 403
-    assert response.get_json()["error"] == "ForbiddenError"
-    assert status(world, UNSIGNED).get_json() == {"credentials": []}
+    assert response.json()["error"] == "ForbiddenError"
+    assert status(world, UNSIGNED).json() == {"credentials": []}
 
 
 def test_a_fresh_sign_in_signs_and_then_enrolment_works(world: World) -> None:
     response = sign(world, UNSIGNED, signed_in_ago=SIGNATURE_MAX_AGE_SECONDS - 30)
     assert response.status_code == 201
     assert response.headers["Cache-Control"] == "no-store"
-    body = response.get_json()
+    body = response.json()
     assert body["current"] is True
     assert set(body["signature"]) == {"id", "text_version", "text_digest", "signed_at"}
     assert body["signature"]["text_digest"] == text_json()["digest"]
-    assert read_authorization(world, UNSIGNED).get_json()["current"] is True
+    assert read_authorization(world, UNSIGNED).json()["current"] is True
     assert enrol(world, UNSIGNED).status_code == 201
     (row,) = [e for e in world.log.events if e.principal == UNSIGNED][:1]
     assert row.action == "authorization.sign"
@@ -445,8 +446,8 @@ def test_a_fresh_sign_in_signs_and_then_enrolment_works(world: World) -> None:
 def test_a_stale_sign_in_cannot_sign(world: World, signed_in_ago: int | None) -> None:
     response = sign(world, UNSIGNED, signed_in_ago=signed_in_ago)
     assert response.status_code == 403
-    assert response.get_json()["error"] == "ReauthenticationRequired"
-    assert read_authorization(world, UNSIGNED).get_json()["signature"] is None
+    assert response.json()["error"] == "ReauthenticationRequired"
+    assert read_authorization(world, UNSIGNED).json()["signature"] is None
 
 
 @pytest.mark.parametrize(
@@ -470,23 +471,23 @@ def test_signing_twice_is_a_409(world: World) -> None:
 def test_withdrawing_revokes_every_credential_and_the_next_open_fails(
     world: World,
 ) -> None:
-    first = enrol(world).get_json()
+    first = enrol(world).json()
     enrol(world, login=f"{LOGIN}-2")
     response = withdraw(world)
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
-    assert response.get_json() == {"credentials_revoked": 2}
-    assert status(world).get_json() == {"credentials": []}
+    assert response.json() == {"credentials_revoked": 2}
+    assert status(world).json() == {"credentials": []}
     with pytest.raises(CredentialUnavailableError):
         _worker_open(world, first["id"])
-    after = read_authorization(world).get_json()
+    after = read_authorization(world).json()
     assert after["current"] is False
     assert after["signature"] is None
     assert enrol(world).status_code == 403
 
 
 def test_withdrawal_is_logged_with_a_revoke_row_per_credential(world: World) -> None:
-    enrolled = enrol(world).get_json()
+    enrolled = enrol(world).json()
     withdraw(world)
     rows = [e.action for e in world.log.events if e.principal == ATTORNEY]
     assert rows[-2:] == ["credential.revoke", "authorization.withdraw"]
@@ -509,9 +510,9 @@ def test_withdrawing_with_nothing_signed_is_a_404(world: World) -> None:
 def test_one_attorneys_withdrawal_leaves_a_colleagues_login_alone(
     world: World,
 ) -> None:
-    theirs = enrol(world, COLLEAGUE).get_json()
+    theirs = enrol(world, COLLEAGUE).json()
     withdraw(world)
-    assert status(world, COLLEAGUE).get_json() == {"credentials": [theirs]}
+    assert status(world, COLLEAGUE).json() == {"credentials": [theirs]}
     assert _worker_open(world, theirs["id"], COLLEAGUE).password == PASSWORD
 
 

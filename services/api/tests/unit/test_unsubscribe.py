@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 
 import pytest
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -175,7 +176,7 @@ def make_client(mailer, secret=SECRET):
             mailer=mailer,
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def test_suppresses_on_a_valid_token(mailer):
@@ -186,7 +187,7 @@ def test_suppresses_on_a_valid_token(mailer):
     )
 
     assert response.status_code == 202
-    assert response.get_json() == {"status": "unsubscribed"}
+    assert response.json() == {"status": "unsubscribed"}
     assert mailer.suppressed == [(ADDRESS, "unsubscribe")]
 
 
@@ -233,7 +234,7 @@ def test_response_reveals_nothing_about_the_address(mailer):
 
     # Reachable by anyone holding a link, so the body must not confirm the
     # address, whether it was already suppressed, or whether it has an account.
-    assert ADDRESS not in response.get_data(as_text=True)
+    assert ADDRESS not in response.text
 
 
 def test_fails_loudly_when_no_secret_is_configured(mailer):

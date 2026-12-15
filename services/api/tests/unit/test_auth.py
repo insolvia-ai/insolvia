@@ -20,6 +20,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -124,7 +125,7 @@ def make_client(*, app_config=None, provider=None, firm_store=None):
             firm_store=MemoryFirmStore() if firm_store is None else firm_store,
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 @pytest.fixture
@@ -144,8 +145,8 @@ def test_valid_access_token_returns_the_claims_derived_identity(auth_client):
     response = get_me(auth_client, make_token())
 
     assert response.status_code == 200
-    assert response.content_type == "application/json"
-    body = response.get_json()
+    assert response.headers["content-type"] == "application/json"
+    body = response.json()
     assert body["subject"] == SUBJECT
     assert body["username"] == USERNAME
     assert body["clientId"] == CLIENT_ID
@@ -156,7 +157,7 @@ def test_valid_access_token_returns_the_claims_derived_identity(auth_client):
 def test_me_body_has_exactly_the_contract_keys(auth_client):
     # The api-client package pins this shape; a silently added key is a
     # contract change and should fail here first.
-    body = get_me(auth_client, make_token()).get_json()
+    body = get_me(auth_client, make_token()).json()
 
     assert set(body) == {
         "subject",
@@ -177,7 +178,7 @@ def test_me_omits_the_firm_for_someone_not_in_one():
     "ask your firm's admin to add you" instead of an error screen. It is also
     the whole reason accessor resolution is separate from require_auth.
     """
-    body = get_me(make_client(), make_token()).get_json()
+    body = get_me(make_client(), make_token()).json()
     assert "firm" not in body
 
 
@@ -218,7 +219,7 @@ def test_me_reports_the_firm_and_the_effective_permissions():
         )
     )
 
-    body = get_me(make_client(firm_store=firms), make_token()).get_json()
+    body = get_me(make_client(firm_store=firms), make_token()).json()
     assert body["firm"]["id"] == firm_id
     assert body["firm"]["name"] == "Example & Partners"
     assert body["firm"]["isAdmin"] is True
@@ -234,7 +235,7 @@ def test_me_reports_the_firm_and_the_effective_permissions():
 def test_me_never_returns_an_email():
     # username_attributes = ["email"] means the access token carries no email
     # claim at all. Guard against a future change that starts leaking one.
-    body = get_me(make_client(), make_token()).get_json()
+    body = get_me(make_client(), make_token()).json()
 
     assert not any("email" in key for key in body)
 
@@ -294,7 +295,7 @@ def test_a_member_renames_themselves_and_the_row_agrees():
     )
 
     assert response.status_code == 200
-    firm_block = response.get_json()["firm"]
+    firm_block = response.json()["firm"]
     assert firm_block["firstName"] == "Corrected"
     assert firm_block["lastName"] == "Name"
     # The composed string rides along, derived. Every screen that only RENDERS
@@ -345,7 +346,7 @@ def test_a_single_token_display_name_is_refused_rather_than_half_stored():
     )
 
     assert response.status_code == 400
-    assert "displayName" in response.get_json()["fields"]
+    assert "displayName" in response.json()["fields"]
     row = firms.get_user(firm_id, SUBJECT)
     assert (row.first_name, row.last_name) == ("Original", "Name")
 
@@ -359,8 +360,8 @@ def test_the_patch_answers_with_the_get_body():
 
     patched = patch_me(
         client, token, {"firstName": "Corrected", "lastName": "Name"}
-    ).get_json()
-    fetched = get_me(client, token).get_json()
+    ).json()
+    fetched = get_me(client, token).json()
 
     assert patched == fetched
 
@@ -424,7 +425,7 @@ def test_a_bad_name_reports_the_field():
     assert response.status_code == 400
     # The half that was wrong, not a generic "name" — this is what puts the
     # server's message under the right input on the account screen.
-    assert "firstName" in response.get_json()["fields"]
+    assert "firstName" in response.json()["fields"]
 
 
 def test_a_caller_in_no_firm_cannot_rename():
@@ -452,7 +453,7 @@ def test_a_disabled_member_cannot_rename():
 def test_multiple_scopes_split_on_whitespace(auth_client):
     token = make_token(scope="openid profile email")
 
-    assert get_me(auth_client, token).get_json()["scopes"] == [
+    assert get_me(auth_client, token).json()["scopes"] == [
         "openid",
         "profile",
         "email",
@@ -460,7 +461,7 @@ def test_multiple_scopes_split_on_whitespace(auth_client):
 
 
 def test_a_token_without_a_scope_claim_is_still_valid(auth_client):
-    body = get_me(auth_client, make_token(scope=None)).get_json()
+    body = get_me(auth_client, make_token(scope=None)).json()
 
     assert body["scopes"] == []
 
@@ -470,7 +471,7 @@ def test_a_token_without_a_scope_claim_is_still_valid(auth_client):
 
 def assert_unauthorized(response) -> None:
     assert response.status_code == 401
-    assert response.get_json() == {
+    assert response.json() == {
         "error": "Unauthorized",
         "message": "authentication required",
     }
@@ -605,7 +606,7 @@ def test_missing_jwks_provider_fails_closed():
         )
     )
 
-    assert_unauthorized(get_me(app.test_client(), make_token()))
+    assert_unauthorized(get_me(TestClient(app), make_token()))
 
 
 def test_health_still_works_without_auth_config():

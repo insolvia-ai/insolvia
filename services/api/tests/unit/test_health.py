@@ -1,3 +1,4 @@
+from fastapi.testclient import TestClient
 from insolvia_api import __version__
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
@@ -10,8 +11,8 @@ def test_health_reports_service_identity(client):
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.content_type == "application/json"
-    assert response.get_json() == {
+    assert response.headers["content-type"] == "application/json"
+    assert response.json() == {
         "status": "ok",
         "service": "insolvia-api",
         "version": __version__,
@@ -28,10 +29,10 @@ def test_health_reports_the_configured_environment():
         )
     )
 
-    response = app.test_client().get("/health")
+    response = TestClient(app).get("/health")
 
     assert response.status_code == 200
-    assert response.get_json()["environment"] == "staging"
+    assert response.json()["environment"] == "staging"
 
 
 def test_unknown_route_stays_a_404(client):

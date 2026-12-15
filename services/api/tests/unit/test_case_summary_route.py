@@ -22,6 +22,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -132,7 +133,7 @@ def client():
             case_entity_store=MemoryCaseEntityStore(),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -146,7 +147,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def add_creditor(client, case_id):
@@ -171,7 +172,7 @@ def add_creditor(client, case_id):
         headers=auth(ALICE),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def add_claim(client, case_id, creditor_id, claim_class, **amounts):
@@ -190,8 +191,8 @@ def add_claim(client, case_id, creditor_id, claim_class, **amounts):
         json={**body, "provenance": dict.fromkeys(body, TYPED)},
         headers=auth(ALICE),
     )
-    assert response.status_code == 201, response.get_json()
-    return response.get_json()["id"]
+    assert response.status_code == 201, response.json()
+    return response.json()["id"]
 
 
 def add_asset(client, case_id, **fields):
@@ -201,8 +202,8 @@ def add_asset(client, case_id, **fields):
         json={**body, "provenance": dict.fromkeys(body, TYPED)},
         headers=auth(ALICE),
     )
-    assert response.status_code == 201, response.get_json()
-    return response.get_json()["id"]
+    assert response.status_code == 201, response.json()
+    return response.json()["id"]
 
 
 def add_exemption(client, case_id, **fields):
@@ -212,8 +213,8 @@ def add_exemption(client, case_id, **fields):
         json={**body, "provenance": dict.fromkeys(body, TYPED)},
         headers=auth(ALICE),
     )
-    assert response.status_code == 201, response.get_json()
-    return response.get_json()["id"]
+    assert response.status_code == 201, response.json()
+    return response.json()["id"]
 
 
 def summary(client, case_id, subject=ALICE):
@@ -227,7 +228,7 @@ def add_debtor_1(client, case_id):
         headers=auth(ALICE),
     )
     assert response.status_code == 200
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def add_income_summary(client, case_id, debtor_id, **amounts):
@@ -237,8 +238,8 @@ def add_income_summary(client, case_id, debtor_id, **amounts):
         json={**body, "provenance": dict.fromkeys(body, TYPED)},
         headers=auth(ALICE),
     )
-    assert response.status_code == 201, response.get_json()
-    return response.get_json()["id"]
+    assert response.status_code == 201, response.json()
+    return response.json()["id"]
 
 
 def add_household(client, case_id, which_household="main"):
@@ -248,8 +249,8 @@ def add_household(client, case_id, which_household="main"):
         json={**body, "provenance": dict.fromkeys(body, TYPED)},
         headers=auth(ALICE),
     )
-    assert response.status_code == 201, response.get_json()
-    return response.get_json()["id"]
+    assert response.status_code == 201, response.json()
+    return response.json()["id"]
 
 
 def add_expense(client, case_id, household_id, category, amount):
@@ -259,8 +260,8 @@ def add_expense(client, case_id, household_id, category, amount):
         json={**body, "provenance": dict.fromkeys(body, TYPED)},
         headers=auth(ALICE),
     )
-    assert response.status_code == 201, response.get_json()
-    return response.get_json()["id"]
+    assert response.status_code == 201, response.json()
+    return response.json()["id"]
 
 
 # ── Auth and ownership ──────────────────────────────────────────
@@ -287,7 +288,7 @@ def test_the_static_segment_is_not_shadowed_by_the_collection_routes(client):
     case_id = open_case(client)
     response = summary(client, case_id)
     assert response.status_code == 200
-    assert "totals" in response.get_json()
+    assert "totals" in response.json()
 
 
 # ── The wire shape ──────────────────────────────────────────────
@@ -296,7 +297,7 @@ def test_the_static_segment_is_not_shadowed_by_the_collection_routes(client):
 def test_an_empty_case_totals_zero_rather_than_omitting_the_figures(client):
     case_id = open_case(client)
 
-    body = summary(client, case_id).get_json()
+    body = summary(client, case_id).json()
 
     assert body["totals"] == {
         "realEstate": "0",
@@ -322,7 +323,7 @@ def test_money_is_a_string_never_a_json_number(client):
     creditor_id = add_creditor(client, case_id)
     add_claim(client, case_id, creditor_id, "nonpriority_unsecured", amount="8412.66")
 
-    totals = summary(client, case_id).get_json()["totals"]
+    totals = summary(client, case_id).json()["totals"]
 
     assert totals["nonpriorityUnsecured"] == "8412.66"
     assert all(isinstance(value, str) for value in totals.values())
@@ -333,7 +334,7 @@ def test_a_claim_lands_in_the_column_its_kind_names(client):
     creditor_id = add_creditor(client, case_id)
     add_claim(client, case_id, creditor_id, "nonpriority_unsecured", amount="100.00")
 
-    totals = summary(client, case_id).get_json()["totals"]
+    totals = summary(client, case_id).json()["totals"]
 
     assert totals["nonpriorityUnsecured"] == "100.00"
     assert totals["secured"] == "0"
@@ -348,7 +349,7 @@ def test_a_secured_claim_reaches_the_secured_column(client):
     creditor_id = add_creditor(client, case_id)
     add_claim(client, case_id, creditor_id, "secured", amount="14500.00")
 
-    totals = summary(client, case_id).get_json()["totals"]
+    totals = summary(client, case_id).json()["totals"]
 
     assert totals["secured"] == "14500.00"
     assert totals["liabilities"] == "14500.00"
@@ -365,7 +366,7 @@ def test_liabilities_is_the_sum_of_the_three_it_reports(client):
         client, case_id, creditor_id, "priority_unsecured", priority_amount="50.00"
     )
 
-    totals = summary(client, case_id).get_json()["totals"]
+    totals = summary(client, case_id).json()["totals"]
 
     assert totals["priorityUnsecured"] == "50.00"
     assert totals["liabilities"] == "150.00"
@@ -384,7 +385,7 @@ def test_total_exempt_is_the_plain_sum_of_exemption_amounts(client):
     add_exemption(client, case_id, asset_id=asset_id, amount="1000.00")
     add_exemption(client, case_id, asset_id=asset_id, amount="2500.00")
 
-    totals = summary(client, case_id).get_json()["totals"]
+    totals = summary(client, case_id).json()["totals"]
 
     assert totals["totalExempt"] == "3500.00"
 
@@ -398,7 +399,7 @@ def test_an_election_with_no_typed_amount_contributes_nothing(client):
     )
     add_exemption(client, case_id, asset_id=asset_id, claims_full_fmv=True)
 
-    totals = summary(client, case_id).get_json()["totals"]
+    totals = summary(client, case_id).json()["totals"]
 
     assert totals["totalExempt"] == "0"
 
@@ -410,7 +411,7 @@ def test_total_non_exempt_is_property_minus_exempt(client):
     )
     add_exemption(client, case_id, asset_id=asset_id, amount="3500.00")
 
-    totals = summary(client, case_id).get_json()["totals"]
+    totals = summary(client, case_id).json()["totals"]
 
     assert totals["assets"] == "9000.00"
     assert totals["totalExempt"] == "3500.00"
@@ -426,7 +427,7 @@ def test_total_non_exempt_is_not_floored_at_zero(client):
     )
     add_exemption(client, case_id, asset_id=asset_id, amount="1500.00")
 
-    totals = summary(client, case_id).get_json()["totals"]
+    totals = summary(client, case_id).json()["totals"]
 
     assert totals["totalNonExempt"] == "-500.00"
 
@@ -437,7 +438,7 @@ def test_total_non_exempt_is_not_floored_at_zero(client):
 def test_an_empty_case_reports_no_liens_rather_than_omitting_the_block(client):
     case_id = open_case(client)
 
-    body = summary(client, case_id).get_json()
+    body = summary(client, case_id).json()
 
     assert body["liens"] == {"claims": [], "assets": []}
 
@@ -460,7 +461,7 @@ def test_linking_a_claim_to_an_asset_derives_both_figures_without_typing_either(
         lien_position=1,
     )
 
-    liens = summary(client, case_id).get_json()["liens"]
+    liens = summary(client, case_id).json()["liens"]
 
     assert liens["assets"] == [
         {"assetId": asset_id, "claimIds": [claim_id], "securedTotal": "12000.00"}
@@ -473,7 +474,7 @@ def test_linking_a_claim_to_an_asset_derives_both_figures_without_typing_either(
     assert row["unsecuredSource"] == "derived"
     # Column A is untouched by the link: the summary still owes the whole
     # claim, as B106D line 1 totals it.
-    assert summary(client, case_id).get_json()["totals"]["secured"] == "12000.00"
+    assert summary(client, case_id).json()["totals"]["secured"] == "12000.00"
 
 
 def test_a_typed_override_is_reported_as_manual(client):
@@ -488,7 +489,7 @@ def test_a_typed_override_is_reported_as_manual(client):
         unsecured_amount_override="4000.00",
     )
 
-    (row,) = summary(client, case_id).get_json()["liens"]["claims"]
+    (row,) = summary(client, case_id).json()["liens"]["claims"]
 
     assert row["claimId"] == claim_id
     assert row["unsecuredAmount"] == "4000.00"
@@ -501,7 +502,7 @@ def test_a_typed_override_is_reported_as_manual(client):
 def test_a_bare_case_is_not_ready_and_says_why(client):
     case_id = open_case(client)
 
-    body = summary(client, case_id).get_json()
+    body = summary(client, case_id).json()
 
     assert body["readyToFile"] is False
     # A bare case's Debtor 1 is the client's name and nothing more (ADR 0022
@@ -514,7 +515,7 @@ def test_every_problem_names_where_the_fix_belongs(client):
     # that fixes it. A problem without one is a dead end.
     case_id = open_case(client)
 
-    problems = summary(client, case_id).get_json()["problems"]
+    problems = summary(client, case_id).json()["problems"]
 
     assert problems
     assert all(problem["source"] for problem in problems)
@@ -526,7 +527,7 @@ def test_a_problem_names_the_record_when_one_record_owns_the_fix(client):
     # the thing to go and edit — the optional-key rule problem_json states.
     case_id = open_case(client)
 
-    problems = summary(client, case_id).get_json()["problems"]
+    problems = summary(client, case_id).json()["problems"]
 
     for problem in problems:
         assert "itemId" not in problem or isinstance(problem["itemId"], str)
@@ -538,7 +539,7 @@ def test_a_problem_names_the_record_when_one_record_owns_the_fix(client):
 def test_an_empty_case_has_zero_income_expenses_and_excess(client):
     case_id = open_case(client)
 
-    totals = summary(client, case_id).get_json()["totals"]
+    totals = summary(client, case_id).json()["totals"]
 
     assert totals["monthlyIncome"] == "0"
     assert totals["monthlyExpenses"] == "0"
@@ -555,7 +556,7 @@ def test_monthly_income_is_the_same_figure_106i_line_12_prints(client):
         client, case_id, debtor_id, wages="3000.00", deduction_tax="500.00"
     )
 
-    totals = summary(client, case_id).get_json()["totals"]
+    totals = summary(client, case_id).json()["totals"]
 
     assert totals["monthlyIncome"] == "2500.00"
 
@@ -566,7 +567,7 @@ def test_monthly_expenses_is_the_same_figure_106j_line_22c_prints(client):
     add_expense(client, case_id, household_id, "food_and_housekeeping", "600.00")
     add_expense(client, case_id, household_id, "transportation", "200.00")
 
-    totals = summary(client, case_id).get_json()["totals"]
+    totals = summary(client, case_id).json()["totals"]
 
     assert totals["monthlyExpenses"] == "800.00"
 
@@ -578,7 +579,7 @@ def test_monthly_excess_is_income_minus_expenses_and_may_go_negative(client):
     household_id = add_household(client, case_id)
     add_expense(client, case_id, household_id, "food_and_housekeeping", "1500.00")
 
-    totals = summary(client, case_id).get_json()["totals"]
+    totals = summary(client, case_id).json()["totals"]
 
     assert totals["monthlyIncome"] == "1000.00"
     assert totals["monthlyExpenses"] == "1500.00"
@@ -590,7 +591,7 @@ def test_monthly_figures_are_strings_never_json_numbers(client):
     debtor_id = add_debtor_1(client, case_id)
     add_income_summary(client, case_id, debtor_id, wages="1234.56")
 
-    totals = summary(client, case_id).get_json()["totals"]
+    totals = summary(client, case_id).json()["totals"]
 
     assert isinstance(totals["monthlyIncome"], str)
     assert isinstance(totals["monthlyExcess"], str)

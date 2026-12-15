@@ -5,7 +5,7 @@
 #   ./services/api/scripts/dev-test-integration.sh              # the whole tier
 #   ./services/api/scripts/dev-test-integration.sh -k documents # pytest args pass through
 #
-# The unit tier (`scripts/dev-test.sh`, a bare `pytest`) runs the Flask app
+# The unit tier (`scripts/dev-test.sh`, a bare `pytest`) runs the API app
 # in-process over memory adapters. This tier does the opposite: it signs in
 # to this machine's real Cognito pool and drives the API `scripts/dev-up.sh`
 # is serving on :8080 over HTTP, so the rows land in this machine's real

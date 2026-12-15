@@ -35,6 +35,11 @@ def test_environment_dependency_boundaries() -> None:
             "insolvia_core.adapters",
             "boto3",
             "flask",
+            # The wire is the api layer's (ADR 0031): core stays plain.
+            "fastapi",
+            "pydantic",
+            "starlette",
+            "a2wsgi",
         ),
         "api": (
             "insolvia_api.adapters",
@@ -42,7 +47,13 @@ def test_environment_dependency_boundaries() -> None:
             "insolvia_core.adapters",
             "boto3",
         ),
-        "adapters": ("insolvia_api.api", "insolvia_api.entrypoints", "flask"),
+        "adapters": (
+            "insolvia_api.api",
+            "insolvia_api.entrypoints",
+            "flask",
+            "fastapi",
+            "pydantic",
+        ),
         "entrypoints": ("flask",),
     }
 
