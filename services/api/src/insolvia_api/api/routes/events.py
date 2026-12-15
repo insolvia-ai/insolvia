@@ -37,7 +37,7 @@ from insolvia_core.firms import ADD_EDIT, EVENTS, VIEW_ONLY
 from insolvia_core.ports import AccessLog, CaseStore, FirmStore
 
 from insolvia_api.api.auth import current_accessor, require_auth, requires
-from insolvia_api.api.dependencies import dependencies
+from insolvia_api.api.dependencies import ApiDependencies, dependencies
 from insolvia_api.core import deadline_rules, legal_holidays
 from insolvia_api.core.deadlines import GeneratedDeadline, generate, reconcile
 from insolvia_api.core.events import (
@@ -138,7 +138,7 @@ def _log(message: str, event: Event) -> None:
 # ── The deadline engine's hook ──────────────────────────────────
 
 
-def regenerate_deadlines(case: Case, *, actor: str) -> int:
+def regenerate_deadlines(deps: ApiDependencies, case: Case, *, actor: str) -> int:
     """Make the case's generated events agree with its anchors and chapter.
 
     Returns how many writes it made. Pure over the stores: reads the case's
@@ -147,8 +147,11 @@ def regenerate_deadlines(case: Case, *, actor: str) -> int:
     date is cleared, which is the "regenerate when the anchors change" rule
     working in reverse.
     """
-    store = _event_store()
-    case_store, _ = _case_stores()
+    # Its caller, the case PATCH, is a FastAPI route: the ports come in as
+    # `deps`, not from the Flask app context.
+    store, case_store = deps.event_store, deps.case_store
+    if store is None or case_store is None:
+        raise RuntimeError("event store and case store are not composed")
     scope = EventScope(case.firm_id, case.id)
     existing = store.list_for_scope(scope)
     generated: tuple[GeneratedDeadline, ...] = ()

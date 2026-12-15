@@ -40,13 +40,19 @@ from insolvia_api.api.errors import (
 )
 from insolvia_api.api.flask_app import create_flask_app
 from insolvia_api.api.routes import (
+    case_entities,
+    case_lifecycle,
+    case_summary,
+    cases,
     courts,
+    debtors,
     firm,
     firm_clients,
     firm_questionnaire,
     health,
     library_creditors,
     me,
+    notes,
     portal,
     portal_invitations,
     unsubscribe,
@@ -67,13 +73,19 @@ request_logger = logging.getLogger("insolvia_api.request")
 # One router per route module, in no meaningful order: FastAPI matches the
 # first route whose path AND method fit, and none of these overlap.
 ROUTERS = (
+    case_entities.router,
+    case_lifecycle.router,
+    case_summary.router,
+    cases.router,
     courts.router,
+    debtors.router,
     firm.router,
     firm_clients.router,
     firm_questionnaire.router,
     health.router,
     library_creditors.router,
     me.router,
+    notes.router,
     portal.router,
     portal_invitations.router,
     unsubscribe.router,

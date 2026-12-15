@@ -374,13 +374,27 @@ def test_create_starts_at_intake_even_if_asked_otherwise(client, asked):
     assert response.json()["status"] == "intake"
 
 
+@pytest.mark.parametrize("chapter", ["7", True])
+def test_a_chapter_of_the_wrong_json_type_is_refused_unconverted(client, chapter):
+    # The request model is strict (ADR 0031): "7" is never read as 7, nor
+    # true as 1. It answers in the model's own words rather than core's.
+    response = client.post(
+        "/v1/cases",
+        json={"chapter": chapter, "court": "flmb", "division": "tampa"},
+        headers=auth(ALICE),
+    )
+    assert response.status_code == 400
+    assert response.json() == {
+        "error": "ValidationError",
+        "message": "chapter: Input should be a valid integer",
+    }
+
+
 @pytest.mark.parametrize(
     ("payload", "field"),
     [
         ({"court": "flmb", "division": "tampa"}, "chapter"),
         ({"chapter": 9, "court": "flmb", "division": "tampa"}, "chapter"),
-        ({"chapter": "7", "court": "flmb", "division": "tampa"}, "chapter"),
-        ({"chapter": True, "court": "flmb", "division": "tampa"}, "chapter"),
         ({"chapter": 7}, "court"),
         ({"chapter": 7, "court": "   ", "division": "tampa"}, "court"),
         # A court the registry does not know is refused by name (#360).
