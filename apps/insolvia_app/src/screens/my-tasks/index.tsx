@@ -141,7 +141,7 @@ export function MyTasks({ membership }: { membership: FirmMembership }) {
                   {task.dueDate !== undefined ? (
                     <Text style={[styles.rowMetaText, muted]}>Due {task.dueDate}</Text>
                   ) : null}
-                  {task.formSeries !== undefined ? (
+                  {task.formSeries != null ? (
                     <Badge intent="neutral" size="sm">
                       {task.formSeries.toUpperCase()}
                     </Badge>

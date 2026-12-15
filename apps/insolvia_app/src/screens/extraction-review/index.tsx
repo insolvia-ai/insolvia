@@ -275,7 +275,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
   };
 
   const openSource = async (candidate: ExtractionCandidate) => {
-    if (candidate.documentId === undefined) {
+    if (candidate.documentId == null) {
       return;
     }
     setActionError(null);
@@ -323,18 +323,18 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
       // ADR 0023: "From the client", with the name the FIRM gave at
       // invitation — the server reads it from the binding, never a token.
       parts.push(
-        candidate.client === undefined
+        candidate.client == null
           ? 'From the client'
           : `From the client, ${candidate.client.displayName}`,
       );
-      if (candidate.question !== undefined) {
+      if (candidate.question != null) {
         parts.push(candidate.question.sectionTitle);
         parts.push(`for ${ROLE_LABELS[candidate.question.filingRole]}`);
       }
     } else {
       parts.push('Proposed by an agent');
     }
-    if (candidate.documentId !== undefined) {
+    if (candidate.documentId != null) {
       const name = documentNames[candidate.documentId];
       parts.push(name === undefined ? 'from an uploaded document' : `from ${name}`);
     }
@@ -391,14 +391,14 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
               >
                 <View style={styles.cardHeader}>
                   <Text style={[styles.cardTitle, ink]}>{label}</Text>
-                  {candidate.confidence !== undefined ? (
+                  {candidate.confidence != null ? (
                     <Badge intent={candidate.confidence >= 0.8 ? 'neutral' : 'warning'} size="sm">
                       {`${Math.round(candidate.confidence * 100)}% confident`}
                     </Badge>
                   ) : null}
                 </View>
                 <Text style={[styles.cardMeta, muted]}>{sourceLine(candidate)}</Text>
-                {candidate.question !== undefined ? (
+                {candidate.question != null ? (
                   <Text style={[styles.body, ink]}>{`Question: “${candidate.question.text}”`}</Text>
                 ) : null}
 

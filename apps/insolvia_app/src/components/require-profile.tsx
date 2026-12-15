@@ -66,7 +66,7 @@ export function RequireProfile({ children }: RequireProfileProps) {
   }
 
   const membership = state.principal.firm;
-  if (membership === undefined) {
+  if (membership == null) {
     // Signed in, in no firm: there is no row to write a name to, and
     // `RequireFirm` already owns the explanation for that state.
     return <>{children}</>;

@@ -81,7 +81,7 @@ export function DebtorFields({ body, onChange, errors }: DebtorFieldsProps) {
     (which: 'residence_address' | 'mailing_address') => (part: keyof Address, value: string) =>
       onChange({ ...body, [which]: { ...body[which], [part]: value } });
 
-  const setAlias = (id: string, part: keyof OtherName, value: string) =>
+  const setAlias = (id: string | null | undefined, part: keyof OtherName, value: string) =>
     onChange({
       ...body,
       other_names_used: (body.other_names_used ?? []).map((alias) =>
@@ -100,28 +100,28 @@ export function DebtorFields({ body, onChange, errors }: DebtorFieldsProps) {
         <TextField
           label="First name"
           path="name.given"
-          value={body.name?.given}
+          value={body.name?.given ?? undefined}
           onChangeText={(value) => setName('given', value)}
           errors={errors}
         />
         <TextField
           label="Middle name"
           path="name.middle"
-          value={body.name?.middle}
+          value={body.name?.middle ?? undefined}
           onChangeText={(value) => setName('middle', value)}
           errors={errors}
         />
         <TextField
           label="Last name"
           path="name.surname"
-          value={body.name?.surname}
+          value={body.name?.surname ?? undefined}
           onChangeText={(value) => setName('surname', value)}
           errors={errors}
         />
         <TextField
           label="Suffix"
           path="name.suffix"
-          value={body.name?.suffix}
+          value={body.name?.suffix ?? undefined}
           onChangeText={(value) => setName('suffix', value)}
           errors={errors}
         />
@@ -156,21 +156,21 @@ export function DebtorFields({ body, onChange, errors }: DebtorFieldsProps) {
             <TextField
               label="First name"
               path={`other_names_used[${index}].given`}
-              value={alias.given}
+              value={alias.given ?? undefined}
               onChangeText={(value) => setAlias(alias.id, 'given', value)}
               errors={errors}
             />
             <TextField
               label="Last name"
               path={`other_names_used[${index}].surname`}
-              value={alias.surname}
+              value={alias.surname ?? undefined}
               onChangeText={(value) => setAlias(alias.id, 'surname', value)}
               errors={errors}
             />
             <TextField
               label="Business name"
               path={`other_names_used[${index}].business_name`}
-              value={alias.business_name}
+              value={alias.business_name ?? undefined}
               onChangeText={(value) => setAlias(alias.id, 'business_name', value)}
               errors={errors}
             />
@@ -303,21 +303,21 @@ export function DebtorFields({ body, onChange, errors }: DebtorFieldsProps) {
         <TextField
           label="Phone"
           path="phone"
-          value={body.phone}
+          value={body.phone ?? undefined}
           onChangeText={(value) => onChange({ ...body, phone: value })}
           errors={errors}
         />
         <TextField
           label="Mobile"
           path="mobile"
-          value={body.mobile}
+          value={body.mobile ?? undefined}
           onChangeText={(value) => onChange({ ...body, mobile: value })}
           errors={errors}
         />
         <TextField
           label="Email"
           path="email"
-          value={body.email}
+          value={body.email ?? undefined}
           onChangeText={(value) => onChange({ ...body, email: value })}
           errors={errors}
         />
@@ -343,7 +343,7 @@ export function DebtorFields({ body, onChange, errors }: DebtorFieldsProps) {
           <TextField
             label="Explain"
             path="venue.explanation"
-            value={body.venue?.explanation}
+            value={body.venue?.explanation ?? undefined}
             onChangeText={(value) =>
               onChange({ ...body, venue: { ...body.venue, explanation: value } })
             }
@@ -448,7 +448,7 @@ function AddressFields({
   errors,
 }: {
   which: 'residence_address' | 'mailing_address';
-  address: Address | undefined;
+  address: Address | null | undefined;
   onChange: (part: keyof Address, value: string) => void;
   errors: Readonly<Record<string, string>>;
 }) {
@@ -466,7 +466,7 @@ function AddressFields({
           key={part}
           label={label}
           path={`${which}.${part}`}
-          value={address?.[part]}
+          value={address?.[part] ?? undefined}
           onChangeText={(value) => onChange(part, value)}
           errors={errors}
         />

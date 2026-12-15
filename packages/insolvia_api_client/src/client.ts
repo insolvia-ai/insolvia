@@ -4,164 +4,169 @@ import {
   ApiUnauthorizedException,
   ApiValidationException,
 } from './exceptions.ts';
+import * as v from 'valibot';
 import {
-  CASE_STATUSES,
-  DOCUMENT_STATUSES,
-  COUNSELING_EXEMPTIONS,
-  COUNSELING_STATUSES,
-  FILING_ROLES,
-  PROVENANCE_SOURCES,
-  TAX_ID_KINDS,
-  VENUE_BASES,
-  INCOME_COLUMNS,
-  MARITAL_FILING_STATUSES,
-  MEANS_TEST_FORMS,
-  MEANS_TEST_OUTCOMES,
-  PLAN_CLASSES,
-  PRESUMPTION_EXEMPTIONS,
-  PROSPECT_STAGES,
-  PORTAL_INPUT_TYPES,
-  QUESTIONNAIRE_SECTION_IDS,
-  SIGNATURE_PAGES_MODES,
-  addFirmUserRequestToJson,
-  calendarEventDraftToJson,
+  vAcceptJobRouteV1CasesCaseIdJobsPostResponse,
+  vAddFirmUserV1FirmUsersPostResponse,
+  vAddLibraryCreditorV1FirmCreditorsPostResponse,
+  vApplyChecklistRouteV1CasesCaseIdDocumentRequestsFromChecklistPostResponse,
+  vApproveFilingRouteV1CasesCaseIdFilingApprovalPostResponse,
+  vArchiveCaseV1CasesCaseIdArchivedPutResponse,
+  vCalculatePlanScenariosV1CasesCaseIdPlanCalculationPostResponse,
+  vCancelFilingApprovalV1CasesCaseIdFilingApprovalDeleteResponse,
+  vCandidate,
+  vCompleteDocumentRouteV1CasesCaseIdDocumentsDocumentIdCompletePostResponse,
+  vCopyCaseAsNewV1CasesCaseIdCopyPostResponse,
+  vCreateAnswerRouteV1PortalAnswersPostResponse,
+  vCreateCaseTaskV1CasesCaseIdTasksPostResponse,
+  vCreateClientV1FirmClientsPostResponse,
+  vCreateDocumentRouteV1CasesCaseIdDocumentsPostResponse,
+  vCreateNoteV1CasesCaseIdNotesPostResponse,
+  vCreateRequestRouteV1CasesCaseIdDocumentRequestsPostResponse,
+  vCreditorMatrixRouteV1CasesCaseIdCreditorMatrixGetResponse,
+  vDebtor,
+  vDocumentChecklist,
+  vDocumentUrlRouteV1CasesCaseIdDocumentsDocumentIdUrlGetResponse,
+  vEnrolFilingCredentialV1MeFilingCredentialsPostResponse,
+  vEvent,
+  vEventList,
+  vFilingSetRouteV1CasesCaseIdFilingSetGetResponse,
+  vFirmDirectoryV1FirmDirectoryGetResponse,
+  vFormPreviewRouteV1CasesCaseIdFormsFormPreviewGetResponse,
+  vGetClientV1FirmClientsClientIdGetResponse,
+  vGetJobRouteV1CasesCaseIdJobsJobIdGetResponse,
+  vHealthHealthGetResponse,
+  vInvitePortalClientV1CasesCaseIdPortalInvitationPostResponse,
+  vLiensRouteV1CasesCaseIdLiensGetResponse,
+  vLinkDebtorClientV1CasesCaseIdDebtorsFilingRoleClientPutResponse,
+  vListAnswersV1PortalAnswersGetResponse,
+  vListAssigneesV1CasesCaseIdAssigneesGetResponse,
+  vListCandidatesRouteV1CasesCaseIdExtractionCandidatesGetResponse,
+  vListCaseFormsRouteV1CasesCaseIdFormsGetResponse,
+  vListCaseTasksV1CasesCaseIdTasksGetResponse,
+  vListCasesV1CasesGetResponse,
+  vListClientCasesV1FirmClientsClientIdCasesGetResponse,
+  vListClientsV1FirmClientsGetResponse,
+  vListCourtsV1CourtsGetResponse,
+  vListDebtorsV1CasesCaseIdDebtorsGetResponse,
+  vListDocumentsRouteV1CasesCaseIdDocumentsGetResponse,
+  vListFilingCredentialsV1MeFilingCredentialsGetResponse,
+  vListFirmUsersV1FirmUsersGetResponse,
+  vListLibraryCreditorsV1FirmCreditorsGetResponse,
+  vListMyTasksV1MeTasksGetResponse,
+  vListNotesV1CasesCaseIdNotesGetResponse,
+  vListPacketsRouteV1CasesCaseIdPacketsGetResponse,
+  vListPortalClientsV1CasesCaseIdPortalClientsGetResponse,
+  vListRequestsRouteV1CasesCaseIdDocumentRequestsGetResponse,
+  vMergeClientV1FirmClientsClientIdMergePostResponse,
+  vMintCalendarTokenV1MeCalendarTokenPostResponse,
+  vOpenCaseV1CasesPostResponse,
+  vPacketUrlRouteV1CasesCaseIdPacketsPacketIdUrlGetResponse,
+  vPortalCompleteDocumentRouteV1PortalDocumentsDocumentIdCompletePostResponse,
+  vPortalCreateDocumentRouteV1PortalDocumentsPostResponse,
+  vPortalDocumentRequestsRouteV1PortalDocumentRequestsGetResponse,
+  vPortalMeV1PortalMeGetResponse,
+  vPortalQuestionnaireV1PortalQuestionnaireGetResponse,
+  vReadCalendarV1CalendarGetResponse,
+  vReadCaseSummaryV1CasesCaseIdSummaryGetResponse,
+  vReadCaseTaskV1CasesCaseIdTasksTaskIdGetResponse,
+  vReadCaseV1CasesCaseIdGetResponse,
+  vReadExemptionAnalysisV1CasesCaseIdExemptionAnalysisGetResponse,
+  vReadFilingApprovalV1CasesCaseIdFilingApprovalGetResponse,
+  vReadFilingAuthorizationV1MeFilingAuthorizationGetResponse,
+  vReadFirmV1FirmGetResponse,
+  vReadMeV1MeGetResponse,
+  vReadMeansTestV1CasesCaseIdMeansTestGetResponse,
+  vReadPlanCalculationV1CasesCaseIdPlanCalculationGetResponse,
+  vReadQuestionnaireV1FirmQuestionnaireGetResponse,
+  vReadStandardsV1CasesCaseIdStandardsGetResponse,
+  vReadStatusHistoryV1CasesCaseIdStatusHistoryGetResponse,
+  vReplaceNoteV1CasesCaseIdNotesNoteIdPutResponse,
+  vResetQuestionnaireV1FirmQuestionnaireDeleteResponse,
+  vResolveFilingRouteV1CasesCaseIdFilingsFilingIdResolutionPostResponse,
+  vReviewCandidateRouteV1CasesCaseIdExtractionCandidatesCandidateIdReviewPostResponse,
+  vRevokePortalClientV1CasesCaseIdPortalClientsSubjectDeleteResponse,
+  vSaveDebtorV1CasesCaseIdDebtorsFilingRolePutResponse,
+  vSaveQuestionnaireV1FirmQuestionnairePutResponse,
+  vSetClientStatusV1FirmClientsClientIdStatusPutResponse,
+  vSetProspectStageV1FirmClientsClientIdProspectStagePutResponse,
+  vSignFilingAuthorizationV1MeFilingAuthorizationPostResponse,
+  vSubmitWaitlistV1WaitlistPostResponse,
+  vUpdateAnswerV1PortalAnswersAnswerIdPutResponse,
+  vUpdateCaseTaskV1CasesCaseIdTasksTaskIdPatchResponse,
+  vUpdateCaseV1CasesCaseIdPatchResponse,
+  vUpdateClientV1FirmClientsClientIdPutResponse,
+  vUpdateFirmUserV1FirmUsersSubjectPatchResponse,
+  vUpdateFirmV1FirmPatchResponse,
+  vUpdateLibraryCreditorV1FirmCreditorsCreditorIdPutResponse,
+  vUpdateMeV1MePatchResponse,
+  vUpdateRequestRouteV1CasesCaseIdDocumentRequestsRequestIdPatchResponse,
+  vWithdrawAnswerV1PortalAnswersAnswerIdDeleteResponse,
+  vWithdrawFilingAuthorizationV1MeFilingAuthorizationDeleteResponse,
+} from './generated/valibot.gen.ts';
+import {
+  CASE_ENTITY_SCHEMAS,
+  caseEntityBodyToJson,
+  debtorBodyToJson,
   calendarWindowQuery,
-  caseEntityRequestToJson,
-  createCaseRequestToJson,
-  createDocumentRequestToJson,
-  createTaskRequestToJson,
-  firmClientDraftToJson,
   formPreviewQuery,
-  libraryCreditorDraftToJson,
   listCasesQuery,
   listMyTasksQuery,
-  noteRequestToJson,
-  outputOptionsRequestToJson,
-  putDebtorRequestToJson,
-  updateCaseChangesToJson,
-  updateFirmRequestToJson,
-  updateFirmUserRequestToJson,
-  updateMeRequestToJson,
-  updateTaskRequestToJson,
-  waitlistSubmissionToJson,
 } from './models.ts';
 import type {
   AddFirmUserRequest,
-  Address,
-  AssetExemptionClaim,
-  AssetExemptionFigures,
-  AssetLiens,
-  CandidateOrigin,
   CandidateStatus,
   Case,
   CaseAssignee,
-  CaseChapter,
   CaseCollection,
   CaseEntity,
-  ClientRole,
   InvitePortalClientRequest,
   PortalClient,
-  PortalClientStatus,
   PortalMe,
   FirmQuestionnaire,
-  FirmQuestionnaireSection,
   PortalQuestionnaire,
-  PortalQuestionnaireSection,
-  PortalQuestion,
   PortalAnswer,
   PortalAnswerValue,
   CreatePortalAnswerRequest,
-  CandidateQuestion,
-  QuestionnaireSectionId,
   SaveFirmQuestionnaireRequest,
   ProspectStage,
   CaseEntityRequest,
   CaseForm,
-  FilingChecklistItem,
-  FilingDocument,
-  FilingApproval,
-  FilingApprovalBasis,
-  FilingApprovalDocument,
   FilingApprovalView,
-  FilingConfirmation,
-  FilingHandBack,
-  FilingRecord,
-  FilingResolution,
   FilingResolutionRequest,
   FilingSet,
-  FilingSetBasis,
-  FilingSetCheck,
   CaseLiens,
   CaseMeansTest,
-  CaseProblem,
   CaseStandards,
-  CaseStatus,
   CaseStatusChange,
   CaseSummary,
-  CaseTotals,
-  ClaimLien,
   ExemptionAnalysis,
-  ExemptionElection,
-  ExemptionElectionOption,
-  ExemptionEntryAvailability,
-  ExemptionLookbacks,
-  ExemptionSet,
-  StatutoryLimitFigure,
-  CmiColumn,
-  CmiEntry,
-  CmiGap,
-  CmiLine,
-  CmiTrace,
-  HouseholdFigure,
-  MeansTestChapter13,
-  MeansTestLine,
-  MedianComparison,
-  LiquidationAsset,
   PlanCalculation,
-  PlanClass,
-  PlanPayoutRow,
-  PlanPoolClaim,
   PlanScenario,
   PlanScenarioRequest,
-  SourcedAmount,
-  PresumptionExemption,
   CreateCaseRequest,
   CreateDocumentRequest,
   CreateDocumentResult,
-  CreditCounseling,
   CreditorMatrix,
-  CreditorMatrixProblem,
   Debtor,
   Document,
   DocumentDownload,
-  DocumentStatus,
-  DocumentUpload,
-  CourtDistrict,
-  CourtDivision,
   CourtRegistry,
   ExtractionCandidate,
   FilingRole,
   Firm,
   FirmColleague,
-  FirmFeature,
   FirmClient,
   FirmClientCase,
   FirmClientDraft,
   FirmClientMerge,
   FirmClientStatus,
-  FirmMembership,
-  FirmRole,
-  FirmStatus,
   FirmUser,
-  FirmUserStatus,
-  FormMetric,
   FormPreview,
   FormPreviewOptions,
   HealthStatus,
   Job,
-  JobFailure,
   JobKind,
-  JobStatus,
   LibraryCreditor,
   LibraryCreditorDraft,
   FilingCredential,
@@ -176,53 +181,36 @@ import type {
   ListCasesOptions,
   ListCasesResult,
   ListMyTasksOptions,
-  LocalStandardsFigures,
-  NationalStandardsFigures,
   Note,
   NoteRequest,
-  NoticeParty,
-  OtherName,
-  OutputOptions,
   OutputOptionsRequest,
   Packet,
   PacketDownload,
-  PermissionLevel,
-  Letterhead,
-  PersonName,
   Principal,
-  ProvenanceEntry,
-  ProvenanceMap,
   PutDebtorRequest,
   ReviewCandidateRequest,
   ReviewedCandidate,
-  TaxIdView,
   Task,
   CreateTaskRequest,
-  SignatureBlock,
   UpdateCaseChanges,
   UpdateFirmRequest,
   UpdateFirmUserRequest,
   UpdateMeRequest,
   UpdateTaskRequest,
   UploadDocumentOptions,
-  Venue,
   WaitlistConfirmation,
   WaitlistSubmission,
 } from './models.ts';
 // Document request checklists (ADR 0023 PR 5) — their own import, so the
 // section reads as one unit.
-import { DOCUMENT_CHANNELS, DOCUMENT_REQUEST_STATUSES, newChecklistItemToJson } from './models.ts';
 import type {
   ApplyChecklistResult,
   CaseDocumentRequests,
-  ChecklistItem,
   CreatePortalDocumentRequest,
   CreatePortalDocumentResult,
   DocumentRequest,
-  DocumentRequestProgress,
   FirmDocumentChecklist,
   NewChecklistItem,
-  PortalDocumentRequest,
   PortalDocumentRequests,
   PortalUpload,
   SaveDocumentChecklistRequest,
@@ -344,13 +332,7 @@ export class InsolviaApiClient {
       method: 'GET',
       headers: ACCEPT_JSON_HEADERS,
     });
-    const decoded = await decodeExpected(response, 200);
-    return {
-      status: requireString(decoded, 'status'),
-      service: requireString(decoded, 'service'),
-      version: requireString(decoded, 'version'),
-      environment: requireString(decoded, 'environment'),
-    };
+    return decodeExpected(response, 200, vHealthHealthGetResponse);
   }
 
   /**
@@ -363,13 +345,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(`${this.#baseUrl}/v1/waitlist`, {
       method: 'POST',
       headers: JSON_HEADERS,
-      body: JSON.stringify(waitlistSubmissionToJson(submission)),
+      body: JSON.stringify(submission),
     });
-    const decoded = await decodeExpected(response, 201);
-    return {
-      id: requireString(decoded, 'id'),
-      submittedAt: requireString(decoded, 'submittedAt'),
-    };
+    return decodeExpected(response, 201, vSubmitWaitlistV1WaitlistPostResponse);
   }
 
   /**
@@ -390,20 +368,7 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    // `firm` is absent — not null — for a caller nobody has added to a firm
-    // yet. That is a state, not a failure: every other authenticated endpoint
-    // answers 403 for them, and this is the one that says so as an answer, so
-    // a client can render "ask your administrator" instead of an error screen.
-    const firm = optionalFirmMembership(decoded);
-    return {
-      subject: requireString(decoded, 'subject'),
-      username: requireNullableString(decoded, 'username'),
-      clientId: requireString(decoded, 'clientId'),
-      scopes: requireStringArray(decoded, 'scopes'),
-      expiresAt: requireNullableNumber(decoded, 'expiresAt'),
-      ...(firm === undefined ? {} : { firm }),
-    };
+    return decodeExpected(response, 200, vReadMeV1MeGetResponse);
   }
 
   /**
@@ -425,18 +390,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(`${this.#baseUrl}/v1/me`, {
       method: 'PATCH',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(updateMeRequestToJson(request)),
+      body: JSON.stringify(request),
     });
-    const decoded = await decodeExpected(response, 200);
-    const firm = optionalFirmMembership(decoded);
-    return {
-      subject: requireString(decoded, 'subject'),
-      username: requireNullableString(decoded, 'username'),
-      clientId: requireString(decoded, 'clientId'),
-      scopes: requireStringArray(decoded, 'scopes'),
-      expiresAt: requireNullableNumber(decoded, 'expiresAt'),
-      ...(firm === undefined ? {} : { firm }),
-    };
+    return decodeExpected(response, 200, vUpdateMeV1MePatchResponse);
   }
 
   /**
@@ -451,10 +407,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(`${this.#baseUrl}/v1/cases`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(createCaseRequestToJson(request)),
+      body: JSON.stringify(request),
     });
-    const decoded = await decodeExpected(response, 201);
-    return caseFromJson(decoded);
+    return decodeExpected(response, 201, vOpenCaseV1CasesPostResponse);
   }
 
   /**
@@ -473,13 +428,7 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    const cases = requireCaseArray(decoded, 'cases');
-    const nextCursor = optionalString(decoded, 'nextCursor');
-    // Built conditionally, not `{ cases, nextCursor }`: a present key with
-    // value `undefined` still shows up in `'nextCursor' in result`, and the
-    // contract requires the key to be genuinely absent on the last page.
-    return nextCursor === undefined ? { cases } : { cases, nextCursor };
+    return decodeExpected(response, 200, vListCasesV1CasesGetResponse);
   }
 
   /**
@@ -496,16 +445,16 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return caseFromJson(decoded);
+    return decodeExpected(response, 200, vReadCaseV1CasesCaseIdGetResponse);
   }
 
   /**
    * `PATCH /v1/cases/{caseId}` — change a subset of a case's fields.
    *
    * `changes` may hold any subset of {@link UpdateCaseChanges}; omitted
-   * keys mean "leave unchanged" and are never sent — see
-   * {@link updateCaseChangesToJson}. Returns the updated {@link Case} on 200.
+   * keys mean "leave unchanged" and are never sent (`JSON.stringify` drops
+   * an `undefined`; a `null` is sent, and clears). Returns the updated
+   * {@link Case} on 200.
    *
    * Like {@link getCase}, a 404 means unknown *or* not-owned; see that method's
    * note.
@@ -515,10 +464,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(`${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}`, {
       method: 'PATCH',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(updateCaseChangesToJson(changes)),
+      body: JSON.stringify(changes),
     });
-    const decoded = await decodeExpected(response, 200);
-    return caseFromJson(decoded);
+    return decodeExpected(response, 200, vUpdateCaseV1CasesCaseIdPatchResponse);
   }
 
   /**
@@ -564,13 +512,10 @@ export class InsolviaApiClient {
       body: JSON.stringify({
         kind,
         ...(documentId === undefined ? {} : { documentId }),
-        ...(outputOptions === undefined
-          ? {}
-          : { options: outputOptionsRequestToJson(outputOptions) }),
+        ...(outputOptions === undefined ? {} : { options: outputOptions }),
       }),
     });
-    const decoded = await decodeExpected(response, 202);
-    return jobFromJson(decoded);
+    return decodeExpected(response, 202, vAcceptJobRouteV1CasesCaseIdJobsPostResponse);
   }
 
   /**
@@ -586,8 +531,7 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return jobFromJson(decoded);
+    return decodeExpected(response, 200, vGetJobRouteV1CasesCaseIdJobsJobIdGetResponse);
   }
 
   /**
@@ -610,8 +554,12 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return requireCandidateArray(decoded, 'candidates');
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vListCandidatesRouteV1CasesCaseIdExtractionCandidatesGetResponse,
+    );
+    return decoded.candidates.map(withLocatorPage);
   }
 
   /**
@@ -645,12 +593,12 @@ export class InsolviaApiClient {
         ),
       },
     );
-    const decoded = await decodeExpected(response, 200);
-    const candidate = candidateFromJson(childObject(decoded, 'candidate'));
-    if (decoded.json.record === undefined) {
-      return { candidate };
-    }
-    return { candidate, record: childObject(decoded, 'record').json };
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vReviewCandidateRouteV1CasesCaseIdExtractionCandidatesCandidateIdReviewPostResponse,
+    );
+    return { ...decoded, candidate: withLocatorPage(decoded.candidate) };
   }
 
   /** `/v1/cases/{caseId}/extraction/candidates`, with the id encoded once. */
@@ -697,13 +645,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(this.#documentsUrl(caseId), {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(createDocumentRequestToJson(request)),
+      body: JSON.stringify(request),
     });
-    const decoded = await decodeExpected(response, 201);
-    return {
-      document: documentFromJson(childObject(decoded, 'document')),
-      upload: uploadFromJson(childObject(decoded, 'upload')),
-    };
+    return decodeExpected(response, 201, vCreateDocumentRouteV1CasesCaseIdDocumentsPostResponse);
   }
 
   /**
@@ -724,8 +668,12 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return requireDocumentArray(decoded, 'documents');
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vListDocumentsRouteV1CasesCaseIdDocumentsGetResponse,
+    );
+    return decoded.documents;
   }
 
   /**
@@ -746,12 +694,11 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return {
-      url: requireString(decoded, 'url'),
-      method: requireString(decoded, 'method'),
-      expiresAt: requireString(decoded, 'expiresAt'),
-    };
+    return decodeExpected(
+      response,
+      200,
+      vDocumentUrlRouteV1CasesCaseIdDocumentsDocumentIdUrlGetResponse,
+    );
   }
 
   /**
@@ -778,8 +725,12 @@ export class InsolviaApiClient {
       method: 'POST',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return documentFromJson(childObject(decoded, 'document'));
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vCompleteDocumentRouteV1CasesCaseIdDocumentsDocumentIdCompletePostResponse,
+    );
+    return decoded.document;
   }
 
   /**
@@ -903,7 +854,7 @@ export class InsolviaApiClient {
   async saveFirmDocumentChecklist(
     request: SaveDocumentChecklistRequest,
   ): Promise<FirmDocumentChecklist> {
-    return this.#checklistCall('PUT', { items: request.items.map(newChecklistItemToJson) });
+    return this.#checklistCall('PUT', request);
   }
 
   /** `DELETE /v1/firm/document-checklist` — back to the shipped default. Idempotent. */
@@ -913,7 +864,7 @@ export class InsolviaApiClient {
 
   async #checklistCall(
     method: 'GET' | 'PUT' | 'DELETE',
-    body?: Record<string, unknown>,
+    body?: SaveDocumentChecklistRequest,
   ): Promise<FirmDocumentChecklist> {
     const headers = await this.#protectedHeaders();
     const response = await this.#fetch(`${this.#baseUrl}/v1/firm/document-checklist`, {
@@ -921,7 +872,7 @@ export class InsolviaApiClient {
       headers: body === undefined ? headers : { ...headers, 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    return firmDocumentChecklistFromJson(await decodeExpected(response, 200));
+    return decodeExpected(response, 200, vDocumentChecklist);
   }
 
   /** `/v1/cases/{caseId}/document-requests`. */
@@ -940,7 +891,11 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    return caseDocumentRequestsFromJson(await decodeExpected(response, 200));
+    return decodeExpected(
+      response,
+      200,
+      vListRequestsRouteV1CasesCaseIdDocumentRequestsGetResponse,
+    );
   }
 
   /** `POST /v1/cases/{caseId}/document-requests` — ask for one more document. 201. */
@@ -949,9 +904,13 @@ export class InsolviaApiClient {
     const response = await this.#fetch(this.#documentRequestsUrl(caseId), {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(newChecklistItemToJson(item)),
+      body: JSON.stringify(item),
     });
-    return documentRequestFromJson(await decodeExpected(response, 201));
+    return decodeExpected(
+      response,
+      201,
+      vCreateRequestRouteV1CasesCaseIdDocumentRequestsPostResponse,
+    );
   }
 
   /**
@@ -965,8 +924,11 @@ export class InsolviaApiClient {
       method: 'POST',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return { ...caseDocumentRequestsFromJson(decoded), added: requireNumber(decoded, 'added') };
+    return decodeExpected(
+      response,
+      200,
+      vApplyChecklistRouteV1CasesCaseIdDocumentRequestsFromChecklistPostResponse,
+    );
   }
 
   /**
@@ -988,7 +950,11 @@ export class InsolviaApiClient {
         body: JSON.stringify({ status }),
       },
     );
-    return documentRequestFromJson(await decodeExpected(response, 200));
+    return decodeExpected(
+      response,
+      200,
+      vUpdateRequestRouteV1CasesCaseIdDocumentRequestsRequestIdPatchResponse,
+    );
   }
 
   /** `DELETE /v1/cases/{caseId}/document-requests/{requestId}` — 204; its documents stay. */
@@ -1012,23 +978,11 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return {
-      requests: requireArrayOf(
-        decoded,
-        'requests',
-        'PortalDocumentRequest',
-        (item): PortalDocumentRequest => ({
-          id: requireString(item, 'id'),
-          title: requireString(item, 'title'),
-          kind: requireString(item, 'kind'),
-          description: requireNullableString(item, 'description'),
-          status: requireChoice(item, 'status', DOCUMENT_REQUEST_STATUSES),
-          uploads: requireArrayOf(item, 'uploads', 'PortalUpload', portalUploadFromJson),
-        }),
-      ),
-      progress: documentRequestProgressFromJson(childObject(decoded, 'progress')),
-    };
+    return decodeExpected(
+      response,
+      200,
+      vPortalDocumentRequestsRouteV1PortalDocumentRequestsGetResponse,
+    );
   }
 
   /**
@@ -1050,11 +1004,7 @@ export class InsolviaApiClient {
         byteSize: request.byteSize,
       }),
     });
-    const decoded = await decodeExpected(response, 201);
-    return {
-      document: portalUploadFromJson(childObject(decoded, 'document')),
-      upload: uploadFromJson(childObject(decoded, 'upload')),
-    };
+    return decodeExpected(response, 201, vPortalCreateDocumentRouteV1PortalDocumentsPostResponse);
   }
 
   /**
@@ -1068,8 +1018,12 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/portal/documents/${encodeURIComponent(documentId)}/complete`,
       { method: 'POST', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return portalUploadFromJson(childObject(decoded, 'document'));
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vPortalCompleteDocumentRouteV1PortalDocumentsDocumentIdCompletePostResponse,
+    );
+    return decoded.document;
   }
 
   /**
@@ -1139,10 +1093,13 @@ export class InsolviaApiClient {
     const response = await this.#fetch(url, {
       method: 'PUT',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(putDebtorRequestToJson(debtor)),
+      body: JSON.stringify(debtorBodyToJson(debtor)),
     });
-    const decoded = await decodeExpectedOneOf(response, [200, 201]);
-    return debtorFromJson(decoded);
+    return decodeExpected(
+      response,
+      [200, 201],
+      vSaveDebtorV1CasesCaseIdDebtorsFilingRolePutResponse,
+    );
   }
 
   /**
@@ -1163,8 +1120,12 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/debtors`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return requireDebtorArray(decoded, 'debtors');
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vListDebtorsV1CasesCaseIdDebtorsGetResponse,
+    );
+    return decoded.debtors;
   }
 
   /**
@@ -1194,8 +1155,11 @@ export class InsolviaApiClient {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ client_id: clientId }),
     });
-    const decoded = await decodeExpectedOneOf(response, [200, 201]);
-    return debtorFromJson(decoded);
+    return decodeExpected(
+      response,
+      [200, 201],
+      vLinkDebtorClientV1CasesCaseIdDebtorsFilingRoleClientPutResponse,
+    );
   }
 
   /**
@@ -1242,8 +1206,7 @@ export class InsolviaApiClient {
     const headers = await this.#protectedHeaders();
     const url = `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/debtors/${encodeURIComponent(filingRole)}/${act}`;
     const response = await this.#fetch(url, { method: 'POST', headers });
-    const decoded = await decodeExpected(response, 200);
-    return debtorFromJson(decoded);
+    return decodeExpected(response, 200, vDebtor);
   }
 
   /**
@@ -1267,10 +1230,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(this.#collectionUrl(caseId, collection), {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(caseEntityRequestToJson(request)),
+      body: JSON.stringify(caseEntityBodyToJson(request)),
     });
-    const decoded = await decodeExpected(response, 201);
-    return caseEntityFromJson<C>(decoded);
+    return decodeExpected(response, 201, CASE_ENTITY_SCHEMAS[collection].entity);
   }
 
   /**
@@ -1291,8 +1253,7 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return requireCaseEntityArray<C>(decoded, collection);
+    return decodeExpected(response, 200, CASE_ENTITY_SCHEMAS[collection].list);
   }
 
   /**
@@ -1311,8 +1272,7 @@ export class InsolviaApiClient {
       `${this.#collectionUrl(caseId, collection)}/${encodeURIComponent(entityId)}`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return caseEntityFromJson<C>(decoded);
+    return decodeExpected(response, 200, CASE_ENTITY_SCHEMAS[collection].entity);
   }
 
   /**
@@ -1333,11 +1293,10 @@ export class InsolviaApiClient {
       {
         method: 'PUT',
         headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify(caseEntityRequestToJson(request)),
+        body: JSON.stringify(caseEntityBodyToJson(request)),
       },
     );
-    const decoded = await decodeExpected(response, 200);
-    return caseEntityFromJson<C>(decoded);
+    return decodeExpected(response, 200, CASE_ENTITY_SCHEMAS[collection].entity);
   }
 
   /**
@@ -1377,11 +1336,10 @@ export class InsolviaApiClient {
       {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify(noteRequestToJson(note)),
+        body: JSON.stringify(note),
       },
     );
-    const decoded = await decodeExpected(response, 201);
-    return noteFromJson(decoded);
+    return decodeExpected(response, 201, vCreateNoteV1CasesCaseIdNotesPostResponse);
   }
 
   /**
@@ -1397,8 +1355,8 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/notes`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return requireNoteArray(decoded, 'notes');
+    const decoded = await decodeExpected(response, 200, vListNotesV1CasesCaseIdNotesGetResponse);
+    return decoded.notes;
   }
 
   /**
@@ -1420,11 +1378,10 @@ export class InsolviaApiClient {
       {
         method: 'PUT',
         headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify(noteRequestToJson(note)),
+        body: JSON.stringify(note),
       },
     );
-    const decoded = await decodeExpected(response, 200);
-    return noteFromJson(decoded);
+    return decodeExpected(response, 200, vReplaceNoteV1CasesCaseIdNotesNoteIdPutResponse);
   }
 
   /**
@@ -1456,8 +1413,11 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/creditor-matrix`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return creditorMatrixFromJson(decoded);
+    return decodeExpected(
+      response,
+      200,
+      vCreditorMatrixRouteV1CasesCaseIdCreditorMatrixGetResponse,
+    );
   }
 
   /**
@@ -1480,8 +1440,7 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/summary`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return caseSummaryFromJson(decoded);
+    return decodeExpected(response, 200, vReadCaseSummaryV1CasesCaseIdSummaryGetResponse);
   }
 
   /**
@@ -1507,8 +1466,7 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/liens`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return caseLiensFromJson(decoded);
+    return decodeExpected(response, 200, vLiensRouteV1CasesCaseIdLiensGetResponse);
   }
 
   /**
@@ -1531,8 +1489,11 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/exemption-analysis`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return exemptionAnalysisFromJson(decoded);
+    return decodeExpected(
+      response,
+      200,
+      vReadExemptionAnalysisV1CasesCaseIdExemptionAnalysisGetResponse,
+    );
   }
 
   /**
@@ -1553,8 +1514,7 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/standards`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return caseStandardsFromJson(decoded);
+    return decodeExpected(response, 200, vReadStandardsV1CasesCaseIdStandardsGetResponse);
   }
 
   /**
@@ -1575,8 +1535,7 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/means-test`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return caseMeansTestFromJson(decoded);
+    return decodeExpected(response, 200, vReadMeansTestV1CasesCaseIdMeansTestGetResponse);
   }
 
   /**
@@ -1596,8 +1555,11 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/plan-calculation`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return planCalculationFromJson(decoded);
+    return decodeExpected(
+      response,
+      200,
+      vReadPlanCalculationV1CasesCaseIdPlanCalculationGetResponse,
+    );
   }
 
   /**
@@ -1619,14 +1581,18 @@ export class InsolviaApiClient {
         headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           scenarios: scenarios.map((scenario) => ({
-            ...(scenario.label === undefined ? {} : { label: scenario.label }),
-            plan: caseEntityRequestToJson(scenario.plan),
+            ...scenario,
+            plan: caseEntityBodyToJson(scenario.plan ?? {}),
           })),
         }),
       },
     );
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'scenarios', 'PlanScenario', planScenarioFromJson);
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vCalculatePlanScenariosV1CasesCaseIdPlanCalculationPostResponse,
+    );
+    return decoded.scenarios;
   }
 
   /**
@@ -1644,8 +1610,12 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return requirePacketArray(decoded, 'packets');
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vListPacketsRouteV1CasesCaseIdPacketsGetResponse,
+    );
+    return decoded.packets;
   }
 
   /**
@@ -1662,12 +1632,7 @@ export class InsolviaApiClient {
       `${this.#packetsUrl(caseId)}/${encodeURIComponent(packetId)}/url`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return {
-      url: requireString(decoded, 'url'),
-      method: requireString(decoded, 'method'),
-      expiresAt: requireString(decoded, 'expiresAt'),
-    };
+    return decodeExpected(response, 200, vPacketUrlRouteV1CasesCaseIdPacketsPacketIdUrlGetResponse);
   }
 
   /** `/v1/cases/{caseId}/packets`, with the id encoded exactly once. */
@@ -1692,8 +1657,12 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/forms`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'forms', 'CaseForm', caseFormFromJson);
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vListCaseFormsRouteV1CasesCaseIdFormsGetResponse,
+    );
+    return decoded.forms;
   }
 
   /**
@@ -1711,7 +1680,7 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/filing-set`,
       { method: 'GET', headers },
     );
-    return filingSetFromJson(await decodeExpected(response, 200));
+    return decodeExpected(response, 200, vFilingSetRouteV1CasesCaseIdFilingSetGetResponse);
   }
 
   /**
@@ -1728,7 +1697,7 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/filing-approval`,
       { method: 'GET', headers },
     );
-    return filingApprovalViewFromJson(await decodeExpected(response, 200));
+    return decodeExpected(response, 200, vReadFilingApprovalV1CasesCaseIdFilingApprovalGetResponse);
   }
 
   /**
@@ -1759,7 +1728,11 @@ export class InsolviaApiClient {
         body: JSON.stringify(body),
       },
     );
-    return filingApprovalViewFromJson(await decodeExpected(response, 201));
+    return decodeExpected(
+      response,
+      201,
+      vApproveFilingRouteV1CasesCaseIdFilingApprovalPostResponse,
+    );
   }
 
   /**
@@ -1774,7 +1747,11 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/filing-approval`,
       { method: 'DELETE', headers },
     );
-    return filingApprovalViewFromJson(await decodeExpected(response, 200));
+    return decodeExpected(
+      response,
+      200,
+      vCancelFilingApprovalV1CasesCaseIdFilingApprovalDeleteResponse,
+    );
   }
 
   /**
@@ -1796,17 +1773,7 @@ export class InsolviaApiClient {
     resolution: FilingResolutionRequest,
   ): Promise<FilingApprovalView> {
     const headers = await this.#protectedHeaders();
-    const body: Record<string, string | boolean> = {
-      outcome: resolution.outcome,
-      docket_checked: true,
-    };
-    if (resolution.outcome === 'filed') {
-      body.case_number = resolution.caseNumber;
-      body.filed_at = resolution.filedAt;
-      if (resolution.confirmationDocumentId !== undefined) {
-        body.confirmation_document_id = resolution.confirmationDocumentId;
-      }
-    }
+    const body = { ...resolution, docket_checked: true };
     const response = await this.#fetch(
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/filings/${encodeURIComponent(
         filingId,
@@ -1817,7 +1784,11 @@ export class InsolviaApiClient {
         body: JSON.stringify(body),
       },
     );
-    return filingApprovalViewFromJson(await decodeExpected(response, 200));
+    return decodeExpected(
+      response,
+      200,
+      vResolveFilingRouteV1CasesCaseIdFilingsFilingIdResolutionPostResponse,
+    );
   }
 
   /**
@@ -1851,8 +1822,7 @@ export class InsolviaApiClient {
     const query = formPreviewQuery(options).toString();
     const url = `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/forms/${encodeURIComponent(form)}/preview${query === '' ? '' : `?${query}`}`;
     const response = await this.#fetch(url, { method: 'GET', headers });
-    const decoded = await decodeExpected(response, 200);
-    return formPreviewFromJson(decoded);
+    return decodeExpected(response, 200, vFormPreviewRouteV1CasesCaseIdFormsFormPreviewGetResponse);
   }
 
   /**
@@ -1878,8 +1848,7 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return firmFromJson(decoded);
+    return decodeExpected(response, 200, vReadFirmV1FirmGetResponse);
   }
 
   /**
@@ -1895,10 +1864,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(`${this.#baseUrl}/v1/firm`, {
       method: 'PATCH',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(updateFirmRequestToJson(request)),
+      body: JSON.stringify(request),
     });
-    const decoded = await decodeExpected(response, 200);
-    return firmFromJson(decoded);
+    return decodeExpected(response, 200, vUpdateFirmV1FirmPatchResponse);
   }
 
   /**
@@ -1914,7 +1882,7 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    return firmQuestionnaireFromJson(await decodeExpected(response, 200));
+    return decodeExpected(response, 200, vReadQuestionnaireV1FirmQuestionnaireGetResponse);
   }
 
   /**
@@ -1928,15 +1896,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(`${this.#baseUrl}/v1/firm/questionnaire`, {
       method: 'PUT',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        sections: request.sections.map((section) => ({
-          id: section.id,
-          enabled: section.enabled,
-          instructions: section.instructions,
-        })),
-      }),
+      body: JSON.stringify(request),
     });
-    return firmQuestionnaireFromJson(await decodeExpected(response, 200));
+    return decodeExpected(response, 200, vSaveQuestionnaireV1FirmQuestionnairePutResponse);
   }
 
   /**
@@ -1950,7 +1912,7 @@ export class InsolviaApiClient {
       method: 'DELETE',
       headers,
     });
-    return firmQuestionnaireFromJson(await decodeExpected(response, 200));
+    return decodeExpected(response, 200, vResetQuestionnaireV1FirmQuestionnaireDeleteResponse);
   }
 
   /**
@@ -1975,15 +1937,8 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'people', 'FirmColleague', (element) => ({
-      subject: requireString(element, 'subject'),
-      firstName: requireString(element, 'firstName'),
-      lastName: requireString(element, 'lastName'),
-      displayName: requireString(element, 'displayName'),
-      role: requireFirmRole(element, 'role'),
-      signatureBlock: nullableSignatureBlock(element, 'signatureBlock'),
-    }));
+    const decoded = await decodeExpected(response, 200, vFirmDirectoryV1FirmDirectoryGetResponse);
+    return decoded.people;
   }
 
   /**
@@ -1999,12 +1954,7 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return {
-      releaseId: requireString(decoded, 'releaseId'),
-      effectiveDate: requireString(decoded, 'effectiveDate'),
-      districts: requireArrayOf(decoded, 'districts', 'CourtDistrict', courtDistrictFromJson),
-    };
+    return decodeExpected(response, 200, vListCourtsV1CourtsGetResponse);
   }
 
   /**
@@ -2020,8 +1970,8 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'users', 'FirmUser', firmUserFromJson);
+    const decoded = await decodeExpected(response, 200, vListFirmUsersV1FirmUsersGetResponse);
+    return decoded.users;
   }
 
   /**
@@ -2043,10 +1993,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(`${this.#baseUrl}/v1/firm/users`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(addFirmUserRequestToJson(request)),
+      body: JSON.stringify(request),
     });
-    const decoded = await decodeExpected(response, 201);
-    return firmUserFromJson(decoded);
+    return decodeExpected(response, 201, vAddFirmUserV1FirmUsersPostResponse);
   }
 
   /**
@@ -2069,10 +2018,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(this.#firmUserUrl(subject), {
       method: 'PATCH',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(updateFirmUserRequestToJson(request)),
+      body: JSON.stringify(request),
     });
-    const decoded = await decodeExpected(response, 200);
-    return firmUserFromJson(decoded);
+    return decodeExpected(response, 200, vUpdateFirmUserV1FirmUsersSubjectPatchResponse);
   }
 
   /**
@@ -2108,8 +2056,12 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/portal/clients`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'clients', 'PortalClient', portalClientFromJson);
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vListPortalClientsV1CasesCaseIdPortalClientsGetResponse,
+    );
+    return decoded.clients;
   }
 
   /**
@@ -2129,21 +2081,19 @@ export class InsolviaApiClient {
     request: InvitePortalClientRequest,
   ): Promise<PortalClient> {
     const headers = await this.#protectedHeaders();
-    const body: Record<string, unknown> = {
-      email: request.email,
-      displayName: request.displayName,
-    };
-    if (request.roles !== undefined) body.roles = [...request.roles];
     const response = await this.#fetch(
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/portal/invitation`,
       {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify(request),
       },
     );
-    const decoded = await decodeExpected(response, 201);
-    return portalClientFromJson(decoded);
+    return decodeExpected(
+      response,
+      201,
+      vInvitePortalClientV1CasesCaseIdPortalInvitationPostResponse,
+    );
   }
 
   /**
@@ -2170,8 +2120,11 @@ export class InsolviaApiClient {
       method: 'DELETE',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return portalClientFromJson(decoded);
+    return decodeExpected(
+      response,
+      200,
+      vRevokePortalClientV1CasesCaseIdPortalClientsSubjectDeleteResponse,
+    );
   }
 
   /**
@@ -2186,25 +2139,7 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    const firm = optionalObject(decoded, 'firm');
-    if (firm === undefined) {
-      throw malformedField(decoded, 'firm', 'object');
-    }
-    const matter = optionalObject(decoded, 'case');
-    if (matter === undefined) {
-      throw malformedField(decoded, 'case', 'object');
-    }
-    return {
-      subject: requireString(decoded, 'subject'),
-      displayName: requireString(decoded, 'displayName'),
-      roles: requireClientRoles(decoded, 'roles'),
-      firm: { name: requireString(firm, 'name') },
-      case: {
-        chapter: requireCaseChapter(matter, 'chapter'),
-        stage: requireCaseStatus(matter, 'stage'),
-      },
-    };
+    return decodeExpected(response, 200, vPortalMeV1PortalMeGetResponse);
   }
 
   /**
@@ -2219,20 +2154,7 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return {
-      sections: requireArrayOf(
-        decoded,
-        'sections',
-        'PortalQuestionnaireSection',
-        (section): PortalQuestionnaireSection => ({
-          id: requireQuestionnaireSectionId(section, 'id'),
-          title: requireString(section, 'title'),
-          instructions: requireString(section, 'instructions'),
-          questions: requireArrayOf(section, 'questions', 'PortalQuestion', portalQuestionFromJson),
-        }),
-      ),
-    };
+    return decodeExpected(response, 200, vPortalQuestionnaireV1PortalQuestionnaireGetResponse);
   }
 
   /**
@@ -2247,8 +2169,8 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'answers', 'PortalAnswer', portalAnswerFromJson);
+    const decoded = await decodeExpected(response, 200, vListAnswersV1PortalAnswersGetResponse);
+    return decoded.answers;
   }
 
   /**
@@ -2265,13 +2187,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(`${this.#baseUrl}/v1/portal/answers`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        questionId: request.questionId,
-        ...(request.filingRole === undefined ? {} : { filingRole: request.filingRole }),
-        value: request.value,
-      }),
+      body: JSON.stringify(request),
     });
-    return portalAnswerFromJson(await decodeExpected(response, 201));
+    return decodeExpected(response, 201, vCreateAnswerRouteV1PortalAnswersPostResponse);
   }
 
   /**
@@ -2286,7 +2204,7 @@ export class InsolviaApiClient {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ value }),
     });
-    return portalAnswerFromJson(await decodeExpected(response, 200));
+    return decodeExpected(response, 200, vUpdateAnswerV1PortalAnswersAnswerIdPutResponse);
   }
 
   /**
@@ -2299,7 +2217,7 @@ export class InsolviaApiClient {
       method: 'DELETE',
       headers,
     });
-    return portalAnswerFromJson(await decodeExpected(response, 200));
+    return decodeExpected(response, 200, vWithdrawAnswerV1PortalAnswersAnswerIdDeleteResponse);
   }
 
   /** `/v1/portal/answers/{answerId}`, with the id encoded once. */
@@ -2335,8 +2253,12 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'creditors', 'LibraryCreditor', libraryCreditorFromJson);
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vListLibraryCreditorsV1FirmCreditorsGetResponse,
+    );
+    return decoded.creditors;
   }
 
   /**
@@ -2350,10 +2272,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(`${this.#baseUrl}/v1/firm/creditors`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(libraryCreditorDraftToJson(draft)),
+      body: JSON.stringify(caseEntityBodyToJson(draft)),
     });
-    const decoded = await decodeExpected(response, 201);
-    return libraryCreditorFromJson(decoded);
+    return decodeExpected(response, 201, vAddLibraryCreditorV1FirmCreditorsPostResponse);
   }
 
   /**
@@ -2369,10 +2290,13 @@ export class InsolviaApiClient {
     const response = await this.#fetch(this.#libraryCreditorUrl(id), {
       method: 'PUT',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(libraryCreditorDraftToJson(draft)),
+      body: JSON.stringify(caseEntityBodyToJson(draft)),
     });
-    const decoded = await decodeExpected(response, 200);
-    return libraryCreditorFromJson(decoded);
+    return decodeExpected(
+      response,
+      200,
+      vUpdateLibraryCreditorV1FirmCreditorsCreditorIdPutResponse,
+    );
   }
 
   /**
@@ -2407,8 +2331,12 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'credentials', 'FilingCredential', filingCredentialFromJson);
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vListFilingCredentialsV1MeFilingCredentialsGetResponse,
+    );
+    return decoded.credentials;
   }
 
   /**
@@ -2420,19 +2348,12 @@ export class InsolviaApiClient {
    */
   async enrolFilingCredential(enrolment: FilingCredentialEnrolment): Promise<FilingCredential> {
     const headers = await this.#protectedHeaders();
-    const body: Record<string, unknown> = {
-      login: enrolment.login,
-      password: enrolment.password,
-      totp_seed: enrolment.totp_seed,
-    };
-    if (enrolment.courts !== undefined) body.courts = enrolment.courts;
     const response = await this.#fetch(`${this.#baseUrl}/v1/me/filing-credentials`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(enrolment),
     });
-    const decoded = await decodeExpected(response, 201);
-    return filingCredentialFromJson(decoded);
+    return decodeExpected(response, 201, vEnrolFilingCredentialV1MeFilingCredentialsPostResponse);
   }
 
   /**
@@ -2464,7 +2385,11 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    return filingAuthorizationFromJson(await decodeExpected(response, 200));
+    return decodeExpected(
+      response,
+      200,
+      vReadFilingAuthorizationV1MeFilingAuthorizationGetResponse,
+    );
   }
 
   /**
@@ -2484,7 +2409,11 @@ export class InsolviaApiClient {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ text_version: text.version, text_digest: text.digest }),
     });
-    return filingAuthorizationFromJson(await decodeExpected(response, 201));
+    return decodeExpected(
+      response,
+      201,
+      vSignFilingAuthorizationV1MeFilingAuthorizationPostResponse,
+    );
   }
 
   /**
@@ -2498,7 +2427,13 @@ export class InsolviaApiClient {
       method: 'DELETE',
       headers,
     });
-    return requireNumber(await decodeExpected(response, 200), 'credentials_revoked');
+    return (
+      await decodeExpected(
+        response,
+        200,
+        vWithdrawFilingAuthorizationV1MeFilingAuthorizationDeleteResponse,
+      )
+    ).credentials_revoked;
   }
 
   // -------------------------------------------------------------------------
@@ -2523,8 +2458,8 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'clients', 'FirmClient', firmClientFromJson);
+    const decoded = await decodeExpected(response, 200, vListClientsV1FirmClientsGetResponse);
+    return decoded.clients;
   }
 
   /**
@@ -2541,10 +2476,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(`${this.#baseUrl}/v1/firm/clients`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(firmClientDraftToJson(draft)),
+      body: JSON.stringify({ name: {}, ...caseEntityBodyToJson(draft) }),
     });
-    const decoded = await decodeExpected(response, 201);
-    return firmClientFromJson(decoded);
+    return decodeExpected(response, 201, vCreateClientV1FirmClientsPostResponse);
   }
 
   /**
@@ -2554,8 +2488,7 @@ export class InsolviaApiClient {
   async getFirmClient(id: string): Promise<FirmClient> {
     const headers = await this.#protectedHeaders();
     const response = await this.#fetch(this.#firmClientUrl(id), { method: 'GET', headers });
-    const decoded = await decodeExpected(response, 200);
-    return firmClientFromJson(decoded);
+    return decodeExpected(response, 200, vGetClientV1FirmClientsClientIdGetResponse);
   }
 
   /**
@@ -2568,10 +2501,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(this.#firmClientUrl(id), {
       method: 'PUT',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(firmClientDraftToJson(draft)),
+      body: JSON.stringify({ name: {}, ...caseEntityBodyToJson(draft) }),
     });
-    const decoded = await decodeExpected(response, 200);
-    return firmClientFromJson(decoded);
+    return decodeExpected(response, 200, vUpdateClientV1FirmClientsClientIdPutResponse);
   }
 
   /**
@@ -2587,8 +2519,11 @@ export class InsolviaApiClient {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ prospect_stage: stage }),
     });
-    const decoded = await decodeExpected(response, 200);
-    return firmClientFromJson(decoded);
+    return decodeExpected(
+      response,
+      200,
+      vSetProspectStageV1FirmClientsClientIdProspectStagePutResponse,
+    );
   }
 
   /**
@@ -2604,8 +2539,7 @@ export class InsolviaApiClient {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
     });
-    const decoded = await decodeExpected(response, 200);
-    return firmClientFromJson(decoded);
+    return decodeExpected(response, 200, vSetClientStatusV1FirmClientsClientIdStatusPutResponse);
   }
 
   /**
@@ -2623,8 +2557,12 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'cases', 'FirmClientCase', firmClientCaseFromJson);
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vListClientCasesV1FirmClientsClientIdCasesGetResponse,
+    );
+    return decoded.cases;
   }
 
   /**
@@ -2649,11 +2587,7 @@ export class InsolviaApiClient {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ merged_client_id: mergedId }),
     });
-    const decoded = await decodeExpected(response, 200);
-    return {
-      client: firmClientFromJson(requireObject(decoded, 'client')),
-      merged: firmClientFromJson(requireObject(decoded, 'merged')),
-    };
+    return decodeExpected(response, 200, vMergeClientV1FirmClientsClientIdMergePostResponse);
   }
 
   // -------------------------------------------------------------------------
@@ -2672,8 +2606,8 @@ export class InsolviaApiClient {
   async #listEvents(caseId: string | null): Promise<readonly CalendarEvent[]> {
     const headers = await this.#protectedHeaders();
     const response = await this.#fetch(this.#eventsUrl(caseId), { method: 'GET', headers });
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'events', 'CalendarEvent', calendarEventFromJson);
+    const decoded = await decodeExpected(response, 200, vEventList);
+    return decoded.events;
   }
 
   async #addEvent(caseId: string | null, draft: CalendarEventDraft): Promise<CalendarEvent> {
@@ -2681,9 +2615,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(this.#eventsUrl(caseId), {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(calendarEventDraftToJson(draft)),
+      body: JSON.stringify(draft),
     });
-    return calendarEventFromJson(await decodeExpected(response, 201));
+    return decodeExpected(response, 201, vEvent);
   }
 
   async #updateEvent(
@@ -2695,9 +2629,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(this.#eventsUrl(caseId, eventId), {
       method: 'PUT',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(calendarEventDraftToJson(draft)),
+      body: JSON.stringify(draft),
     });
-    return calendarEventFromJson(await decodeExpected(response, 200));
+    return decodeExpected(response, 200, vEvent);
   }
 
   async #dismissEvent(
@@ -2711,7 +2645,7 @@ export class InsolviaApiClient {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ dismissed }),
     });
-    return calendarEventFromJson(await decodeExpected(response, 200));
+    return decodeExpected(response, 200, vEvent);
   }
 
   async #removeEvent(caseId: string | null, eventId: string): Promise<void> {
@@ -2804,12 +2738,7 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/calendar?${calendarWindowQuery(options).toString()}`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return {
-      from: requireString(decoded, 'from'),
-      to: requireString(decoded, 'to'),
-      events: requireArrayOf(decoded, 'events', 'CalendarEvent', calendarEventFromJson),
-    };
+    return decodeExpected(response, 200, vReadCalendarV1CalendarGetResponse);
   }
 
   /**
@@ -2824,13 +2753,12 @@ export class InsolviaApiClient {
       method: 'POST',
       headers,
     });
-    const decoded = await decodeExpected(response, 201);
-    const feedPath = requireString(decoded, 'feedPath');
-    return {
-      token: requireString(decoded, 'token'),
-      feedPath,
-      feedUrl: `${this.#baseUrl}${feedPath}`,
-    };
+    const decoded = await decodeExpected(
+      response,
+      201,
+      vMintCalendarTokenV1MeCalendarTokenPostResponse,
+    );
+    return { ...decoded, feedUrl: `${this.#baseUrl}${decoded.feedPath}` };
   }
 
   /** `DELETE /v1/me/calendar-token` — revoke the feed; 404 when there is none. */
@@ -2853,16 +2781,12 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/status-history`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'history', 'CaseStatusChange', (element) =>
-      definedMembers<CaseStatusChange>({
-        changedAt: requireString(element, 'changedAt'),
-        changedBy: requireString(element, 'changedBy'),
-        fromStatus: requireCaseStatus(element, 'fromStatus'),
-        toStatus: requireCaseStatus(element, 'toStatus'),
-        filingId: optionalString(element, 'filingId'),
-      }),
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vReadStatusHistoryV1CasesCaseIdStatusHistoryGetResponse,
     );
+    return decoded.history;
   }
 
   /**
@@ -2880,8 +2804,7 @@ export class InsolviaApiClient {
         body: JSON.stringify({ archived }),
       },
     );
-    const decoded = await decodeExpected(response, 200);
-    return caseFromJson(decoded);
+    return decodeExpected(response, 200, vArchiveCaseV1CasesCaseIdArchivedPutResponse);
   }
 
   /**
@@ -2912,8 +2835,7 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/copy`,
       { method: 'POST', headers },
     );
-    const decoded = await decodeExpected(response, 201);
-    return caseFromJson(decoded);
+    return decodeExpected(response, 201, vCopyCaseAsNewV1CasesCaseIdCopyPostResponse);
   }
 
   /** `/v1/cases/{caseId}/assignees/{subject}`, each segment encoded once. */
@@ -2937,12 +2859,12 @@ export class InsolviaApiClient {
       `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/assignees`,
       { method: 'GET', headers },
     );
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'assignees', 'CaseAssignee', (element) => ({
-      subject: requireString(element, 'subject'),
-      assignedAt: requireString(element, 'assignedAt'),
-      assignedBy: requireString(element, 'assignedBy'),
-    }));
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vListAssigneesV1CasesCaseIdAssigneesGetResponse,
+    );
+    return decoded.assignees;
   }
 
   /**
@@ -3009,10 +2931,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(this.#tasksUrl(caseId), {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(createTaskRequestToJson(request)),
+      body: JSON.stringify(request),
     });
-    const decoded = await decodeExpected(response, 201);
-    return taskFromJson(decoded);
+    return decodeExpected(response, 201, vCreateCaseTaskV1CasesCaseIdTasksPostResponse);
   }
 
   /**
@@ -3023,8 +2944,12 @@ export class InsolviaApiClient {
   async listTasks(caseId: string): Promise<readonly Task[]> {
     const headers = await this.#protectedHeaders();
     const response = await this.#fetch(this.#tasksUrl(caseId), { method: 'GET', headers });
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'tasks', 'Task', taskFromJson);
+    const decoded = await decodeExpected(
+      response,
+      200,
+      vListCaseTasksV1CasesCaseIdTasksGetResponse,
+    );
+    return decoded.tasks;
   }
 
   /** `GET /v1/cases/{caseId}/tasks/{taskId}` — one task. 404 if it, its case, or the case's firm is not the caller's. */
@@ -3034,8 +2959,7 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return taskFromJson(decoded);
+    return decodeExpected(response, 200, vReadCaseTaskV1CasesCaseIdTasksTaskIdGetResponse);
   }
 
   /**
@@ -3051,10 +2975,9 @@ export class InsolviaApiClient {
     const response = await this.#fetch(this.#taskUrl(caseId, taskId), {
       method: 'PATCH',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(updateTaskRequestToJson(request)),
+      body: JSON.stringify(request),
     });
-    const decoded = await decodeExpected(response, 200);
-    return taskFromJson(decoded);
+    return decodeExpected(response, 200, vUpdateCaseTaskV1CasesCaseIdTasksTaskIdPatchResponse);
   }
 
   /** `DELETE /v1/cases/{caseId}/tasks/{taskId}` — remove a task. Answers 204 with no body. */
@@ -3088,8 +3011,8 @@ export class InsolviaApiClient {
       method: 'GET',
       headers,
     });
-    const decoded = await decodeExpected(response, 200);
-    return requireArrayOf(decoded, 'tasks', 'Task', taskFromJson);
+    const decoded = await decodeExpected(response, 200, vListMyTasksV1MeTasksGetResponse);
+    return decoded.tasks;
   }
 }
 
@@ -3128,24 +3051,6 @@ type JsonBody =
   | { readonly kind: 'not-json' }
   | { readonly kind: 'not-object' };
 
-/** A response whose body was read once, kept raw alongside its parse. */
-interface DecodedResponse {
-  readonly statusCode: number;
-  readonly body: string;
-  readonly json: JsonObject;
-  /**
-   * The dotted path of the object {@link json} sits at within the response
-   * body, or `undefined` at the top level. Only {@link malformedField} reads
-   * it, so a top-level read's message is unchanged.
-   *
-   * It exists for debtors, whose fields nest three deep. The API keys its own
-   * 400 bodies and its provenance map by exactly these dotted paths, so
-   * reporting `residence_address.city` rather than a bare `city` means a
-   * decode failure and a server-side complaint name the same thing.
-   */
-  readonly path?: string | undefined;
-}
-
 function parseJsonBody(body: string): JsonBody {
   let decoded: unknown;
   try {
@@ -3160,53 +3065,48 @@ function parseJsonBody(body: string): JsonBody {
 }
 
 /**
- * Decodes `response` as a JSON object when its status is `expectedStatus`;
- * otherwise maps the failure to a typed exception.
- */
-async function decodeExpected(
-  response: Response,
-  expectedStatus: number,
-): Promise<DecodedResponse> {
-  return decodeExpectedOneOf(response, [expectedStatus]);
-}
-
-/**
- * {@link decodeExpected} for an endpoint with more than one success status —
- * today only `putDebtor`, which is 201 on create and 200 on update.
+ * Reads `response` when its status is one of `expected`, and validates the
+ * body against `schema` — the generated validator for that operation's
+ * success response in services/api's OpenAPI spec. Otherwise maps the
+ * failure to a typed exception.
  *
  * The statuses are ENUMERATED rather than matched as a range. "Any 2xx" would
  * accept a 204 or a 202 that some proxy produced without ever reaching the
  * endpoint, and the failure would then surface as a malformed body rather than
  * as the unexpected status it is.
+ *
+ * A body that is not what the spec says is an {@link ApiException} naming the
+ * path and the expected type — never the value, which may be case data.
  */
-async function decodeExpectedOneOf(
+async function decodeExpected<S extends v.GenericSchema>(
   response: Response,
-  expectedStatuses: readonly number[],
-): Promise<DecodedResponse> {
+  expected: number | readonly number[],
+  schema: S,
+): Promise<v.InferOutput<S>> {
   // Read once, as text: the raw body has to survive onto the exception, and
   // a response body can only be consumed a single time.
   const body = await response.text();
   const statusCode = response.status;
-  if (!expectedStatuses.includes(statusCode)) {
+  if (!(typeof expected === 'number' ? [expected] : expected).includes(statusCode)) {
     throw errorFor(statusCode, body);
   }
-  const parsed = parseJsonBody(body);
-  switch (parsed.kind) {
-    case 'object':
-      return { statusCode, body, json: parsed.value };
-    case 'not-json':
-      throw new ApiException({
-        statusCode,
-        body,
-        message: 'response body was not valid JSON',
-      });
-    case 'not-object':
-      throw new ApiException({
-        statusCode,
-        body,
-        message: 'response body was not a JSON object',
-      });
+  let json: unknown;
+  try {
+    json = JSON.parse(body);
+  } catch {
+    throw new ApiException({ statusCode, body, message: 'response body was not valid JSON' });
   }
+  const result = v.safeParse(schema, json);
+  if (!result.success) {
+    const issue = result.issues[0];
+    const path = v.getDotPath(issue) ?? '(body)';
+    throw new ApiException({
+      statusCode,
+      body,
+      message: `response body did not match the API spec at "${path}": expected ${issue.expected ?? issue.kind}`,
+    });
+  }
+  return result.output;
 }
 
 /**
@@ -3305,2567 +3205,8 @@ function toStringMap(source: JsonObject): Record<string, string> {
   return result;
 }
 
-/**
- * Reads a required string field, failing loudly rather than handing back an
- * `undefined` typed as `string` — the trap a bare cast would set here, since
- * a TypeScript cast is erased and checks nothing at runtime.
- */
-function requireString(response: DecodedResponse, key: string): string {
-  const value = response.json[key];
-  if (typeof value !== 'string') {
-    throw malformedField(response, key, 'string');
-  }
-  return value;
-}
-
-/**
- * Like {@link requireString}, but the API is allowed to send JSON `null` —
- * which stays `null` rather than becoming `undefined`, so the model keeps
- * mirroring the wire. A *missing* key is still a contract violation.
- */
-function requireNullableString(response: DecodedResponse, key: string): string | null {
-  const value = response.json[key];
-  if (value === null) {
-    return null;
-  }
-  if (typeof value !== 'string') {
-    throw malformedField(response, key, 'string-or-null');
-  }
-  return value;
-}
-
-/** A nullable JSON number. `NaN`/`Infinity` cannot appear in JSON. */
-function requireNullableNumber(response: DecodedResponse, key: string): number | null {
-  const value = response.json[key];
-  if (value === null) {
-    return null;
-  }
-  if (typeof value !== 'number') {
-    throw malformedField(response, key, 'number-or-null');
-  }
-  return value;
-}
-
-/** An array whose every element must be a string — checked, not cast. */
-function requireStringArray(response: DecodedResponse, key: string): readonly string[] {
-  const value = response.json[key];
-  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) {
-    throw malformedField(response, key, 'string[]');
-  }
-  return value as readonly string[];
-}
-
-/**
- * The one place a "the API sent something else" failure is built, so every
- * reader reports it the same way. The field *name* appears in the message;
- * the field value never does — one of these readers will one day sit over a
- * token or a case field, and a message is a thing that gets logged.
- */
-function malformedField(response: DecodedResponse, key: string, expected: string): ApiException {
-  const path = response.path === undefined ? key : `${response.path}.${key}`;
-  return new ApiException({
-    statusCode: response.statusCode,
-    body: response.body,
-    message: `response body was missing the ${expected} field "${path}"`,
-  });
-}
-
-/**
- * Like {@link requireString}, but the field is allowed to be **absent**
- * entirely, in which case the result is `undefined` — never `null`. Used for
- * {@link ListCasesResult.nextCursor}, which the API omits rather than nulling
- * on the last page.
- */
-function optionalString(response: DecodedResponse, key: string): string | undefined {
-  const value = response.json[key];
-  if (value === undefined) {
-    return undefined;
-  }
-  if (typeof value !== 'string') {
-    throw malformedField(response, key, 'string');
-  }
-  return value;
-}
-
-/**
- * An optional flat string-to-string map (the pin maps: `formRevisions`) —
- * `undefined` when absent, checked per entry rather than cast when present.
- */
-function optionalStringRecord(
-  response: DecodedResponse,
-  key: string,
-): Readonly<Record<string, string>> | undefined {
-  const value = response.json[key];
-  if (value === undefined) {
-    return undefined;
-  }
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw malformedField(response, key, 'Record<string, string>');
-  }
-  const record: Record<string, string> = {};
-  for (const [entryKey, entryValue] of Object.entries(value)) {
-    if (typeof entryValue !== 'string') {
-      throw malformedField(response, `${key}.${entryKey}`, 'string');
-    }
-    record[entryKey] = entryValue;
-  }
-  return record;
-}
-
-/** A required field that must be one of the four valid case chapters. */
-function requireCaseChapter(response: DecodedResponse, key: string): CaseChapter {
-  const value = response.json[key];
-  if (value === 7 || value === 11 || value === 12 || value === 13) {
-    return value;
-  }
-  throw malformedField(response, key, 'one of 7 | 11 | 12 | 13');
-}
-
-/** A required field that must be one of {@link CASE_STATUSES}. */
-function requireCaseStatus(response: DecodedResponse, key: string): CaseStatus {
-  return requireChoice(response, key, CASE_STATUSES);
-}
-
-function requireQuestionnaireSectionId(
-  response: DecodedResponse,
-  key: string,
-): QuestionnaireSectionId {
-  return requireChoice(response, key, QUESTIONNAIRE_SECTION_IDS);
-}
-
-/** The staff view of the questionnaire config — every section. */
-function firmQuestionnaireFromJson(response: DecodedResponse): FirmQuestionnaire {
-  return {
-    isDefault: requireBoolean(response, 'isDefault'),
-    updatedAt: requireNullableString(response, 'updatedAt'),
-    updatedBy: requireNullableString(response, 'updatedBy'),
-    sections: requireArrayOf(
-      response,
-      'sections',
-      'FirmQuestionnaireSection',
-      (section): FirmQuestionnaireSection => ({
-        id: requireQuestionnaireSectionId(section, 'id'),
-        title: requireString(section, 'title'),
-        covers: requireString(section, 'covers'),
-        switchable: requireBoolean(section, 'switchable'),
-        enabled: requireBoolean(section, 'enabled'),
-        instructions: requireNullableString(section, 'instructions'),
-        defaultInstructions: requireString(section, 'defaultInstructions'),
-      }),
-    ),
-  };
-}
-
-function requireExemptionSet(response: DecodedResponse, key: string): ExemptionSet {
-  const value = response.json[key];
-  if (value === 'state_and_federal_nonbankruptcy' || value === 'federal') {
-    return value;
-  }
-  throw malformedField(response, key, 'one of "state_and_federal_nonbankruptcy" | "federal"');
-}
-
-/** {@link requireExemptionSet}, but absent is allowed — the pre-election case. */
-function optionalExemptionSet(response: DecodedResponse, key: string): ExemptionSet | undefined {
-  return response.json[key] === undefined ? undefined : requireExemptionSet(response, key);
-}
-
-/** {@link requireExemptionSet}, but JSON `null` is allowed and stays `null`. */
-function requireNullableExemptionSet(response: DecodedResponse, key: string): ExemptionSet | null {
-  return response.json[key] === null ? null : requireExemptionSet(response, key);
-}
-
-/**
- * Decodes a {@link Case} from a response body: `{"id", "chapter", "district",
- * "status", "createdAt", "updatedAt"}`. Shared by every `/v1/cases` endpoint
- * that returns a single case, and by {@link requireCaseArray} for the list
- * endpoint's page of cases.
- */
-function caseFromJson(response: DecodedResponse): Case {
-  // The pins are absent (never null) until packet assembly writes them —
-  // mirroring `case_json` in core/cases.py — so both stay optional here.
-  const formRevisions = optionalStringRecord(response, 'formRevisions');
-  const constantsSetId = optionalString(response, 'constantsSetId');
-  // Likewise absent until the 106C election is made (issue #346).
-  const exemptionSet = optionalExemptionSet(response, 'exemptionSet');
-  // The deadline anchors (issue 14.6 / #358): absent until recorded.
-  const filedAt = optionalString(response, 'filedAt');
-  const meeting341At = optionalString(response, 'meeting341At');
-  // The registry reference is absent — never null — on a case written before
-  // the court registry existed (issue #360); `district` is always there.
-  const court = optionalString(response, 'court');
-  const division = optionalString(response, 'division');
-  return {
-    id: requireString(response, 'id'),
-    createdBy: requireString(response, 'createdBy'),
-    chapter: requireCaseChapter(response, 'chapter'),
-    district: requireString(response, 'district'),
-    ...(court === undefined ? {} : { court }),
-    ...(division === undefined ? {} : { division }),
-    status: requireCaseStatus(response, 'status'),
-    createdAt: requireString(response, 'createdAt'),
-    updatedAt: requireString(response, 'updatedAt'),
-    ...(formRevisions === undefined ? {} : { formRevisions }),
-    ...(constantsSetId === undefined ? {} : { constantsSetId }),
-    ...(exemptionSet === undefined ? {} : { exemptionSet }),
-    ...(filedAt === undefined ? {} : { filedAt }),
-    ...(meeting341At === undefined ? {} : { meeting341At }),
-    // The lifecycle (issue #355): each absent until set.
-    ...definedMembers<Partial<Case>>({
-      caseNumber: optionalString(response, 'caseNumber'),
-      judge: optionalString(response, 'judge'),
-      trustee: optionalString(response, 'trustee'),
-      officeFileNumber: optionalString(response, 'officeFileNumber'),
-      archivedAt: optionalString(response, 'archivedAt'),
-      archivedBy: optionalString(response, 'archivedBy'),
-    }),
-  };
-}
-
-function calendarEventFromJson(response: DecodedResponse): CalendarEvent {
-  return {
-    id: requireString(response, 'id'),
-    case_id: optionalString(response, 'case_id'),
-    title: requireString(response, 'title'),
-    description: optionalString(response, 'description'),
-    start: requireString(response, 'start'),
-    end: requireString(response, 'end'),
-    all_day: requireBoolean(response, 'all_day'),
-    location: optionalString(response, 'location'),
-    attendees: requireStringArray(response, 'attendees'),
-    generated: requireBoolean(response, 'generated'),
-    rule_id: optionalString(response, 'rule_id'),
-    rule_citation: optionalString(response, 'rule_citation'),
-    dismissed: requireBoolean(response, 'dismissed'),
-    created_by: requireString(response, 'created_by'),
-    created_at: requireString(response, 'created_at'),
-    updated_at: requireString(response, 'updated_at'),
-  };
-}
-
-/** A required field that must be a registered job kind. */
-function requireJobKind(response: DecodedResponse, key: string): JobKind {
-  const value = response.json[key];
-  if (
-    value === 'echo' ||
-    value === 'packet_assembly' ||
-    value === 'petition_review' ||
-    value === 'document_extraction'
-  ) {
-    return value;
-  }
-  throw malformedField(
-    response,
-    key,
-    "one of 'echo' | 'packet_assembly' | 'petition_review' | 'document_extraction'",
-  );
-}
-
-/** A required field that must be one of the four job statuses. */
-function requireJobStatus(response: DecodedResponse, key: string): JobStatus {
-  const value = response.json[key];
-  if (value === 'queued' || value === 'running' || value === 'succeeded' || value === 'failed') {
-    return value;
-  }
-  throw malformedField(response, key, 'one of "queued" | "running" | "succeeded" | "failed"');
-}
-
-/**
- * Decodes an {@link OutputOptions} from a nested `options` object — issue
- * 13.11's wire shape (`output_options_json`), every field required except
- * `forms` (absent, never an empty array, when every filed form was included).
- */
-function outputOptionsFromJson(response: DecodedResponse): OutputOptions {
-  return definedMembers<OutputOptions>({
-    draftWatermark: requireBoolean(response, 'draftWatermark'),
-    printDate: requireBoolean(response, 'printDate'),
-    signaturePages: requireChoice(response, 'signaturePages', SIGNATURE_PAGES_MODES),
-    signElectronically: requireBoolean(response, 'signElectronically'),
-    amendedOnly: requireBoolean(response, 'amendedOnly'),
-    forms: optionalStringArray(response, 'forms'),
-  });
-}
-
-/**
- * Decodes a {@link Job} from a response body. Shared by both
- * `/v1/cases/{caseId}/jobs` endpoints. `failure` and `result` are absent
- * unless set (never `null`) — mirroring `job_json` in
- * services/api/src/insolvia_api/core/jobs.py — so both stay optional here;
- * `options` (issue 13.11) is likewise absent except on the options-scoped
- * kinds (`packet_assembly`).
- */
-function jobFromJson(response: DecodedResponse): Job {
-  let failure: JobFailure | undefined;
-  if (response.json.failure !== undefined) {
-    const child = childObject(response, 'failure');
-    failure = {
-      category: requireString(child, 'category'),
-      message: requireString(child, 'message'),
-    };
-  }
-  let result: Readonly<Record<string, unknown>> | undefined;
-  if (response.json.result !== undefined) {
-    result = childObject(response, 'result').json;
-  }
-  const documentId = optionalString(response, 'documentId');
-  const options = optionalObject(response, 'options');
-  const job: Job = {
-    id: requireString(response, 'id'),
-    kind: requireJobKind(response, 'kind'),
-    status: requireJobStatus(response, 'status'),
-    createdBy: requireString(response, 'createdBy'),
-    attempts: requireNumber(response, 'attempts'),
-    createdAt: requireString(response, 'createdAt'),
-    updatedAt: requireString(response, 'updatedAt'),
-    ...(documentId === undefined ? {} : { documentId }),
-    ...(options === undefined ? {} : { options: outputOptionsFromJson(options) }),
-    ...(failure === undefined ? {} : { failure }),
-    ...(result === undefined ? {} : { result }),
-  };
-  return job;
-}
-
-const CANDIDATE_STATUSES: readonly CandidateStatus[] = [
-  'pending',
-  'accepted',
-  'corrected',
-  'rejected',
-  'withdrawn',
-];
-
-function requireCandidateStatus(response: DecodedResponse, key: string): CandidateStatus {
-  const value = response.json[key];
-  if (typeof value !== 'string' || !(CANDIDATE_STATUSES as readonly string[]).includes(value)) {
-    throw malformedField(response, key, 'CandidateStatus');
-  }
-  return value as CandidateStatus;
-}
-
-function candidateOriginFromJson(response: DecodedResponse): CandidateOrigin {
-  const channel = requireString(response, 'channel');
-  if (channel !== 'extraction' && channel !== 'mcp' && channel !== 'client') {
-    throw malformedField(response, 'channel', "'extraction' | 'mcp' | 'client'");
-  }
-  return {
-    channel,
-    clientId: requireString(response, 'clientId'),
-    subject: requireString(response, 'subject'),
-  };
-}
-
-/** Decodes one {@link ExtractionCandidate} from `candidate_json`'s shape. */
-function candidateFromJson(response: DecodedResponse): ExtractionCandidate {
-  const documentId = optionalString(response, 'documentId');
-  const note = optionalString(response, 'note');
-  const confirmedBy = optionalString(response, 'confirmedBy');
-  const confirmedAt = optionalString(response, 'confirmedAt');
-  const resultingRecordId = optionalString(response, 'resultingRecordId');
-  let confidence: number | undefined;
-  if (response.json.confidence !== undefined) {
-    const value = response.json.confidence;
-    if (typeof value !== 'number') {
-      throw malformedField(response, 'confidence', 'number');
-    }
-    confidence = value;
-  }
-  // The locator is the provenance vocabulary's shape ({document_id, page});
-  // only the page is surfaced — the document id already rides `documentId`.
-  let locatorPage: number | undefined;
-  if (response.json.locator !== undefined) {
-    const page = childObject(response, 'locator').json.page;
-    if (page !== undefined) {
-      if (typeof page !== 'number') {
-        throw malformedField(response, 'locator', '{ page?: number }');
-      }
-      locatorPage = page;
-    }
-  }
-  let correctedPayload: Readonly<Record<string, unknown>> | undefined;
-  if (response.json.correctedPayload !== undefined) {
-    correctedPayload = childObject(response, 'correctedPayload').json;
-  }
-  // A client's portal answer (ADR 0023 PR 4) names its question and who
-  // the firm says gave it.
-  const question =
-    response.json.question === undefined
-      ? undefined
-      : candidateQuestionFromJson(childObject(response, 'question'));
-  const client =
-    response.json.client === undefined
-      ? undefined
-      : { displayName: requireString(childObject(response, 'client'), 'displayName') };
-  return {
-    ...(question === undefined ? {} : { question }),
-    ...(client === undefined ? {} : { client }),
-    id: requireString(response, 'id'),
-    entityType: requireString(response, 'entityType'),
-    status: requireCandidateStatus(response, 'status'),
-    payload: childObject(response, 'payload').json,
-    origin: candidateOriginFromJson(childObject(response, 'origin')),
-    createdAt: requireString(response, 'createdAt'),
-    updatedAt: requireString(response, 'updatedAt'),
-    ...(documentId === undefined ? {} : { documentId }),
-    ...(confidence === undefined ? {} : { confidence }),
-    ...(locatorPage === undefined ? {} : { locatorPage }),
-    ...(note === undefined ? {} : { note }),
-    ...(confirmedBy === undefined ? {} : { confirmedBy }),
-    ...(confirmedAt === undefined ? {} : { confirmedAt }),
-    ...(correctedPayload === undefined ? {} : { correctedPayload }),
-    ...(resultingRecordId === undefined ? {} : { resultingRecordId }),
-  };
-}
-
-/** {@link requireCaseArray} for candidates — per-element, checked, not cast. */
-function requireCandidateArray(
-  response: DecodedResponse,
-  key: string,
-): readonly ExtractionCandidate[] {
-  const value = response.json[key];
-  if (!Array.isArray(value)) {
-    throw malformedField(response, key, 'ExtractionCandidate[]');
-  }
-  return value.map((item, index) => {
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-      throw malformedField(response, `${key}[${index}]`, 'object');
-    }
-    return candidateFromJson({
-      statusCode: response.statusCode,
-      body: response.body,
-      json: item as JsonObject,
-    });
-  });
-}
-
-/**
- * An array field whose every element must decode as a {@link Case} — checked
- * per-element, not cast. Each element borrows the parent response's
- * `statusCode`/`body` so a malformed-element exception still carries the raw
- * page body for diagnostics.
- */
-function requireCaseArray(response: DecodedResponse, key: string): readonly Case[] {
-  const value = response.json[key];
-  if (!Array.isArray(value)) {
-    throw malformedField(response, key, 'Case[]');
-  }
-  return value.map((item, index) => {
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-      throw malformedField(response, `${key}[${index}]`, 'object');
-    }
-    return caseFromJson({
-      statusCode: response.statusCode,
-      body: response.body,
-      json: item as JsonObject,
-    });
-  });
-}
-
-/** A required whole-number field. `NaN`/`Infinity` cannot appear in JSON. */
-function requireNumber(response: DecodedResponse, key: string): number {
-  const value = response.json[key];
-  if (typeof value !== 'number') {
-    throw malformedField(response, key, 'number');
-  }
-  return value;
-}
-
-/**
- * A nested JSON object, returned as a {@link DecodedResponse} of its own so
- * every reader above works against it unchanged. It borrows the parent's
- * `statusCode`/`body`, so a failure inside still reports the whole response —
- * the same trick {@link requireCaseArray} uses per element.
- */
-function childObject(response: DecodedResponse, key: string): DecodedResponse {
-  const value = response.json[key];
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw malformedField(response, key, 'object');
-  }
-  return {
-    statusCode: response.statusCode,
-    body: response.body,
-    json: value as JsonObject,
-  };
-}
-
-/**
- * A field holding an object of string-to-string, with **no assumption about
- * which keys are in it** — the shape {@link DocumentUpload.headers} needs.
- *
- * Every value is checked rather than cast: an unchecked map would let a
- * non-string through as a header value, and `String(undefined)` in an HTTP
- * header is the kind of failure that surfaces as an unexplained 403 from S3
- * rather than as a decode error here.
- */
-function requireStringRecord(
-  response: DecodedResponse,
-  key: string,
-): Readonly<Record<string, string>> {
-  const value = response.json[key];
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw malformedField(response, key, 'object');
-  }
-  const result: Record<string, string> = {};
-  for (const [name, item] of Object.entries(value as JsonObject)) {
-    if (typeof item !== 'string') {
-      throw malformedField(response, `${key}.${name}`, 'string');
-    }
-    result[name] = item;
-  }
-  return result;
-}
-
-/**
- * A required field that must be one of the two valid document statuses.
- *
- * Checked against the runtime {@link DOCUMENT_STATUSES} array the
- * {@link DocumentStatus} type is derived from, so the check and the type
- * cannot disagree. Strict, unlike this decoder's treatment of `kind` and
- * `contentType`: {@link Document} explains why this one field earns it.
- */
-function requireDocumentStatus(response: DecodedResponse, key: string): DocumentStatus {
-  const value = response.json[key];
-  if (typeof value === 'string' && (DOCUMENT_STATUSES as readonly string[]).includes(value)) {
-    return value as DocumentStatus;
-  }
-  throw malformedField(
-    response,
-    key,
-    `one of ${DOCUMENT_STATUSES.map((status) => `"${status}"`).join(' | ')}`,
-  );
-}
-
-/**
- * Decodes a {@link Document} from `document_json`'s eight fields. Shared by
- * the create, complete and list endpoints.
- */
-function documentFromJson(response: DecodedResponse): Document {
-  return {
-    id: requireString(response, 'id'),
-    caseId: requireString(response, 'caseId'),
-    kind: requireString(response, 'kind'),
-    fileName: requireString(response, 'fileName'),
-    contentType: requireString(response, 'contentType'),
-    byteSize: requireNumber(response, 'byteSize'),
-    uploadedAt: requireString(response, 'uploadedAt'),
-    status: requireDocumentStatus(response, 'status'),
-    channel: requireChoice(response, 'channel', DOCUMENT_CHANNELS),
-    requestId: requireNullableString(response, 'requestId'),
-  };
-}
-
-/** Decodes the `upload` block of a create response. */
-function uploadFromJson(response: DecodedResponse): DocumentUpload {
-  return {
-    url: requireString(response, 'url'),
-    method: requireString(response, 'method'),
-    headers: requireStringRecord(response, 'headers'),
-    expiresAt: requireString(response, 'expiresAt'),
-  };
-}
-
-/** `documents.portal_document_json` — a client's own upload, no case id. */
-function portalUploadFromJson(response: DecodedResponse): PortalUpload {
-  return {
-    id: requireString(response, 'id'),
-    requestId: requireNullableString(response, 'requestId'),
-    fileName: requireString(response, 'fileName'),
-    contentType: requireString(response, 'contentType'),
-    byteSize: requireNumber(response, 'byteSize'),
-    uploadedAt: requireString(response, 'uploadedAt'),
-    status: requireDocumentStatus(response, 'status'),
-  };
-}
-
-function checklistItemFromJson(response: DecodedResponse): ChecklistItem {
-  return {
-    title: requireString(response, 'title'),
-    kind: requireString(response, 'kind'),
-    description: requireNullableString(response, 'description'),
-  };
-}
-
-/** `document_requests.checklist_json`. */
-function firmDocumentChecklistFromJson(response: DecodedResponse): FirmDocumentChecklist {
-  return {
-    isDefault: requireBoolean(response, 'isDefault'),
-    updatedAt: requireNullableString(response, 'updatedAt'),
-    updatedBy: requireNullableString(response, 'updatedBy'),
-    items: requireArrayOf(response, 'items', 'ChecklistItem', checklistItemFromJson),
-    defaultItems: requireArrayOf(response, 'defaultItems', 'ChecklistItem', checklistItemFromJson),
-  };
-}
-
-/** `document_requests.request_json`. */
-function documentRequestFromJson(response: DecodedResponse): DocumentRequest {
-  return {
-    id: requireString(response, 'id'),
-    caseId: requireString(response, 'caseId'),
-    title: requireString(response, 'title'),
-    kind: requireString(response, 'kind'),
-    description: requireNullableString(response, 'description'),
-    status: requireChoice(response, 'status', DOCUMENT_REQUEST_STATUSES),
-    documentIds: requireStringArray(response, 'documentIds'),
-    createdAt: requireString(response, 'createdAt'),
-    updatedAt: requireString(response, 'updatedAt'),
-    receivedAt: requireNullableString(response, 'receivedAt'),
-  };
-}
-
-function documentRequestProgressFromJson(response: DecodedResponse): DocumentRequestProgress {
-  return {
-    total: requireNumber(response, 'total'),
-    received: requireNumber(response, 'received'),
-    outstanding: requireNumber(response, 'outstanding'),
-    waived: requireNumber(response, 'waived'),
-  };
-}
-
-/** `document_requests.requests_json` — the requests and their progress. */
-function caseDocumentRequestsFromJson(response: DecodedResponse): CaseDocumentRequests {
-  return {
-    requests: requireArrayOf(response, 'requests', 'DocumentRequest', documentRequestFromJson),
-    progress: documentRequestProgressFromJson(childObject(response, 'progress')),
-  };
-}
-
-/**
- * Decodes a {@link Task} — `schemas/tasks.Task`'s exact shape. The optional string
- * members are absent, never null, exactly when unset on the record; `done`
- * and `overdue` are always present.
- */
-function taskFromJson(response: DecodedResponse): Task {
-  return definedMembers<Task>({
-    id: requireString(response, 'id'),
-    caseId: requireString(response, 'caseId'),
-    subject: requireString(response, 'subject'),
-    description: optionalString(response, 'description'),
-    dueDate: optionalString(response, 'dueDate'),
-    assigneeSubject: optionalString(response, 'assigneeSubject'),
-    formSeries: optionalString(response, 'formSeries'),
-    done: requireBoolean(response, 'done'),
-    overdue: requireBoolean(response, 'overdue'),
-    completedAt: optionalString(response, 'completedAt'),
-    createdAt: requireString(response, 'createdAt'),
-    updatedAt: requireString(response, 'updatedAt'),
-    createdBy: requireString(response, 'createdBy'),
-  });
-}
-
-/** {@link requireCaseArray} for documents — per-element, checked, not cast. */
-function requireDocumentArray(response: DecodedResponse, key: string): readonly Document[] {
-  const value = response.json[key];
-  if (!Array.isArray(value)) {
-    throw malformedField(response, key, 'Document[]');
-  }
-  return value.map((item, index) => {
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-      throw malformedField(response, `${key}[${index}]`, 'object');
-    }
-    return documentFromJson({
-      statusCode: response.statusCode,
-      body: response.body,
-      json: item as JsonObject,
-    });
-  });
-}
-
-/**
- * Decodes a {@link Packet} from a response body — `packet_json` in
- * services/api/src/insolvia_api/core/packets.py, every field required.
- */
-function packetFromJson(response: DecodedResponse): Packet {
-  return {
-    id: requireString(response, 'id'),
-    caseId: requireString(response, 'caseId'),
-    jobId: requireString(response, 'jobId'),
-    fileName: requireString(response, 'fileName'),
-    contentType: requireString(response, 'contentType'),
-    byteSize: requireNumber(response, 'byteSize'),
-    sha256: requireString(response, 'sha256'),
-    formRevisions: requireStringRecord(response, 'formRevisions'),
-    constantsSetId: requireString(response, 'constantsSetId'),
-    creditorCount: requireNumber(response, 'creditorCount'),
-    createdBy: requireString(response, 'createdBy'),
-    createdAt: requireString(response, 'createdAt'),
-    options: outputOptionsFromJson(childObject(response, 'options')),
-  };
-}
-
-/**
- * Decodes a {@link FormMetric} — `form_metric_json`'s exact shape, every
- * field required (the server omits the whole member rather than sending a
- * partial one — see {@link caseFormFromJson}).
- */
-function formMetricFromJson(response: DecodedResponse): FormMetric {
-  const kind = requireString(response, 'kind');
-  if (kind !== 'count' && kind !== 'total') {
-    throw malformedField(response, 'kind', "'count' | 'total'");
-  }
-  return { kind, value: requireString(response, 'value') };
-}
-
-/**
- * Decodes a {@link CaseForm} — one row of `GET /v1/cases/{caseId}/forms`.
- * `metric` is absent, never null, for a form the hub defines no metric for.
- */
-function caseFormFromJson(response: DecodedResponse): CaseForm {
-  const metric = optionalObject(response, 'metric');
-  return definedMembers<CaseForm>({
-    series: requireString(response, 'series'),
-    form: requireString(response, 'form'),
-    title: requireString(response, 'title'),
-    officialNumber: requireString(response, 'officialNumber'),
-    metric: metric === undefined ? undefined : formMetricFromJson(metric),
-    problems: requireArrayOf(response, 'problems', 'CaseProblem', caseProblemFromJson),
-    openTaskCount: requireNumber(response, 'openTaskCount'),
-  });
-}
-
-function requireOneOf<const T extends string>(
-  response: DecodedResponse,
-  key: string,
-  allowed: readonly T[],
-): T {
-  const value = requireString(response, key);
-  if (!(allowed as readonly string[]).includes(value)) {
-    throw malformedField(response, key, allowed.map((a) => `'${a}'`).join(' | '));
-  }
-  return value as T;
-}
-
-const FILING_SET_BASES: readonly FilingSetBasis[] = ['court', 'court_unverified', 'default'];
-
-function filingSetCheckFromJson(response: DecodedResponse): FilingSetCheck {
-  return {
-    check: requireOneOf(response, 'check', ['size', 'text_layer', 'page_size']),
-    outcome: requireOneOf(response, 'outcome', ['pass', 'fail', 'warn', 'unmeasured']),
-    message: requireString(response, 'message'),
-  };
-}
-
-function filingDocumentFromJson(response: DecodedResponse): FilingDocument {
-  return definedMembers<FilingDocument>({
-    key: requireString(response, 'key'),
-    title: requireString(response, 'title'),
-    fileName: requireString(response, 'fileName'),
-    source: requireOneOf(response, 'source', ['packet', 'outside']),
-    handling: requireOneOf(response, 'handling', ['file', 'own_event', 'restricted', 'not_filed']),
-    checks: requireArrayOf(response, 'checks', 'FilingSetCheck', filingSetCheckFromJson),
-    note: optionalString(response, 'note'),
-  });
-}
-
-function filingChecklistItemFromJson(response: DecodedResponse): FilingChecklistItem {
-  return definedMembers<FilingChecklistItem>({
-    id: requireString(response, 'id'),
-    status: requireOneOf(response, 'status', ['ready', 'missing', 'action', 'confirm']),
-    title: requireString(response, 'title'),
-    detail: requireString(response, 'detail'),
-    link: optionalString(response, 'link'),
-  });
-}
-
-/**
- * Decodes a {@link FilingSet} — `filing_set_json` in
- * services/api api/routes/filing_set.py: `court`, `court.divisionName` and
- * `packet` absent, never null, when there is none.
- */
-function filingSetFromJson(response: DecodedResponse): FilingSet {
-  const court = optionalObject(response, 'court');
-  const packet = optionalObject(response, 'packet');
-  return definedMembers<FilingSet>({
-    court:
-      court === undefined
-        ? undefined
-        : definedMembers<NonNullable<FilingSet['court']>>({
-            code: requireString(court, 'code'),
-            name: requireString(court, 'name'),
-            divisionName: optionalString(court, 'divisionName'),
-          }),
-    registryRelease: requireString(response, 'registryRelease'),
-    filingMethod: requireOneOf(response, 'filingMethod', ['hand_off']),
-    packet:
-      packet === undefined
-        ? undefined
-        : { id: requireString(packet, 'id'), createdAt: requireString(packet, 'createdAt') },
-    orderBasis: requireOneOf(response, 'orderBasis', FILING_SET_BASES),
-    namesBasis: requireOneOf(response, 'namesBasis', FILING_SET_BASES),
-    maxBytes: requireNumber(response, 'maxBytes'),
-    maxBytesBasis: requireOneOf(response, 'maxBytesBasis', FILING_SET_BASES),
-    documents: requireArrayOf(response, 'documents', 'FilingDocument', filingDocumentFromJson),
-    checklist: requireArrayOf(
-      response,
-      'checklist',
-      'FilingChecklistItem',
-      filingChecklistItemFromJson,
-    ),
-  });
-}
-
-function filingApprovalDocumentFromJson(response: DecodedResponse): FilingApprovalDocument {
-  const file = optionalObject(response, 'file');
-  return definedMembers<FilingApprovalDocument>({
-    position: requireNumber(response, 'position'),
-    key: requireString(response, 'key'),
-    title: requireString(response, 'title'),
-    fileName: requireString(response, 'fileName'),
-    source: requireOneOf(response, 'source', ['packet', 'outside']),
-    handling: requireOneOf(response, 'handling', ['file', 'own_event', 'restricted', 'not_filed']),
-    file:
-      file === undefined
-        ? undefined
-        : definedMembers<NonNullable<FilingApprovalDocument['file']>>({
-            byteSize: requireNumber(file, 'byteSize'),
-            pageCount: optionalNumber(file, 'pageCount'),
-            sha256: optionalString(file, 'sha256'),
-          }),
-    note: optionalString(response, 'note'),
-  });
-}
-
-function filingApprovalBasisFromJson(response: DecodedResponse): FilingApprovalBasis {
-  const court = optionalObject(response, 'court');
-  const packet = optionalObject(response, 'packet');
-  const fee = requireObject(response, 'fee');
-  return definedMembers<FilingApprovalBasis>({
-    scheme: requireString(response, 'scheme'),
-    digest: requireString(response, 'digest'),
-    ready: requireBoolean(response, 'ready'),
-    blockers: requireStringArray(response, 'blockers'),
-    court:
-      court === undefined
-        ? undefined
-        : definedMembers<NonNullable<FilingApprovalBasis['court']>>({
-            code: requireString(court, 'code'),
-            name: requireString(court, 'name'),
-            divisionName: optionalString(court, 'divisionName'),
-          }),
-    registryRelease: requireString(response, 'registryRelease'),
-    packet:
-      packet === undefined
-        ? undefined
-        : {
-            id: requireString(packet, 'id'),
-            createdAt: requireString(packet, 'createdAt'),
-            sha256: requireString(packet, 'sha256'),
-            byteSize: requireNumber(packet, 'byteSize'),
-          },
-    documents: requireArrayOf(
-      response,
-      'documents',
-      'FilingApprovalDocument',
-      filingApprovalDocumentFromJson,
-    ),
-    checklist: requireArrayOf(
-      response,
-      'checklist',
-      'FilingChecklistItem',
-      filingChecklistItemFromJson,
-    ),
-    fee: definedMembers<FilingApprovalBasis['fee']>({
-      handling: requireOneOf(fee, 'handling', ['hand_back_at_payment']),
-      verified: requireBoolean(fee, 'verified'),
-      detail: requireString(fee, 'detail'),
-      deadline: optionalString(fee, 'deadline'),
-    }),
-    signInMaxAgeSeconds: requireNumber(response, 'signInMaxAgeSeconds'),
-    approvalTtlSeconds: requireNumber(response, 'approvalTtlSeconds'),
-  });
-}
-
-function filingApprovalFromJson(response: DecodedResponse): FilingApproval {
-  const voidReason = optionalString(response, 'voidReason');
-  return definedMembers<FilingApproval>({
-    id: requireString(response, 'id'),
-    filingId: requireString(response, 'filingId'),
-    status: requireOneOf(response, 'status', ['pending', 'consumed', 'voided', 'expired']),
-    digest: requireString(response, 'digest'),
-    approvedBy: requireString(response, 'approvedBy'),
-    approvedAt: requireString(response, 'approvedAt'),
-    expiresAt: requireString(response, 'expiresAt'),
-    credentialId: requireString(response, 'credentialId'),
-    court: requireString(response, 'court'),
-    division: requireString(response, 'division'),
-    packetId: requireString(response, 'packetId'),
-    consumedAt: optionalString(response, 'consumedAt'),
-    voidedAt: optionalString(response, 'voidedAt'),
-    voidReason:
-      voidReason === undefined
-        ? undefined
-        : requireOneOf(response, 'voidReason', [
-            'changed',
-            'superseded',
-            'cancelled',
-            'enqueue_failed',
-          ]),
-  });
-}
-
-/**
- * Decodes a {@link FilingApprovalView} — `_view` in services/api
- * api/routes/filing_approval.py: `approval` absent, never null, when the
- * case has none.
- */
-function filingApprovalViewFromJson(response: DecodedResponse): FilingApprovalView {
-  const approval = optionalObject(response, 'approval');
-  const filing = optionalObject(response, 'filing');
-  return definedMembers<FilingApprovalView>({
-    basis: filingApprovalBasisFromJson(requireObject(response, 'basis')),
-    approval: approval === undefined ? undefined : filingApprovalFromJson(approval),
-    filing: filing === undefined ? undefined : filingRecordFromJson(filing),
-  });
-}
-
-const FILING_STATES = [
-  'claimed',
-  'signed_in',
-  'uploading',
-  'at_final_submit',
-  'submitted',
-  'filed',
-  'handed_back',
-  'outcome_unknown',
-] as const;
-
-/** Decodes a {@link FilingRecord} — `insolvia_core.filings.filing_json`. */
-function filingRecordFromJson(response: DecodedResponse): FilingRecord {
-  const handBack = optionalObject(response, 'handBack');
-  const confirmation = optionalObject(response, 'confirmation');
-  const resolution = optionalObject(response, 'resolution');
-  return definedMembers<FilingRecord>({
-    filingId: requireString(response, 'filingId'),
-    approvalId: requireString(response, 'approvalId'),
-    attorneyId: requireString(response, 'attorneyId'),
-    state: requireOneOf(response, 'state', FILING_STATES),
-    court: requireString(response, 'court'),
-    claimedAt: requireString(response, 'claimedAt'),
-    updatedAt: requireString(response, 'updatedAt'),
-    history: requireArrayOf(response, 'history', 'FilingStep', (step) => ({
-      state: requireOneOf(step, 'state', FILING_STATES),
-      at: requireString(step, 'at'),
-    })),
-    resolvable: requireBoolean(response, 'resolvable'),
-    driver: optionalString(response, 'driver'),
-    handBack:
-      handBack === undefined
-        ? undefined
-        : definedMembers<FilingHandBack>({
-            reason: requireString(handBack, 'reason'),
-            stage: requireString(handBack, 'stage'),
-            title: requireString(handBack, 'title'),
-            action: requireString(handBack, 'action'),
-            courtSaid: optionalString(handBack, 'courtSaid'),
-            link: requireString(handBack, 'link'),
-          }),
-    unknownReason: optionalString(response, 'unknownReason'),
-    confirmation:
-      confirmation === undefined
-        ? undefined
-        : definedMembers<FilingConfirmation>({
-            caseNumber: requireString(confirmation, 'caseNumber'),
-            filedAt: requireString(confirmation, 'filedAt'),
-            docketEntries: requireStringArray(confirmation, 'docketEntries'),
-            receiptNumber: optionalString(confirmation, 'receiptNumber'),
-            feeDue: optionalString(confirmation, 'feeDue'),
-          }),
-    receiptDocumentId: optionalString(response, 'receiptDocumentId'),
-    followUps: optionalStringArray(response, 'followUps'),
-    resolution:
-      resolution === undefined
-        ? undefined
-        : definedMembers<FilingResolution>({
-            outcome: requireOneOf(resolution, 'outcome', ['filed', 'not_filed']),
-            resolvedBy: requireString(resolution, 'resolvedBy'),
-            resolvedAt: requireString(resolution, 'resolvedAt'),
-            docketCheckedAt: requireString(resolution, 'docketCheckedAt'),
-            caseNumber: optionalString(resolution, 'caseNumber'),
-            filedAt: optionalString(resolution, 'filedAt'),
-            confirmationDocumentId: optionalString(resolution, 'confirmationDocumentId'),
-          }),
-  });
-}
-
-/**
- * Decodes a {@link FormPreview} — the creditor-matrix route's own
- * 200-either-way shape: `url`/`method`/`expiresAt` are absent, never null,
- * exactly when `problems` is non-empty.
- */
-function formPreviewFromJson(response: DecodedResponse): FormPreview {
-  return definedMembers<FormPreview>({
-    problems: requireArrayOf(response, 'problems', 'CaseProblem', caseProblemFromJson),
-    url: optionalString(response, 'url'),
-    method: optionalString(response, 'method'),
-    expiresAt: optionalString(response, 'expiresAt'),
-    options: outputOptionsFromJson(childObject(response, 'options')),
-  });
-}
-
-/** An array field whose every element must decode as a {@link Packet}. */
-function requirePacketArray(response: DecodedResponse, key: string): readonly Packet[] {
-  const value = response.json[key];
-  if (!Array.isArray(value)) {
-    throw malformedField(response, key, 'Packet[]');
-  }
-  return value.map((item, index) => {
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-      throw malformedField(response, `${key}[${index}]`, 'object');
-    }
-    return packetFromJson({
-      statusCode: response.statusCode,
-      body: response.body,
-      json: item as JsonObject,
-    });
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Debtor decoding. Mirrors `debtor_json` in
-// `services/api/src/insolvia_api/core/debtors.py`: server-stamped identity and
-// `provenance` are always present, and every case-data member is absent when
-// it holds nothing — including nested objects and lists, which the API prunes
-// away entirely rather than sending empty.
-//
-// So almost everything here is an `optional*` reader, and each one distinguishes
-// "absent" from "present but the wrong type": the first is the ordinary state
-// of a half-finished intake, the second is a contract violation and throws.
-// ---------------------------------------------------------------------------
-
-/**
- * Builds an object out of only the members that have a value.
- *
- * A member whose value is `undefined` is left OUT rather than set to
- * `undefined`, for the reason `listCases` states about `nextCursor`: a present
- * key with an undefined value still answers `true` to `'k' in obj`, and a
- * decoded {@link Debtor} is handed straight back to `putDebtor`, so "the API
- * did not send a name" and "the name is empty" have to stay distinguishable.
- *
- * The argument type demands every member of `T` — misspell one and it is a
- * compile error, not a silently missing field — while allowing each to be
- * `undefined`. The cast at the end is sound by construction: every member was
- * produced by a reader on the line above, and a *required* member of `T` comes
- * from a `require*` reader, which throws rather than returning `undefined`.
- */
-function definedMembers<T extends object>(members: {
-  readonly [K in keyof T]: T[K] | undefined;
-}): T {
-  const built: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(members)) {
-    if (value !== undefined) {
-      built[key] = value;
-    }
-  }
-  return built as T;
-}
-
-/**
- * A nested JSON object read as a {@link DecodedResponse} of its own, so every
- * reader in this file works on it unchanged, and `undefined` when the key is
- * absent. `path` carries the dotted prefix so a failure inside names the field
- * the way the API does.
- */
-function optionalObject(response: DecodedResponse, key: string): DecodedResponse | undefined {
-  const value = response.json[key];
-  if (value === undefined) {
-    return undefined;
-  }
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw malformedField(response, key, 'object');
-  }
-  return {
-    statusCode: response.statusCode,
-    body: response.body,
-    json: value as JsonObject,
-    path: response.path === undefined ? key : `${response.path}.${key}`,
-  };
-}
-
-/** {@link optionalObject} for a member the server always sends. */
-function requireObject(response: DecodedResponse, key: string): DecodedResponse {
-  const nested = optionalObject(response, key);
-  if (nested === undefined) {
-    throw malformedField(response, key, 'object');
-  }
-  return nested;
-}
-
-/** A number field that may be absent. `NaN`/`Infinity` cannot appear in JSON. */
-function optionalNumber(response: DecodedResponse, key: string): number | undefined {
-  const value = response.json[key];
-  if (value === undefined) {
-    return undefined;
-  }
-  if (typeof value !== 'number') {
-    throw malformedField(response, key, 'number');
-  }
-  return value;
-}
-
-/** An array of strings that may be absent — the API omits it when empty. */
-function optionalStringArray(
-  response: DecodedResponse,
-  key: string,
-): readonly string[] | undefined {
-  const value = response.json[key];
-  if (value === undefined) {
-    return undefined;
-  }
-  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) {
-    throw malformedField(response, key, 'string[]');
-  }
-  return value as readonly string[];
-}
-
-/**
- * A field that must be one of `allowed`, or absent.
- *
- * Generic where {@link requireCaseChapter} and {@link requireCaseStatus} are
- * hand-written: a debtor carries four of these, and each `allowed` list is the
- * exported constant that also derives the union type — so the check and the
- * type cannot drift, and neither can drift from `core/debtors.py` without a
- * test here failing.
- */
-function optionalChoice<T extends string>(
-  response: DecodedResponse,
-  key: string,
-  allowed: readonly T[],
-): T | undefined {
-  const value = response.json[key];
-  if (value === undefined) {
-    return undefined;
-  }
-  if (typeof value !== 'string' || !allowed.includes(value as T)) {
-    throw malformedField(response, key, `one of ${allowed.map((one) => `"${one}"`).join(' | ')}`);
-  }
-  return value as T;
-}
-
-/** {@link optionalChoice} for a field the API always sends. */
-function requireChoice<T extends string>(
-  response: DecodedResponse,
-  key: string,
-  allowed: readonly T[],
-): T {
-  const value = optionalChoice(response, key, allowed);
-  if (value === undefined) {
-    throw malformedField(response, key, `one of ${allowed.map((one) => `"${one}"`).join(' | ')}`);
-  }
-  return value;
-}
-
-function optionalPersonName(response: DecodedResponse, key: string): PersonName | undefined {
-  const nested = optionalObject(response, key);
-  if (nested === undefined) {
-    return undefined;
-  }
-  return definedMembers<PersonName>({
-    given: optionalString(nested, 'given'),
-    middle: optionalString(nested, 'middle'),
-    surname: optionalString(nested, 'surname'),
-    suffix: optionalString(nested, 'suffix'),
-  });
-}
-
-/**
- * A debtor's address, `county` included — B101 line 5's County box, which a
- * debtor copied from a firm client carries (ADR 0022). Absent when the
- * response has no such member, unlike {@link libraryAddress}'s `{}`.
- */
-function optionalAddress(response: DecodedResponse, key: string): Address | undefined {
-  return optionalObject(response, key) === undefined ? undefined : libraryAddress(response, key);
-}
-
-function optionalVenue(response: DecodedResponse, key: string): Venue | undefined {
-  const nested = optionalObject(response, key);
-  if (nested === undefined) {
-    return undefined;
-  }
-  return definedMembers<Venue>({
-    basis: optionalChoice(nested, 'basis', VENUE_BASES),
-    explanation: optionalString(nested, 'explanation'),
-  });
-}
-
-function optionalCreditCounseling(
-  response: DecodedResponse,
-  key: string,
-): CreditCounseling | undefined {
-  const nested = optionalObject(response, key);
-  if (nested === undefined) {
-    return undefined;
-  }
-  return definedMembers<CreditCounseling>({
-    status: optionalChoice(nested, 'status', COUNSELING_STATUSES),
-    exemption_reason: optionalChoice(nested, 'exemption_reason', COUNSELING_EXEMPTIONS),
-  });
-}
-
-/**
- * The alias rows, checked per element. Elements are reported by INDEX here
- * (`other_names_used[0]`) rather than by the id provenance addresses them
- * with: a malformed row is exactly the case where the id may be the thing
- * that is wrong, and the API's own per-row 400 keys are indexed the same way.
- */
-function optionalOtherNames(
-  response: DecodedResponse,
-  key: string,
-): readonly OtherName[] | undefined {
-  const value = response.json[key];
-  if (value === undefined) {
-    return undefined;
-  }
-  if (!Array.isArray(value)) {
-    throw malformedField(response, key, 'OtherName[]');
-  }
-  return value.map((item, index) => {
-    const label = `${key}[${index}]`;
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-      throw malformedField(response, label, 'object');
-    }
-    const row: DecodedResponse = {
-      statusCode: response.statusCode,
-      body: response.body,
-      json: item as JsonObject,
-      path: response.path === undefined ? label : `${response.path}.${label}`,
-    };
-    return definedMembers<OtherName>({
-      id: requireString(row, 'id'),
-      given: optionalString(row, 'given'),
-      middle: optionalString(row, 'middle'),
-      surname: optionalString(row, 'surname'),
-      business_name: optionalString(row, 'business_name'),
-    });
-  });
-}
-
-/**
- * The `provenance` map — always present on a debtor, `{}` on a record with
- * nothing in it.
- *
- * **The keys are not validated against the field-path grammar.** The server
- * refused anything malformed on the way in, and re-deriving the grammar here
- * would put it in two places and produce a client that cannot read a record
- * the API was happy to store. What is checked is the shape of each entry,
- * which the app reads.
- */
-function requireProvenanceMap(response: DecodedResponse, key: string): ProvenanceMap {
-  const map = optionalObject(response, key);
-  if (map === undefined) {
-    throw malformedField(response, key, 'object');
-  }
-  const entries: Record<string, ProvenanceEntry> = {};
-  for (const path of Object.keys(map.json)) {
-    const entry = optionalObject(map, path);
-    if (entry === undefined) {
-      throw malformedField(map, path, 'object');
-    }
-    entries[path] = definedMembers<ProvenanceEntry>({
-      source: requireChoice(entry, 'source', PROVENANCE_SOURCES),
-      confirmed_by: optionalString(entry, 'confirmed_by'),
-      confirmed_at: optionalString(entry, 'confirmed_at'),
-      document_id: optionalString(entry, 'document_id'),
-      locator: optionalObject(entry, 'locator')?.json,
-      extraction_id: optionalString(entry, 'extraction_id'),
-      confidence: optionalNumber(entry, 'confidence'),
-      library_creditor_id: optionalString(entry, 'library_creditor_id'),
-      client_id: optionalString(entry, 'client_id'),
-      copied_from_case_id: optionalString(entry, 'copied_from_case_id'),
-    });
-  }
-  return entries;
-}
-
-/** Decodes a {@link Debtor} from a response body — `debtor_json`'s exact shape. */
-function debtorFromJson(response: DecodedResponse): Debtor {
-  return definedMembers<Debtor>({
-    id: requireString(response, 'id'),
-    case_id: requireString(response, 'case_id'),
-    filing_role: requireChoice(response, 'filing_role', FILING_ROLES),
-    created_at: requireString(response, 'created_at'),
-    updated_at: requireString(response, 'updated_at'),
-    client_id: optionalString(response, 'client_id'),
-    differs_from_client: optionalStringArray(response, 'differs_from_client'),
-    provenance: requireProvenanceMap(response, 'provenance'),
-    name: optionalPersonName(response, 'name'),
-    other_names_used: optionalOtherNames(response, 'other_names_used'),
-    employer_ids: optionalStringArray(response, 'employer_ids'),
-    residence_address: optionalAddress(response, 'residence_address'),
-    mailing_address: optionalAddress(response, 'mailing_address'),
-    phone: optionalString(response, 'phone'),
-    mobile: optionalString(response, 'mobile'),
-    email: optionalString(response, 'email'),
-    venue: optionalVenue(response, 'venue'),
-    credit_counseling: optionalCreditCounseling(response, 'credit_counseling'),
-    signed_at: optionalString(response, 'signed_at'),
-    tax_id: optionalTaxId(response, 'tax_id'),
-  });
-}
-
-/**
- * The last-four view (issue 13.12 / #382). Both members are REQUIRED once
- * the object is present — a `tax_id` without a `last_four` is not a view the
- * API ever sends, and a decoder that tolerated it would hand the screen a
- * kind with nothing to show.
- */
-function optionalTaxId(response: DecodedResponse, key: string): TaxIdView | undefined {
-  const nested = optionalObject(response, key);
-  if (nested === undefined) {
-    return undefined;
-  }
-  return {
-    kind: requireChoice(nested, 'kind', TAX_ID_KINDS),
-    last_four: requireString(nested, 'last_four'),
-  };
-}
-
-/**
- * The `{"debtors": [...]}` envelope's array, checked per element — the same
- * shape as {@link requireCaseArray}, and for the same reason: a cast would
- * check nothing at runtime.
- */
-function requireDebtorArray(response: DecodedResponse, key: string): readonly Debtor[] {
-  const value = response.json[key];
-  if (!Array.isArray(value)) {
-    throw malformedField(response, key, 'Debtor[]');
-  }
-  return value.map((item, index) => {
-    const label = `${key}[${index}]`;
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-      throw malformedField(response, label, 'object');
-    }
-    return debtorFromJson({
-      statusCode: response.statusCode,
-      body: response.body,
-      json: item as JsonObject,
-      path: label,
-    });
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Generic case-entity decoding (issue #249). Mirrors `entity_json` in
-// `services/api/src/insolvia_api/core/case_entities.py`: server-stamped
-// identity and `provenance` are always present; every body member is absent
-// when it holds nothing.
-//
-// THE IDENTITY ENVELOPE IS CHECKED; THE BODY IS PASSED THROUGH. That is a
-// deliberate departure from `debtorFromJson`, which re-types every field. The
-// ten collection bodies span some hundred members plus twenty-seven SOFA
-// payload shapes, all owned and validated by the server's one parse path —
-// re-deriving each per-field check here would be a second hand-written copy of
-// that contract, maintained forever, whose only reader today re-serialises the
-// record straight back to the same server. The contract tests still pin the
-// exact wire literals per collection, so a server rename still fails this
-// package first. If the app ever computes on a body field, promote that field
-// to a checked read here.
-// ---------------------------------------------------------------------------
-
-/** The six members `entity_json` stamps; everything else is the body. */
-const ENTITY_IDENTITY_KEYS: readonly string[] = [
-  'id',
-  'case_id',
-  'created_at',
-  'updated_at',
-  'provenance',
-  'amended',
-];
-
-/** Decodes a {@link CaseEntity} — `entity_json`'s exact shape. */
-function caseEntityFromJson<C extends CaseCollection>(response: DecodedResponse): CaseEntity<C> {
-  const body: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(response.json)) {
-    if (!ENTITY_IDENTITY_KEYS.includes(key)) {
-      body[key] = value;
-    }
-  }
-  return {
-    ...body,
-    id: requireString(response, 'id'),
-    case_id: requireString(response, 'case_id'),
-    created_at: requireString(response, 'created_at'),
-    updated_at: requireString(response, 'updated_at'),
-    provenance: requireProvenanceMap(response, 'provenance'),
-    amended: requireBoolean(response, 'amended'),
-  } as CaseEntity<C>;
-}
-
-/** The `{"<collection>": [...]}` envelope's array, checked per element. */
-function requireCaseEntityArray<C extends CaseCollection>(
-  response: DecodedResponse,
-  key: C,
-): readonly CaseEntity<C>[] {
-  const value = response.json[key];
-  if (!Array.isArray(value)) {
-    throw malformedField(response, key, 'CaseEntity[]');
-  }
-  return value.map((item, index) => {
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-      throw malformedField(response, `${key}[${index}]`, 'object');
-    }
-    return caseEntityFromJson<C>({
-      statusCode: response.statusCode,
-      body: response.body,
-      json: item as JsonObject,
-      path: `${key}[${index}]`,
-    });
-  });
-}
-
-/** Decodes a {@link Note} from a response body — `note_json`'s exact shape
- * (`insolvia_core.notes`). No `provenance` member: a note carries none. */
-function noteFromJson(response: DecodedResponse): Note {
-  return definedMembers<Note>({
-    id: requireString(response, 'id'),
-    case_id: requireString(response, 'case_id'),
-    created_at: requireString(response, 'created_at'),
-    updated_at: requireString(response, 'updated_at'),
-    author_subject: requireString(response, 'author_subject'),
-    author_name: requireString(response, 'author_name'),
-    text: optionalString(response, 'text'),
-    form_series: optionalString(response, 'form_series'),
-  });
-}
-
-/** The `{"notes": [...]}` envelope's array, checked per element — the same
- * shape as {@link requireDebtorArray}. */
-function requireNoteArray(response: DecodedResponse, key: string): readonly Note[] {
-  const value = response.json[key];
-  if (!Array.isArray(value)) {
-    throw malformedField(response, key, 'Note[]');
-  }
-  return value.map((item, index) => {
-    const label = `${key}[${index}]`;
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-      throw malformedField(response, label, 'object');
-    }
-    return noteFromJson({
-      statusCode: response.statusCode,
-      body: response.body,
-      json: item as JsonObject,
-      path: label,
-    });
-  });
-}
-
-/** One matrix problem: `{"creditorId"?, "field", "message"}` (issue #94). */
-function creditorMatrixProblemFromJson(response: DecodedResponse): CreditorMatrixProblem {
-  return definedMembers<CreditorMatrixProblem>({
-    creditorId: optionalString(response, 'creditorId'),
-    field: requireString(response, 'field'),
-    message: requireString(response, 'message'),
-  });
-}
-
-/**
- * Decodes a {@link CreditorMatrix} — `matrix_json`'s exact shape. `content`
- * is absent, never null, when the server refused to produce the file.
- */
-function caseProblemFromJson(response: DecodedResponse): CaseProblem {
-  return definedMembers<CaseProblem>({
-    source: requireString(response, 'source'),
-    itemId: optionalString(response, 'itemId'),
-    field: optionalString(response, 'field'),
-    message: requireString(response, 'message'),
-  });
-}
-
-/**
- * Every total is decoded as a STRING and never coerced to a number.
- *
- * `requireString` is doing real work here rather than being ceremony: a server
- * that started sending these as JSON numbers would be a silent precision bug
- * on money, and this is the boundary that turns it into a loud one.
- */
-function caseTotalsFromJson(response: DecodedResponse): CaseTotals {
-  return {
-    realEstate: requireString(response, 'realEstate'),
-    personalProperty: requireString(response, 'personalProperty'),
-    assets: requireString(response, 'assets'),
-    totalExempt: requireString(response, 'totalExempt'),
-    totalNonExempt: requireString(response, 'totalNonExempt'),
-    secured: requireString(response, 'secured'),
-    priorityUnsecured: requireString(response, 'priorityUnsecured'),
-    nonpriorityUnsecured: requireString(response, 'nonpriorityUnsecured'),
-    liabilities: requireString(response, 'liabilities'),
-    monthlyIncome: requireString(response, 'monthlyIncome'),
-    monthlyExpenses: requireString(response, 'monthlyExpenses'),
-    monthlyExcess: requireString(response, 'monthlyExcess'),
-  };
-}
-
-function caseSummaryFromJson(response: DecodedResponse): CaseSummary {
-  return {
-    readyToFile: requireBoolean(response, 'readyToFile'),
-    problems: requireArrayOf(response, 'problems', 'CaseProblem', caseProblemFromJson),
-    totals: caseTotalsFromJson(childObject(response, 'totals')),
-    liens: caseLiensFromJson(childObject(response, 'liens')),
-  };
-}
-
-/**
- * One row of `liens_json` — `claim_lien_json`'s exact shape. Money stays a
- * string (the `caseTotalsFromJson` argument), and the portions are decoded
- * as optional because the server omits a figure it cannot derive yet rather
- * than sending null or zero.
- */
-function claimLienFromJson(response: DecodedResponse): ClaimLien {
-  const source = requireString(response, 'unsecuredSource');
-  if (source !== 'manual' && source !== 'derived') {
-    throw malformedField(response, 'unsecuredSource', "'manual' | 'derived'");
-  }
-  return definedMembers<ClaimLien>({
-    claimId: requireString(response, 'claimId'),
-    assetId: optionalString(response, 'assetId'),
-    lienPosition: optionalNumber(response, 'lienPosition'),
-    amount: optionalString(response, 'amount'),
-    collateralDescription: optionalString(response, 'collateralDescription'),
-    collateralValue: optionalString(response, 'collateralValue'),
-    seniorLiens: requireString(response, 'seniorLiens'),
-    securedAmount: optionalString(response, 'securedAmount'),
-    unsecuredAmount: optionalString(response, 'unsecuredAmount'),
-    unsecuredSource: source,
-  });
-}
-
-function assetLiensFromJson(response: DecodedResponse): AssetLiens {
-  return {
-    assetId: requireString(response, 'assetId'),
-    claimIds: requireStringArray(response, 'claimIds'),
-    securedTotal: requireString(response, 'securedTotal'),
-  };
-}
-
-function caseLiensFromJson(response: DecodedResponse): CaseLiens {
-  return {
-    claims: requireArrayOf(response, 'claims', 'ClaimLien', claimLienFromJson),
-    assets: requireArrayOf(response, 'assets', 'AssetLiens', assetLiensFromJson),
-  };
-}
-
-// ── The Schedule C workbench (issue #346) — `schemas/exemption_analysis.ExemptionAnalysis`'s exact shape.
-// Money stays a string (the `caseTotalsFromJson` argument); an unknown
-// figure is JSON null and stays null, because the panel labels every box
-// and needs to know WHICH one is missing (the standards route's rule).
-
-function exemptionElectionOptionFromJson(response: DecodedResponse): ExemptionElectionOption {
-  return {
-    value: requireExemptionSet(response, 'value'),
-    schemeId: requireString(response, 'schemeId'),
-    name: requireString(response, 'name'),
-  };
-}
-
-function exemptionElectionFromJson(response: DecodedResponse): ExemptionElection {
-  return {
-    stored: requireNullableExemptionSet(response, 'stored'),
-    effective: requireNullableExemptionSet(response, 'effective'),
-    state: requireNullableString(response, 'state'),
-    optedOut: requireNullableBoolean(response, 'optedOut'),
-    optOutCitation: requireNullableString(response, 'optOutCitation'),
-    options: requireArrayOf(
-      response,
-      'options',
-      'ExemptionElectionOption',
-      exemptionElectionOptionFromJson,
-    ),
-  };
-}
-
-function exemptionEntryFromJson(response: DecodedResponse): ExemptionEntryAvailability {
-  return {
-    entryId: requireString(response, 'entryId'),
-    category: requireString(response, 'category'),
-    description: requireString(response, 'description'),
-    citation: requireString(response, 'citation'),
-    unlimited: requireBoolean(response, 'unlimited'),
-    limit: requireNullableString(response, 'limit'),
-    perItemAmount: requireNullableString(response, 'perItemAmount'),
-    carryover: requireNullableString(response, 'carryover'),
-    claimed: requireString(response, 'claimed'),
-    available: requireNullableString(response, 'available'),
-    notes: requireString(response, 'notes'),
-  };
-}
-
-function statutoryLimitFigureFromJson(response: DecodedResponse): StatutoryLimitFigure {
-  return {
-    limitId: requireString(response, 'limitId'),
-    citation: requireString(response, 'citation'),
-    description: requireString(response, 'description'),
-    amount: requireString(response, 'amount'),
-  };
-}
-
-function exemptionLookbacksFromJson(response: DecodedResponse): ExemptionLookbacks {
-  return {
-    section522o: requireString(response, 'section522o'),
-    section522p: requireString(response, 'section522p'),
-    section522q: requireString(response, 'section522q'),
-    domicilePeriodStart: requireString(response, 'domicilePeriodStart'),
-  };
-}
-
-function assetExemptionClaimFromJson(response: DecodedResponse): AssetExemptionClaim {
-  return {
-    exemptionId: requireString(response, 'exemptionId'),
-    statuteCitation: requireNullableString(response, 'statuteCitation'),
-    amount: requireNullableString(response, 'amount'),
-    claimsFullFmv: requireNullableBoolean(response, 'claimsFullFmv'),
-    acquiredWithin1215Days: requireNullableBoolean(response, 'acquiredWithin1215Days'),
-    claimed: requireString(response, 'claimed'),
-    knownStatute: requireBoolean(response, 'knownStatute'),
-  };
-}
-
-function assetExemptionFiguresFromJson(response: DecodedResponse): AssetExemptionFigures {
-  const suggestions = childObject(response, 'suggestions');
-  const built: Record<string, string> = {};
-  for (const key of Object.keys(suggestions.json)) {
-    built[key] = requireString(suggestions, key);
-  }
-  return {
-    assetId: requireString(response, 'assetId'),
-    description: requireNullableString(response, 'description'),
-    category: requireNullableString(response, 'category'),
-    currentValue: requireNullableString(response, 'currentValue'),
-    liens: requireString(response, 'liens'),
-    netEquity: requireNullableString(response, 'netEquity'),
-    claimed: requireString(response, 'claimed'),
-    unexempt: requireNullableString(response, 'unexempt'),
-    homesteadCap: requireNullableString(response, 'homesteadCap'),
-    capApplied: requireBoolean(response, 'capApplied'),
-    claims: requireArrayOf(response, 'claims', 'AssetExemptionClaim', assetExemptionClaimFromJson),
-    suggestions: built,
-  };
-}
-
-function exemptionAnalysisFromJson(response: DecodedResponse): ExemptionAnalysis {
-  const source = requireString(response, 'asOfSource');
-  if (source !== 'expected_filing_date' && source !== 'today') {
-    throw malformedField(response, 'asOfSource', "'expected_filing_date' | 'today'");
-  }
-  return {
-    asOf: requireString(response, 'asOf'),
-    asOfSource: source,
-    election: exemptionElectionFromJson(childObject(response, 'election')),
-    entries: requireArrayOf(
-      response,
-      'entries',
-      'ExemptionEntryAvailability',
-      exemptionEntryFromJson,
-    ),
-    limits: requireArrayOf(
-      response,
-      'limits',
-      'StatutoryLimitFigure',
-      statutoryLimitFigureFromJson,
-    ),
-    lookbacks: exemptionLookbacksFromJson(childObject(response, 'lookbacks')),
-    assets: requireArrayOf(
-      response,
-      'assets',
-      'AssetExemptionFigures',
-      assetExemptionFiguresFromJson,
-    ),
-    warnings: requireStringArray(response, 'warnings'),
-    problems: requireStringArray(response, 'problems'),
-  };
-}
-
-function nationalStandardsFiguresFromJson(response: DecodedResponse): NationalStandardsFigures {
-  return {
-    releaseId: requireString(response, 'releaseId'),
-    allowance: requireNullableString(response, 'allowance'),
-    oopHealthcareUnder65: requireNullableString(response, 'oopHealthcareUnder65'),
-    oopHealthcare65AndOlder: requireNullableString(response, 'oopHealthcare65AndOlder'),
-  };
-}
-
-function localStandardsFiguresFromJson(response: DecodedResponse): LocalStandardsFigures {
-  return {
-    releaseId: requireString(response, 'releaseId'),
-    housingNonMortgage: requireNullableString(response, 'housingNonMortgage'),
-    housingMortgageRent: requireNullableString(response, 'housingMortgageRent'),
-    transportationPublicNational: requireNullableString(response, 'transportationPublicNational'),
-    transportationOwnershipOneCar: requireNullableString(response, 'transportationOwnershipOneCar'),
-    transportationOwnershipTwoCars: requireNullableString(
-      response,
-      'transportationOwnershipTwoCars',
-    ),
-    transportationOperatingOneCar: requireNullableString(response, 'transportationOperatingOneCar'),
-    transportationOperatingTwoCars: requireNullableString(
-      response,
-      'transportationOperatingTwoCars',
-    ),
-  };
-}
-
-function caseStandardsFromJson(response: DecodedResponse): CaseStandards {
-  return {
-    asOf: requireString(response, 'asOf'),
-    state: requireNullableString(response, 'state'),
-    county: requireNullableString(response, 'county'),
-    householdSize: requireNullableNumber(response, 'householdSize'),
-    jurisdictionSource: requireNullableString(response, 'jurisdictionSource'),
-    nationalStandards: nationalStandardsFiguresFromJson(childObject(response, 'nationalStandards')),
-    localStandards: localStandardsFiguresFromJson(childObject(response, 'localStandards')),
-    problems: requireStringArray(response, 'problems'),
-  };
-}
-
-// --- the means-test trace (issue #349) ---------------------------------------
-// `MeansTest` in services/api/src/insolvia_api/api/schemas/means_test.py
-// is the shape; money is STRINGS throughout, for the reason `caseTotalsFromJson`
-// gives.
-
-function cmiEntryFromJson(response: DecodedResponse): CmiEntry {
-  return {
-    receivedOn: requireString(response, 'receivedOn'),
-    amount: requireString(response, 'amount'),
-    description: requireString(response, 'description'),
-  };
-}
-
-function cmiLineFromJson(response: DecodedResponse): CmiLine {
-  return definedMembers<CmiLine>({
-    category: requireString(response, 'category'),
-    label: requireString(response, 'label'),
-    totalReceived: requireString(response, 'totalReceived'),
-    monthlyAverage: requireString(response, 'monthlyAverage'),
-    citation: requireString(response, 'citation'),
-    note: requireString(response, 'note'),
-    entries: requireArrayOf(response, 'entries', 'CmiEntry', cmiEntryFromJson),
-    grossMonthlyAverage: optionalString(response, 'grossMonthlyAverage'),
-    expensesMonthlyAverage: optionalString(response, 'expensesMonthlyAverage'),
-  });
-}
-
-function cmiColumnFromJson(response: DecodedResponse): CmiColumn {
-  return {
-    column: requireChoice(response, 'column', INCOME_COLUMNS),
-    lines: requireArrayOf(response, 'lines', 'CmiLine', cmiLineFromJson),
-    excluded: requireArrayOf(response, 'excluded', 'CmiLine', cmiLineFromJson),
-    monthlyTotal: requireString(response, 'monthlyTotal'),
-  };
-}
-
-function cmiGapFromJson(response: DecodedResponse): CmiGap {
-  return {
-    employer: requireString(response, 'employer'),
-    months: requireStringArray(response, 'months'),
-  };
-}
-
-function cmiTraceFromJson(response: DecodedResponse): CmiTrace {
-  const window = childObject(response, 'window');
-  return {
-    window: {
-      filingDate: requireString(window, 'filingDate'),
-      start: requireString(window, 'start'),
-      end: requireString(window, 'end'),
-      months: requireStringArray(window, 'months'),
-    },
-    columns: requireArrayOf(response, 'columns', 'CmiColumn', cmiColumnFromJson),
-    combinedMonthlyTotal: requireString(response, 'combinedMonthlyTotal'),
-    annualized: requireString(response, 'annualized'),
-    gaps: requireArrayOf(response, 'gaps', 'CmiGap', cmiGapFromJson),
-    problems: requireStringArray(response, 'problems'),
-  };
-}
-
-function medianComparisonFromJson(response: DecodedResponse): MedianComparison {
-  return {
-    state: requireString(response, 'state'),
-    householdSize: requireNumber(response, 'householdSize'),
-    monthlyCmi: requireString(response, 'monthlyCmi'),
-    annualizedCmi: requireString(response, 'annualizedCmi'),
-    annualMedian: requireString(response, 'annualMedian'),
-    aboveMedian: requireBoolean(response, 'aboveMedian'),
-    source: requireString(response, 'source'),
-  };
-}
-
-function meansTestLineFromJson(response: DecodedResponse): MeansTestLine {
-  return {
-    form: requireChoice(response, 'form', MEANS_TEST_FORMS),
-    line: requireString(response, 'line'),
-    label: requireString(response, 'label'),
-    amount: requireString(response, 'amount'),
-    source: requireString(response, 'source'),
-  };
-}
-
-function meansTestChapter13FromJson(response: DecodedResponse): MeansTestChapter13 {
-  return {
-    commitmentPeriodMonths: requireNumber(response, 'commitmentPeriodMonths'),
-    commitmentSource: requireString(response, 'commitmentSource'),
-    commitmentMaritalAdjustment: requireString(response, 'commitmentMaritalAdjustment'),
-    commitmentMonthlyIncome: requireString(response, 'commitmentMonthlyIncome'),
-    commitmentAnnualizedIncome: requireString(response, 'commitmentAnnualizedIncome'),
-    commitmentAnnualMedian: requireString(response, 'commitmentAnnualMedian'),
-    disposableIncomeRequired: requireBoolean(response, 'disposableIncomeRequired'),
-    monthlyDisposableIncome: requireNullableString(response, 'monthlyDisposableIncome'),
-  };
-}
-
-function householdFigureFromJson(response: DecodedResponse): HouseholdFigure {
-  return {
-    value: requireNullableNumber(response, 'value'),
-    source: requireNullableString(response, 'source'),
-  };
-}
-
-/**
- * A nested object the API sends as JSON `null` when it has no answer yet —
- * the means test's `comparison`. `null` stays `null`; absence is still a
- * contract violation.
- */
-function nullableObject(response: DecodedResponse, key: string): DecodedResponse | null {
-  if (response.json[key] === null) {
-    return null;
-  }
-  return childObject(response, key);
-}
-
-function requireNullableChoice<T extends string>(
-  response: DecodedResponse,
-  key: string,
-  allowed: readonly T[],
-): T | null {
-  if (response.json[key] === null) {
-    return null;
-  }
-  return requireChoice(response, key, allowed);
-}
-
-function caseMeansTestFromJson(response: DecodedResponse): CaseMeansTest {
-  const jurisdiction = childObject(response, 'jurisdiction');
-  const marital = childObject(response, 'maritalFilingStatus');
-  const household = childObject(response, 'household');
-  const exemptions = childObject(response, 'exemptions');
-  const debt = childObject(response, 'debt');
-  const comparison = nullableObject(response, 'comparison');
-  const chapter13 = nullableObject(response, 'chapter13');
-  return {
-    asOf: requireString(response, 'asOf'),
-    asOfSource: requireString(response, 'asOfSource'),
-    chapter: requireNumber(response, 'chapter'),
-    releaseIds: requireStringRecord(response, 'releaseIds'),
-    jurisdiction: {
-      state: requireNullableString(jurisdiction, 'state'),
-      county: requireNullableString(jurisdiction, 'county'),
-      district: requireString(jurisdiction, 'district'),
-    },
-    maritalFilingStatus: {
-      value: requireNullableChoice(marital, 'value', MARITAL_FILING_STATUSES),
-      source: requireString(marital, 'source'),
-    },
-    household: {
-      peopleUnder65: requireNullableNumber(household, 'peopleUnder65'),
-      people65OrOlder: requireNullableNumber(household, 'people65OrOlder'),
-      medianHouseholdSize: householdFigureFromJson(childObject(household, 'medianHouseholdSize')),
-      irsFamilySize: householdFigureFromJson(childObject(household, 'irsFamilySize')),
-      irsHousingFamilySize: householdFigureFromJson(childObject(household, 'irsHousingFamilySize')),
-      childrenUnder18: requireNumber(household, 'childrenUnder18'),
-    },
-    exemptions: {
-      nonConsumerDebts: requireBoolean(exemptions, 'nonConsumerDebts'),
-      disabledVeteran: requireBoolean(exemptions, 'disabledVeteran'),
-      reservistNationalGuard: requireBoolean(exemptions, 'reservistNationalGuard'),
-      applied: requireNullableChoice(exemptions, 'applied', PRESUMPTION_EXEMPTIONS),
-      rule: requireNullableString(exemptions, 'rule'),
-      available: requireStringArray(exemptions, 'available').map((flag, index) => {
-        if (!PRESUMPTION_EXEMPTIONS.includes(flag as PresumptionExemption)) {
-          throw malformedField(exemptions, `available[${index}]`, 'a presumption exemption');
-        }
-        return flag as PresumptionExemption;
-      }),
-    },
-    cmi: cmiTraceFromJson(childObject(response, 'cmi')),
-    debt: {
-      priorityTotal: requireString(debt, 'priorityTotal'),
-      nonpriorityUnsecuredTotal: requireString(debt, 'nonpriorityUnsecuredTotal'),
-    },
-    comparison: comparison === null ? null : medianComparisonFromJson(comparison),
-    outcome: requireChoice(response, 'outcome', MEANS_TEST_OUTCOMES),
-    determinedBy: requireNullableString(response, 'determinedBy'),
-    lines: requireArrayOf(response, 'lines', 'MeansTestLine', meansTestLineFromJson),
-    chapter13: chapter13 === null ? null : meansTestChapter13FromJson(chapter13),
-    problems: requireStringArray(response, 'problems'),
-  };
-}
-
-// --- the Chapter 13 plan calculator (issue #366) -------------------------------
-// `PlanCalculation` in services/api/src/insolvia_api/api/schemas/plan.py
-// is the shape; money and rates are STRINGS, the `caseTotalsFromJson` reason.
-
-function planPayoutRowFromJson(response: DecodedResponse): PlanPayoutRow {
-  return {
-    key: requireString(response, 'key'),
-    label: requireString(response, 'label'),
-    claimId: requireNullableString(response, 'claimId'),
-    treatment: requireNullableString(response, 'treatment'),
-    allowed: requireString(response, 'allowed'),
-    monthlyPayment: requireNullableString(response, 'monthlyPayment'),
-    rate: requireNullableString(response, 'rate'),
-    principal: requireString(response, 'principal'),
-    interest: requireString(response, 'interest'),
-    payout: requireString(response, 'payout'),
-    firstMonth: requireNullableNumber(response, 'firstMonth'),
-    lastMonth: requireNullableNumber(response, 'lastMonth'),
-    monthsPaid: requireNumber(response, 'monthsPaid'),
-    unpaid: requireString(response, 'unpaid'),
-    source: requireString(response, 'source'),
-  };
-}
-
-function planClassFromJson(response: DecodedResponse): PlanClass {
-  return {
-    key: requireChoice(response, 'key', PLAN_CLASSES),
-    label: requireString(response, 'label'),
-    allowed: requireString(response, 'allowed'),
-    principal: requireString(response, 'principal'),
-    interest: requireString(response, 'interest'),
-    payout: requireString(response, 'payout'),
-    unpaid: requireString(response, 'unpaid'),
-    firstMonth: requireNullableNumber(response, 'firstMonth'),
-    lastMonth: requireNullableNumber(response, 'lastMonth'),
-    rows: requireArrayOf(response, 'rows', 'PlanPayoutRow', planPayoutRowFromJson),
-  };
-}
-
-function planPoolClaimFromJson(response: DecodedResponse): PlanPoolClaim {
-  return {
-    claimId: requireString(response, 'claimId'),
-    label: requireString(response, 'label'),
-    amount: requireString(response, 'amount'),
-    source: requireString(response, 'source'),
-  };
-}
-
-function sourcedAmountFromJson(response: DecodedResponse): SourcedAmount {
-  return {
-    amount: requireString(response, 'amount'),
-    source: requireString(response, 'source'),
-  };
-}
-
-function liquidationAssetFromJson(response: DecodedResponse): LiquidationAsset {
-  return {
-    assetId: requireString(response, 'assetId'),
-    description: requireNullableString(response, 'description'),
-    value: requireString(response, 'value'),
-    liens: requireString(response, 'liens'),
-    exempt: requireString(response, 'exempt'),
-    unexempt: requireString(response, 'unexempt'),
-  };
-}
-
-function planCalculationFromJson(response: DecodedResponse): PlanCalculation {
-  const commitment = childObject(response, 'commitmentPeriod');
-  const funding = childObject(response, 'funding');
-  const unsecured = childObject(response, 'unsecured');
-  const feasibility = childObject(response, 'feasibility');
-  const excess = nullableObject(feasibility, 'scheduleJExcess');
-  const liquidation = childObject(response, 'liquidation');
-  const best = childObject(response, 'bestInterests');
-  return {
-    planPresent: requireBoolean(response, 'planPresent'),
-    chapter: requireNumber(response, 'chapter'),
-    commitmentPeriod: {
-      months: requireNullableNumber(commitment, 'months'),
-      source: requireNullableString(commitment, 'source'),
-    },
-    funding: {
-      termMonths: requireNullableNumber(funding, 'termMonths'),
-      termSource: requireNullableString(funding, 'termSource'),
-      basePayment: requireNullableString(funding, 'basePayment'),
-      baseSource: requireNullableString(funding, 'baseSource'),
-      schedule: requireArrayOf(funding, 'schedule', 'PlanScheduledPayment', (row) => ({
-        month: requireNumber(row, 'month'),
-        payment: requireString(row, 'payment'),
-      })),
-      lumpSums: requireArrayOf(funding, 'lumpSums', 'PlanReceivedLumpSum', (row) => ({
-        month: requireNumber(row, 'month'),
-        amount: requireString(row, 'amount'),
-        description: requireNullableString(row, 'description'),
-      })),
-      total: requireString(funding, 'total'),
-    },
-    trusteePercentage: requireNullableString(response, 'trusteePercentage'),
-    classes: requireArrayOf(response, 'classes', 'PlanClass', planClassFromJson),
-    unsecured: {
-      pool: requireArrayOf(unsecured, 'pool', 'PlanPoolClaim', planPoolClaimFromJson),
-      poolTotal: requireString(unsecured, 'poolTotal'),
-      target: requireNullableString(unsecured, 'target'),
-      targetSource: requireNullableString(unsecured, 'targetSource'),
-      percentage: requireNullableString(unsecured, 'percentage'),
-    },
-    feasibility: {
-      feasible: requireNullableBoolean(feasibility, 'feasible'),
-      totalFunding: requireString(feasibility, 'totalFunding'),
-      totalDistributed: requireString(feasibility, 'totalDistributed'),
-      surplus: requireString(feasibility, 'surplus'),
-      shortfall: requireString(feasibility, 'shortfall'),
-      reasons: requireStringArray(feasibility, 'reasons'),
-      scheduleJExcess: excess === null ? null : sourcedAmountFromJson(excess),
-      exceedsScheduleJ: requireNullableBoolean(feasibility, 'exceedsScheduleJ'),
-    },
-    liquidation: {
-      assets: requireArrayOf(liquidation, 'assets', 'LiquidationAsset', liquidationAssetFromJson),
-      propertyTotal: requireString(liquidation, 'propertyTotal'),
-      liensTotal: requireString(liquidation, 'liensTotal'),
-      exemptionsTotal: requireString(liquidation, 'exemptionsTotal'),
-      unexemptTotal: requireString(liquidation, 'unexemptTotal'),
-      trusteeCommission: requireString(liquidation, 'trusteeCommission'),
-      trusteeCommissionRule: requireString(liquidation, 'trusteeCommissionRule'),
-      otherCosts: requireString(liquidation, 'otherCosts'),
-      otherCostsSource: requireString(liquidation, 'otherCostsSource'),
-      priorityTotal: requireString(liquidation, 'priorityTotal'),
-      available: requireString(liquidation, 'available'),
-      pool: requireArrayOf(liquidation, 'pool', 'PlanPoolClaim', planPoolClaimFromJson),
-      poolTotal: requireString(liquidation, 'poolTotal'),
-      percentage: requireNullableString(liquidation, 'percentage'),
-    },
-    bestInterests: {
-      planPercentage: requireNullableString(best, 'planPercentage'),
-      liquidationPercentage: requireNullableString(best, 'liquidationPercentage'),
-      planUnsecuredValue: requireString(best, 'planUnsecuredValue'),
-      presentValueRate: requireNullableString(best, 'presentValueRate'),
-      passes: requireNullableBoolean(best, 'passes'),
-      rule: requireString(best, 'rule'),
-    },
-    warnings: requireStringArray(response, 'warnings'),
-    problems: requireStringArray(response, 'problems'),
-  };
-}
-
-function planScenarioFromJson(response: DecodedResponse): PlanScenario {
-  return {
-    label: requireNullableString(response, 'label'),
-    calculation: planCalculationFromJson(childObject(response, 'calculation')),
-  };
-}
-
-function creditorMatrixFromJson(response: DecodedResponse): CreditorMatrix {
-  return definedMembers<CreditorMatrix>({
-    fileName: requireString(response, 'fileName'),
-    creditorCount: requireNumber(response, 'creditorCount'),
-    duplicatesOmitted: requireNumber(response, 'duplicatesOmitted'),
-    problems: requireArrayOf(
-      response,
-      'problems',
-      'CreditorMatrixProblem',
-      creditorMatrixProblemFromJson,
-    ),
-    content: optionalString(response, 'content'),
-  });
-}
-
-/**
- * An array field whose every element must decode as `T` — checked per-element,
- * never cast, the same rule {@link requireCaseArray} follows. Generic because
- * three firm endpoints need it and copying the element-shape check three times
- * is how one of them ends up not doing it.
- */
-function requireArrayOf<T>(
-  response: DecodedResponse,
-  key: string,
-  typeName: string,
-  decode: (element: DecodedResponse) => T,
-): readonly T[] {
-  const value = response.json[key];
-  if (!Array.isArray(value)) {
-    throw malformedField(response, key, `${typeName}[]`);
-  }
-  return value.map((item, index) => {
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
-      throw malformedField(response, `${key}[${index}]`, 'object');
-    }
-    return decode({
-      statusCode: response.statusCode,
-      body: response.body,
-      json: item as JsonObject,
-      path: response.path === undefined ? `${key}[${index}]` : `${response.path}.${key}[${index}]`,
-    });
-  });
-}
-
-const CLIENT_ROLES: readonly ClientRole[] = ['debtor_1', 'debtor_2'];
-const PORTAL_CLIENT_STATUSES: readonly PortalClientStatus[] = ['invited', 'active', 'revoked'];
-
-function requireClientRoles(response: DecodedResponse, key: string): readonly ClientRole[] {
-  const roles = requireStringArray(response, key);
-  if (roles.length === 0 || roles.some((role) => !CLIENT_ROLES.includes(role as ClientRole))) {
-    throw malformedField(response, key, 'ClientRole[] (non-empty)');
-  }
-  return roles as readonly ClientRole[];
-}
-
-function requireClientRole(response: DecodedResponse, key: string): ClientRole {
-  return requireChoice(response, key, CLIENT_ROLES);
-}
-
-function portalQuestionFromJson(response: DecodedResponse): PortalQuestion {
-  const help = optionalString(response, 'help');
-  return {
-    id: requireString(response, 'id'),
-    text: requireString(response, 'text'),
-    ...(help === undefined ? {} : { help }),
-    repeats: requireBoolean(response, 'repeats'),
-    perDebtor: requireBoolean(response, 'perDebtor'),
-    inputs: requireArrayOf(response, 'inputs', 'PortalQuestionInput', (input) => {
-      const inputHelp = optionalString(input, 'help');
-      return {
-        key: requireString(input, 'key'),
-        label: requireString(input, 'label'),
-        type: requireChoice(input, 'type', PORTAL_INPUT_TYPES),
-        required: requireBoolean(input, 'required'),
-        ...(inputHelp === undefined ? {} : { help: inputHelp }),
-      };
-    }),
-  };
-}
-
-function portalAnswerFromJson(response: DecodedResponse): PortalAnswer {
-  return {
-    id: requireString(response, 'id'),
-    questionId: requireString(response, 'questionId'),
-    sectionId: requireQuestionnaireSectionId(response, 'sectionId'),
-    filingRole: requireClientRole(response, 'filingRole'),
-    value: childObject(response, 'value').json,
-    status: requireCandidateStatus(response, 'status'),
-    createdAt: requireString(response, 'createdAt'),
-    updatedAt: requireString(response, 'updatedAt'),
-  };
-}
-
-function candidateQuestionFromJson(response: DecodedResponse): CandidateQuestion {
-  return {
-    id: requireString(response, 'id'),
-    sectionId: requireQuestionnaireSectionId(response, 'sectionId'),
-    sectionTitle: requireString(response, 'sectionTitle'),
-    text: requireString(response, 'text'),
-    filingRole: requireClientRole(response, 'filingRole'),
-  };
-}
-
-function portalClientFromJson(response: DecodedResponse): PortalClient {
-  return {
-    subject: requireString(response, 'subject'),
-    email: requireString(response, 'email'),
-    displayName: requireString(response, 'displayName'),
-    roles: requireClientRoles(response, 'roles'),
-    status: requireChoice(response, 'status', PORTAL_CLIENT_STATUSES),
-    invitedBy: requireString(response, 'invitedBy'),
-    createdAt: requireString(response, 'createdAt'),
-    updatedAt: requireString(response, 'updatedAt'),
-  };
-}
-
-const FIRM_ROLES: readonly FirmRole[] = ['attorney', 'paralegal', 'staff'];
-const PERMISSION_LEVELS: readonly PermissionLevel[] = ['hidden', 'view_only', 'add_edit'];
-const FIRM_USER_STATUSES = ['active', 'disabled'] as const;
-const FIRM_FEATURES = [
-  'cases',
-  'intake',
-  'documents',
-  'extraction_review',
-  'creditor_library',
-  'notes',
-  'events',
-  'tasks',
-  'clients',
-  'client_portal',
-  'electronic_filing',
-  'firm_administration',
-] as const;
-
-function requireFirmRole(response: DecodedResponse, key: string): FirmRole {
-  const value = response.json[key];
-  if (typeof value !== 'string' || !FIRM_ROLES.includes(value as FirmRole)) {
-    throw malformedField(response, key, FIRM_ROLES.join(' | '));
-  }
-  return value as FirmRole;
-}
-
-/**
- * The permission map, checked key by key.
- *
- * A FEATURE THIS VERSION DOES NOT KNOW IS DROPPED, and an unknown LEVEL makes
- * the whole map malformed. The asymmetry is deliberate and matches the
- * server's: a new feature added server-side must not break an older client, so
- * an unrecognised key is skipped and reads as `hidden` through
- * {@link permits}' caller — fail closed. An unrecognised LEVEL on a feature we
- * DO know cannot be ranked at all, and guessing would be the one direction
- * that can over-grant.
- */
-function requirePermissions(
-  response: DecodedResponse,
-  key: string,
-): Readonly<Record<FirmFeature, PermissionLevel>> {
-  const value = response.json[key];
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw malformedField(response, key, 'object');
-  }
-  const source = value as Record<string, unknown>;
-  const permissions: Partial<Record<FirmFeature, PermissionLevel>> = {};
-  for (const feature of FIRM_FEATURES) {
-    const level = source[feature];
-    if (level === undefined) continue;
-    if (typeof level !== 'string' || !PERMISSION_LEVELS.includes(level as PermissionLevel)) {
-      throw malformedField(response, `${key}.${feature}`, PERMISSION_LEVELS.join(' | '));
-    }
-    permissions[feature] = level as PermissionLevel;
-  }
-  // Anything the server did not send is `hidden`. A client that treated a
-  // missing key as permissive would show a button the server refuses.
-  for (const feature of FIRM_FEATURES) {
-    permissions[feature] ??= 'hidden';
-  }
-  return permissions as Record<FirmFeature, PermissionLevel>;
-}
-
-const FIRM_STATUSES = ['active', 'suspended'] as const;
-
-function firmFromJson(response: DecodedResponse): Firm {
-  const status = response.json.status;
-  if (typeof status !== 'string' || !(FIRM_STATUSES as readonly string[]).includes(status)) {
-    throw malformedField(response, 'status', FIRM_STATUSES.join(' | '));
-  }
-  return {
-    id: requireString(response, 'id'),
-    name: requireString(response, 'name'),
-    status: status as FirmStatus,
-    createdAt: requireString(response, 'createdAt'),
-    updatedAt: requireString(response, 'updatedAt'),
-    ...firmDefaultsFromJson(response),
-  };
-}
-
-/**
- * The firm defaults every firm-shaped response carries (issue #360). The
- * server sends explicit nulls; a key that is ABSENT also reads as null here,
- * deliberately — these ride on the `/v1/me` firm block too, and a block from
- * an API a step behind this client must not make sign-in fail over a
- * default nobody has set. The dedicated contract tests pin the nulls.
- */
-function firmDefaultsFromJson(response: DecodedResponse): {
-  defaultCourt: string | null;
-  defaultDivision: string | null;
-  defaultChapter: CaseChapter | null;
-  letterhead: Letterhead | null;
-} {
-  const chapter = response.json.defaultChapter;
-  if (
-    chapter !== undefined &&
-    chapter !== null &&
-    chapter !== 7 &&
-    chapter !== 11 &&
-    chapter !== 12 &&
-    chapter !== 13
-  ) {
-    throw malformedField(response, 'defaultChapter', 'one of 7 | 11 | 12 | 13 | null');
-  }
-  const letterhead = objectOrNone(response, 'letterhead');
-  return {
-    defaultCourt: requireNullableStringOrAbsent(response, 'defaultCourt'),
-    defaultDivision: requireNullableStringOrAbsent(response, 'defaultDivision'),
-    defaultChapter: (chapter as CaseChapter | null | undefined) ?? null,
-    letterhead:
-      letterhead === undefined
-        ? null
-        : definedMembers<Letterhead>({
-            name: optionalString(letterhead, 'name'),
-            address: libraryAddress(letterhead, 'address'),
-            phone: optionalString(letterhead, 'phone'),
-            email: optionalString(letterhead, 'email'),
-          }),
-  };
-}
-
-/**
- * An object field the server sends as explicit `null` when unset, and which
- * an older API may omit: `null` and absent both read as "none" here.
- * `optionalObject` reads `null` as malformed (a missing OBJECT) and
- * `nullableObject` reads absence as malformed — each the right strictness for
- * its fields; the firm defaults, the signature block and a division's
- * courthouse are the three whose contract is "object, null, or not yet sent".
- */
-function objectOrNone(response: DecodedResponse, key: string): DecodedResponse | undefined {
-  return response.json[key] === null ? undefined : optionalObject(response, key);
-}
-
-/** A `signatureBlock` field: an object, `null`, or (tolerated) absent → `null`. */
-function nullableSignatureBlock(response: DecodedResponse, key: string): SignatureBlock | null {
-  const nested = objectOrNone(response, key);
-  if (nested === undefined) return null;
-  return definedMembers<SignatureBlock>({
-    bar_number: optionalString(nested, 'bar_number'),
-    bar_state: optionalString(nested, 'bar_state'),
-    firm_name: optionalString(nested, 'firm_name'),
-    address: libraryAddress(nested, 'address'),
-    phone: optionalString(nested, 'phone'),
-    email: optionalString(nested, 'email'),
-  });
-}
-
-function courtDistrictFromJson(response: DecodedResponse): CourtDistrict {
-  const caseUpload = optionalObject(response, 'caseUpload');
-  if (caseUpload === undefined) {
-    throw malformedField(response, 'caseUpload', 'object');
-  }
-  return {
-    code: requireString(response, 'code'),
-    courtId: requireNullableString(response, 'courtId'),
-    name: requireString(response, 'name'),
-    state: requireString(response, 'state'),
-    circuit: requireNumber(response, 'circuit'),
-    website: requireString(response, 'website'),
-    divisions: requireArrayOf(response, 'divisions', 'CourtDivision', courtDivisionFromJson),
-    caseUpload: {
-      status: requireString(caseUpload, 'status'),
-      verifiedAt: requireNullableString(caseUpload, 'verifiedAt'),
-    },
-  };
-}
-
-/** A string, `null`, or (tolerated) absent → `null`. See {@link firmDefaultsFromJson}. */
-function requireNullableStringOrAbsent(response: DecodedResponse, key: string): string | null {
-  const value = response.json[key];
-  if (value === undefined || value === null) return null;
-  return requireString(response, key);
-}
-
-function courtDivisionFromJson(response: DecodedResponse): CourtDivision {
-  const courthouse = objectOrNone(response, 'courthouse');
-  return {
-    code: requireString(response, 'code'),
-    name: requireString(response, 'name'),
-    officeCode: requireNullableString(response, 'officeCode'),
-    officeCodeVerified: requireBoolean(response, 'officeCodeVerified'),
-    courthouse:
-      courthouse === undefined
-        ? null
-        : {
-            name: requireString(courthouse, 'name'),
-            line1: requireString(courthouse, 'line1'),
-            line2: requireNullableString(courthouse, 'line2'),
-            city: requireString(courthouse, 'city'),
-            state: requireString(courthouse, 'state'),
-            postal_code: requireString(courthouse, 'postal_code'),
-          },
-    counties: requireArrayOf(response, 'counties', 'County', (county) => ({
-      name: requireString(county, 'name'),
-      fips: requireString(county, 'fips'),
-    })),
-  };
-}
-
-/**
- * A snake_case address decoder, `county` included — it is the same
- * `fields.Address` the debtor's residence address is, and the county is there
- * because it exists on that shared shape. `{}` when absent;
- * {@link optionalAddress} is the absent-means-undefined wrapper debtors use.
- */
-function libraryAddress(response: DecodedResponse, key: string): Address {
-  const nested = optionalObject(response, key);
-  if (nested === undefined) {
-    return {};
-  }
-  return definedMembers<Address>({
-    line1: optionalString(nested, 'line1'),
-    line2: optionalString(nested, 'line2'),
-    city: optionalString(nested, 'city'),
-    state: optionalString(nested, 'state'),
-    postal_code: optionalString(nested, 'postal_code'),
-    county: optionalString(nested, 'county'),
-  });
-}
-
-function libraryNoticePartyFromJson(response: DecodedResponse): NoticeParty {
-  return {
-    id: requireString(response, 'id'),
-    name: optionalString(response, 'name'),
-    address: libraryAddress(response, 'address'),
-    account_last4: optionalString(response, 'account_last4'),
-  };
-}
-
-function filingCredentialFromJson(response: DecodedResponse): FilingCredential {
-  return {
-    id: requireString(response, 'id'),
-    login: requireString(response, 'login'),
-    courts: requireStringArray(response, 'courts'),
-    status: requireChoice(response, 'status', ['active'] as const),
-    created_at: requireString(response, 'created_at'),
-    updated_at: requireString(response, 'updated_at'),
-  };
-}
-
-function filingAuthorizationFromJson(response: DecodedResponse): FilingAuthorizationStatus {
-  const text = requireObject(response, 'text');
-  const signature = response.json.signature === null ? null : requireObject(response, 'signature');
-  return {
-    text: {
-      version: requireString(text, 'version'),
-      digest: requireString(text, 'digest'),
-      text: requireString(text, 'text'),
-    },
-    current_version: requireString(response, 'current_version'),
-    current: requireBoolean(response, 'current'),
-    signature:
-      signature === null
-        ? null
-        : {
-            id: requireString(signature, 'id'),
-            text_version: requireString(signature, 'text_version'),
-            text_digest: requireString(signature, 'text_digest'),
-            signed_at: requireString(signature, 'signed_at'),
-          },
-  };
-}
-
-function libraryCreditorFromJson(response: DecodedResponse): LibraryCreditor {
-  const parties =
-    response.json.additional_notice_parties === undefined
-      ? []
-      : requireArrayOf(
-          response,
-          'additional_notice_parties',
-          'NoticeParty',
-          libraryNoticePartyFromJson,
-        );
-  return {
-    id: requireString(response, 'id'),
-    name: requireString(response, 'name'),
-    address: libraryAddress(response, 'address'),
-    additional_notice_parties: parties,
-    preferred: requireBoolean(response, 'preferred'),
-    notes: optionalString(response, 'notes'),
-    created_at: requireString(response, 'created_at'),
-    updated_at: requireString(response, 'updated_at'),
-  };
-}
-
-const FIRM_CLIENT_STATUSES: readonly FirmClientStatus[] = ['active', 'archived'];
-
-/** One entry of `GET /v1/firm/clients/{id}/cases`: the role, and the case in
- * `GET /v1/cases/{id}`'s own shape. */
-function firmClientCaseFromJson(response: DecodedResponse): FirmClientCase {
-  const nested = optionalObject(response, 'case');
-  if (nested === undefined) {
-    throw malformedField(response, 'case', 'object');
-  }
-  return {
-    filing_role: requireChoice(response, 'filing_role', FILING_ROLES),
-    case: caseFromJson(nested),
-  };
-}
-
-/**
- * `firm_client_json`'s exact shape. `name` is required (the server always
- * sends it); the addresses use {@link libraryAddress}, `county` included.
- */
-function firmClientFromJson(response: DecodedResponse): FirmClient {
-  const residence = optionalObject(response, 'residence_address');
-  const mailing = optionalObject(response, 'mailing_address');
-  const name = optionalPersonName(response, 'name');
-  if (name === undefined) {
-    throw malformedField(response, 'name', 'object');
-  }
-  return definedMembers<FirmClient>({
-    id: requireString(response, 'id'),
-    status: requireChoice(response, 'status', FIRM_CLIENT_STATUSES),
-    name,
-    other_names_used: optionalOtherNames(response, 'other_names_used'),
-    date_of_birth: optionalString(response, 'date_of_birth'),
-    residence_address:
-      residence === undefined ? undefined : libraryAddress(response, 'residence_address'),
-    mailing_address:
-      mailing === undefined ? undefined : libraryAddress(response, 'mailing_address'),
-    phone: optionalString(response, 'phone'),
-    mobile: optionalString(response, 'mobile'),
-    email: optionalString(response, 'email'),
-    lead_source: optionalString(response, 'lead_source'),
-    referred_by: optionalString(response, 'referred_by'),
-    first_retained_at: optionalString(response, 'first_retained_at'),
-    tax_id_last_four: optionalString(response, 'tax_id_last_four'),
-    merged_into: optionalString(response, 'merged_into'),
-    prospect_stage: optionalChoice(response, 'prospect_stage', PROSPECT_STAGES),
-    created_at: requireString(response, 'created_at'),
-    updated_at: requireString(response, 'updated_at'),
-    created_by: requireString(response, 'created_by'),
-  });
-}
-
-function firmUserFromJson(response: DecodedResponse): FirmUser {
-  const status = response.json.status;
-  if (typeof status !== 'string' || !(FIRM_USER_STATUSES as readonly string[]).includes(status)) {
-    throw malformedField(response, 'status', FIRM_USER_STATUSES.join(' | '));
-  }
-  return {
-    subject: requireString(response, 'subject'),
-    email: requireString(response, 'email'),
-    firstName: requireString(response, 'firstName'),
-    lastName: requireString(response, 'lastName'),
-    displayName: requireString(response, 'displayName'),
-    role: requireFirmRole(response, 'role'),
-    isAdmin: requireBoolean(response, 'isAdmin'),
-    accessAllCases: requireBoolean(response, 'accessAllCases'),
-    permissions: requirePermissions(response, 'permissions'),
-    status: status as FirmUserStatus,
-    createdAt: requireString(response, 'createdAt'),
-    updatedAt: requireString(response, 'updatedAt'),
-    signatureBlock: nullableSignatureBlock(response, 'signatureBlock'),
-  };
-}
-
-/**
- * The `firm` block of `GET /v1/me`, or `undefined` when the caller is in no
- * firm — absent, not null. See {@link FirmMembership}.
- */
-function optionalFirmMembership(response: DecodedResponse): FirmMembership | undefined {
-  const nested = optionalObject(response, 'firm');
-  if (nested === undefined) return undefined;
-  return {
-    id: requireString(nested, 'id'),
-    name: requireString(nested, 'name'),
-    role: requireFirmRole(nested, 'role'),
-    // `requireString`, not an optional read, even though either half may be
-    // the empty string: `''` is a value the server always SENDS, and a
-    // response missing the key entirely is a contract break this package
-    // exists to catch. That strictness is why the API emits both keys
-    // unconditionally rather than sparsely.
-    firstName: requireString(nested, 'firstName'),
-    lastName: requireString(nested, 'lastName'),
-    displayName: requireString(nested, 'displayName'),
-    isAdmin: requireBoolean(nested, 'isAdmin'),
-    accessAllCases: requireBoolean(nested, 'accessAllCases'),
-    permissions: requirePermissions(nested, 'permissions'),
-    ...firmDefaultsFromJson(nested),
-    signatureBlock: nullableSignatureBlock(nested, 'signatureBlock'),
-  };
-}
-
-/** A boolean field that must be present and must be a boolean. */
-function requireBoolean(response: DecodedResponse, key: string): boolean {
-  const value = response.json[key];
-  if (typeof value !== 'boolean') {
-    throw malformedField(response, key, 'boolean');
-  }
-  return value;
-}
-
-/**
- * Like {@link requireBoolean}, but JSON `null` is allowed and stays `null` —
- * an unanswered yes/no on a record (`claims_full_fmv` before the election is
- * made), mirrored rather than defaulted to `false`.
- */
-function requireNullableBoolean(response: DecodedResponse, key: string): boolean | null {
-  const value = response.json[key];
-  if (value === null) {
-    return null;
-  }
-  if (typeof value !== 'boolean') {
-    throw malformedField(response, key, 'boolean-or-null');
-  }
-  return value;
+/** {@link ExtractionCandidate.locatorPage}: the page a locator names, when it names one. */
+function withLocatorPage(candidate: v.InferOutput<typeof vCandidate>): ExtractionCandidate {
+  const page = candidate.locator?.page;
+  return typeof page === 'number' ? { ...candidate, locatorPage: page } : candidate;
 }

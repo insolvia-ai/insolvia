@@ -139,7 +139,7 @@ export function LinkedClient({
         {client === null ? 'Linked client' : `Client: ${displayName(client)}`}
       </Heading>
 
-      {differs === undefined ? (
+      {differs == null ? (
         <Text style={[styles.line, muted]}>
           This debtor was copied from a client in your firm’s directory.
         </Text>

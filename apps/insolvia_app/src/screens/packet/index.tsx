@@ -125,15 +125,15 @@ function decodeProblems(raw: unknown): readonly PacketProblem[] {
  * should degrade to an empty findings list, never to a crash.
  */
 function decodeReviewOutcome(
-  result: Readonly<Record<string, unknown>> | undefined,
+  result: Readonly<Record<string, unknown>> | null | undefined,
 ):
   | { readonly outcome: 'blocked'; readonly problems: readonly PacketProblem[] }
   | { readonly outcome: 'reviewed'; readonly report: ReviewReport } {
-  if (result !== undefined && result.outcome === 'blocked') {
+  if (result != null && result.outcome === 'blocked') {
     return { outcome: 'blocked', problems: decodeProblems(result.problems) };
   }
   const report =
-    result !== undefined && typeof result.report === 'object' && result.report !== null
+    result != null && typeof result.report === 'object' && result.report !== null
       ? (result.report as Record<string, unknown>)
       : {};
   const findings: ReviewFinding[] = [];
@@ -168,11 +168,11 @@ function decodeReviewOutcome(
  * the durable truth — never to a crash.
  */
 function decodeOutcome(
-  result: Readonly<Record<string, unknown>> | undefined,
+  result: Readonly<Record<string, unknown>> | null | undefined,
 ):
   | { readonly outcome: 'assembled' }
   | { readonly outcome: 'blocked'; readonly problems: readonly PacketProblem[] } {
-  if (result !== undefined && result.outcome === 'blocked') {
+  if (result != null && result.outcome === 'blocked') {
     return { outcome: 'blocked', problems: decodeProblems(result.problems) };
   }
   return { outcome: 'assembled' };

@@ -45,6 +45,11 @@ function principal(firstName = 'Alice', lastName = 'Attorney', firm = true) {
       displayName: [firstName, lastName].filter(Boolean).join(' '),
       isAdmin: false,
       accessAllCases: false,
+      defaultChapter: null,
+      defaultCourt: null,
+      defaultDivision: null,
+      letterhead: null,
+      signatureBlock: null,
       permissions: {
         cases: 'view_only',
         intake: 'view_only',

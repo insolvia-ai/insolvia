@@ -42,6 +42,11 @@ function me(
       displayName: 'Alice Attorney',
       isAdmin: options.isAdmin ?? false,
       accessAllCases: true,
+      signatureBlock: null,
+      defaultChapter: null,
+      defaultCourt: null,
+      defaultDivision: null,
+      letterhead: null,
       permissions: {
         cases: 'add_edit',
         intake: 'add_edit',
@@ -63,6 +68,7 @@ const DIRECTORY = {
       lastName: 'Attorney',
       displayName: 'Alice Attorney',
       role: 'attorney',
+      signatureBlock: null,
     },
   ],
 };

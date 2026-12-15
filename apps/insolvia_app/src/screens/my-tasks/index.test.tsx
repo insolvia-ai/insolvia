@@ -37,6 +37,11 @@ function membership(tasksPermission: string) {
       displayName: 'Alice Attorney',
       isAdmin: false,
       accessAllCases: false,
+      signatureBlock: null,
+      defaultChapter: null,
+      defaultCourt: null,
+      defaultDivision: null,
+      letterhead: null,
       permissions: {
         cases: 'view_only',
         intake: 'view_only',

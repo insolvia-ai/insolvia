@@ -7,8 +7,9 @@
     "Private and unpublished: the app resolves it as a workspace member by",
     "symlink, so there is nothing to publish and no version-bump gate.",
     "",
-    "No OpenAPI codegen. The tests ARE the contract pin against services/api;",
-    "see CLAUDE.md."
+    "Types and response validators are generated from services/api/openapi.json",
+    "into src/generated/ (committed); `test` fails first when that copy is stale.",
+    "See README.md for the toolchain choice."
   ],
   "exports": {
     ".": "./src/index.ts"
@@ -16,6 +17,14 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "generate": "node scripts/generate.ts",
+    "generate:check": "node scripts/generate.ts --check",
+    "test": "node scripts/generate.ts --check && vitest run"
+  },
+  "dependencies": {
+    "valibot": "1.6.0"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0"
   }
 }

@@ -280,12 +280,12 @@ export function TasksPanel({ caseId }: { caseId: string }) {
                       {task.dueDate !== undefined ? (
                         <Text style={[styles.rowMetaText, muted]}>Due {task.dueDate}</Text>
                       ) : null}
-                      {task.assigneeSubject !== undefined ? (
+                      {task.assigneeSubject != null ? (
                         <Text style={[styles.rowMetaText, muted]}>
                           {nameFor(task.assigneeSubject)}
                         </Text>
                       ) : null}
-                      {task.formSeries !== undefined ? (
+                      {task.formSeries != null ? (
                         <Badge intent="neutral" size="sm">
                           {task.formSeries.toUpperCase()}
                         </Badge>

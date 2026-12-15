@@ -50,34 +50,17 @@ export {
   DOCUMENT_STATUSES,
   MAX_DOCUMENT_BYTE_SIZE,
   SIGNATURE_PAGES_MODES,
-  addFirmUserRequestToJson,
-  calendarEventDraftToJson,
   calendarWindowQuery,
-  caseEntityRequestToJson,
-  createCaseRequestToJson,
-  createDocumentRequestToJson,
-  createTaskRequestToJson,
   formPreviewQuery,
   isDocumentContentType,
   isDocumentKind,
-  firmClientDraftToJson,
-  libraryCreditorDraftToJson,
   libraryProvenance,
   listCasesQuery,
   listMyTasksQuery,
-  noteRequestToJson,
-  outputOptionsRequestToJson,
-  putDebtorRequestToJson,
   revisedProvenance,
   staffTypedProvenance,
   submittedAtUtc,
   permits,
-  updateCaseChangesToJson,
-  updateFirmRequestToJson,
-  updateFirmUserRequestToJson,
-  updateMeRequestToJson,
-  updateTaskRequestToJson,
-  waitlistSubmissionToJson,
 } from './models.ts';
 // The four debtor enums are exported as VALUES, not only as types: each one is
 // a picker in the questionnaire, so the app needs the options at runtime, and
@@ -414,7 +397,7 @@ export type {
 
 // Document request checklists (ADR 0023 PR 5 / #364) — one block, so the
 // section reads as a unit.
-export { DOCUMENT_CHANNELS, DOCUMENT_REQUEST_STATUSES, newChecklistItemToJson } from './models.ts';
+export { DOCUMENT_CHANNELS, DOCUMENT_REQUEST_STATUSES } from './models.ts';
 export type {
   ApplyChecklistResult,
   CaseDocumentRequests,

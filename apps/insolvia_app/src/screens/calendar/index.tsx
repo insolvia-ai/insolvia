@@ -344,7 +344,7 @@ function EventRow({
   const time = formatTime(event);
   const meta = [
     time,
-    event.case_id === undefined ? 'Office' : caseLabel(event.case_id),
+    event.case_id == null ? 'Office' : caseLabel(event.case_id),
     event.rule_citation,
     event.location,
   ].filter((part): part is string => part !== null && part !== undefined);
@@ -440,7 +440,7 @@ function MonthView({
                   <Pressable
                     key={event.id}
                     accessibilityRole={event.case_id === undefined ? 'text' : 'link'}
-                    aria-label={`${event.title}${event.case_id === undefined ? '' : ` — ${caseLabel(event.case_id)}`}`}
+                    aria-label={`${event.title}${event.case_id == null ? '' : ` — ${caseLabel(event.case_id)}`}`}
                     disabled={event.case_id === undefined}
                     onPress={() => onOpen(event)}
                   >

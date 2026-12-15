@@ -109,8 +109,8 @@ const SECTIONS: readonly Section[] = [
  * so a debtor with only a surname still reads as a name rather than as
  * `undefined undefined Reyes`.
  */
-export function personName(name: PersonName | undefined): string | null {
-  if (name === undefined) return null;
+export function personName(name: PersonName | null | undefined): string | null {
+  if (name == null) return null;
   const joined = [name.given, name.middle, name.surname, name.suffix]
     .map((part) => part?.trim() ?? '')
     .filter((part) => part !== '')

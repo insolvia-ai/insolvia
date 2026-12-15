@@ -39,6 +39,11 @@ function me(tasksPermission: string = 'add_edit') {
       displayName: 'Alice Attorney',
       isAdmin: false,
       accessAllCases: true,
+      signatureBlock: null,
+      defaultChapter: null,
+      defaultCourt: null,
+      defaultDivision: null,
+      letterhead: null,
       permissions: {
         cases: 'add_edit',
         intake: 'add_edit',
@@ -60,6 +65,7 @@ const DIRECTORY = {
       lastName: 'Attorney',
       displayName: 'Alice Attorney',
       role: 'attorney',
+      signatureBlock: null,
     },
     {
       subject: BOB,
@@ -67,6 +73,7 @@ const DIRECTORY = {
       lastName: 'Paralegal',
       displayName: 'Bob Paralegal',
       role: 'paralegal',
+      signatureBlock: null,
     },
   ],
 };

@@ -81,7 +81,7 @@ function groupProblems(
       continue;
     }
     let heading = 'This case';
-    if (problem.creditorId !== undefined) {
+    if (problem.creditorId != null) {
       ordinal += 1;
       heading = names[problem.creditorId] ?? `Creditor ${ordinal}`;
     }
@@ -139,7 +139,7 @@ export function CreditorMatrixScreen({ caseId }: { readonly caseId: string }) {
         return;
       }
       const matrix = result.value;
-      if (matrix.content !== undefined) {
+      if (matrix.content != null) {
         setGeneration({ phase: 'generated', matrix });
         if (saveTextFile(matrix.content, matrix.fileName)) {
           setActivity(`Saved ${matrix.fileName}.`);

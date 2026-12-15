@@ -142,7 +142,8 @@ export function SignerSection({ caseId }: { caseId: string }) {
           // this screen; the first one found is what this form edits and
           // saves over — the same "first block only" trade the B101
           // projection itself makes for sole proprietorships.
-          if (entity.role !== undefined && byRole[entity.role] === undefined) {
+          const role = FILING_PROFESSIONAL_ROLES.find((known) => known === entity.role);
+          if (role !== undefined && byRole[role] === undefined) {
             const {
               id: _id,
               case_id: _caseId,
@@ -152,7 +153,7 @@ export function SignerSection({ caseId }: { caseId: string }) {
               amended: _amended,
               ...rest
             } = entity;
-            byRole[entity.role] = { id: entity.id, body: rest };
+            byRole[role] = { id: entity.id, body: rest };
           }
         }
         setRecords(byRole);
@@ -286,35 +287,35 @@ export function SignerSection({ caseId }: { caseId: string }) {
           <TextField
             label="First name"
             path="name.given"
-            value={body.name?.given}
+            value={body.name?.given ?? undefined}
             onChangeText={(v) => setName('given', v)}
             errors={errors}
           />
           <TextField
             label="Middle name"
             path="name.middle"
-            value={body.name?.middle}
+            value={body.name?.middle ?? undefined}
             onChangeText={(v) => setName('middle', v)}
             errors={errors}
           />
           <TextField
             label="Last name"
             path="name.surname"
-            value={body.name?.surname}
+            value={body.name?.surname ?? undefined}
             onChangeText={(v) => setName('surname', v)}
             errors={errors}
           />
           <TextField
             label="Suffix"
             path="name.suffix"
-            value={body.name?.suffix}
+            value={body.name?.suffix ?? undefined}
             onChangeText={(v) => setName('suffix', v)}
             errors={errors}
           />
           <TextField
             label="Firm name"
             path="firm_name"
-            value={body.firm_name}
+            value={body.firm_name ?? undefined}
             onChangeText={(v) =>
               setBody((current) => ({ ...current, firm_name: v === '' ? undefined : v }))
             }
@@ -325,7 +326,7 @@ export function SignerSection({ caseId }: { caseId: string }) {
               key={part}
               label={`Address — ${addressLabel(part)}`}
               path={`address.${part}`}
-              value={body.address?.[part]}
+              value={body.address?.[part] ?? undefined}
               onChangeText={(v) => setAddress(part, v)}
               errors={errors}
             />
@@ -333,7 +334,7 @@ export function SignerSection({ caseId }: { caseId: string }) {
           <TextField
             label="Phone"
             path="phone"
-            value={body.phone}
+            value={body.phone ?? undefined}
             onChangeText={(v) =>
               setBody((current) => ({ ...current, phone: v === '' ? undefined : v }))
             }
@@ -342,7 +343,7 @@ export function SignerSection({ caseId }: { caseId: string }) {
           <TextField
             label="Email"
             path="email"
-            value={body.email}
+            value={body.email ?? undefined}
             onChangeText={(v) =>
               setBody((current) => ({ ...current, email: v === '' ? undefined : v }))
             }
@@ -351,7 +352,7 @@ export function SignerSection({ caseId }: { caseId: string }) {
           <TextField
             label="Bar number"
             path="bar_number"
-            value={body.bar_number}
+            value={body.bar_number ?? undefined}
             onChangeText={(v) =>
               setBody((current) => ({ ...current, bar_number: v === '' ? undefined : v }))
             }
@@ -362,7 +363,7 @@ export function SignerSection({ caseId }: { caseId: string }) {
           <TextField
             label="Bar state"
             path="bar_state"
-            value={body.bar_state}
+            value={body.bar_state ?? undefined}
             onChangeText={(v) =>
               setBody((current) => ({ ...current, bar_state: v === '' ? undefined : v }))
             }
@@ -398,8 +399,11 @@ export function SignerSection({ caseId }: { caseId: string }) {
 
 /** `{ [key]: value }` when the value is set, `{}` when it is not — so a
  * prefill never writes an explicit `undefined` the save would carry. */
-function defined<K extends string>(key: K, value: string | undefined): Partial<Record<K, string>> {
-  return value === undefined ? {} : ({ [key]: value } as Record<K, string>);
+function defined<K extends string>(
+  key: K,
+  value: string | null | undefined,
+): Partial<Record<K, string>> {
+  return value == null ? {} : ({ [key]: value } as Record<K, string>);
 }
 
 function addressLabel(part: 'line1' | 'line2' | 'city' | 'state' | 'postal_code'): string {

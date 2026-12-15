@@ -85,7 +85,7 @@ function describeSource(source: string): string {
 /** The row's one number, in a person's words — an item count or a dollar
  * total, exactly as `core/forms_hub.py`'s two rules define it. */
 function describeMetric(metric: CaseForm['metric']): string | null {
-  if (metric === undefined) return null;
+  if (metric == null) return null;
   if (metric.kind === 'total') return formatMoney(metric.value);
   const n = Number(metric.value);
   return `${metric.value} ${n === 1 ? 'item' : 'items'}`;
@@ -198,7 +198,7 @@ export function FormsHub({ caseId }: { readonly caseId: string }) {
             `${form.title} is not ready to preview: ` +
               result.value.problems.map((problem) => problem.message).join(' '),
           );
-        } else if (result.value.url !== undefined) {
+        } else if (result.value.url != null) {
           if (openDownload(result.value.url, `${form.form}.pdf`)) {
             setActivity(`Opened ${form.title}.`);
           } else {

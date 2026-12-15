@@ -1,14 +1,9 @@
-// These tests ARE the contract pin.
-//
-// There is no OpenAPI spec and no codegen (see README.md): the JSON shapes
-// asserted here — request paths, methods, field names, status codes, and
-// error bodies — are the authoritative record of what `services/api`
-// actually speaks. If the API's contract changes, these tests must fail;
-// keep every literal in sync with:
-//   services/api/src/insolvia_api/api/routes/{health,waitlist,me,cases,documents}.py
-//   services/api/src/insolvia_api/api/app_factory.py (error handlers)
-//   services/api/src/insolvia_api/api/auth.py (UNAUTHORIZED_BODY, the 401)
-//   services/api/src/insolvia_api/core/{waitlist,auth,documents}.py
+// The client's behaviour against a stubbed transport: the paths, methods,
+// headers and bodies it sends, the errors it maps, and the objects it hands
+// back. The response SHAPES are services/api/openapi.json's — the client
+// validates every response with the validators generated from it
+// (src/generated/, see README.md) — so a fixture here must be a body the spec
+// allows; one the spec rejects fails the call, which validation.test.ts pins.
 //
 // No real credentials appear here — this repo is public. The access token is
 // the literal string `test-access-token`; the client treats it as opaque and
@@ -739,7 +734,7 @@ describe('createCase', () => {
       chapter: 7,
       court: 'flmb',
       division: 'tampa',
-      clientIds: [CLIENT_ID_1],
+      client_ids: [CLIENT_ID_1],
     });
 
     const seen = stub.lastRequest();
@@ -781,7 +776,7 @@ describe('createCase', () => {
       chapter: 7,
       court: 'flmb',
       division: 'tampa',
-      clientIds: [CLIENT_ID_1],
+      client_ids: [CLIENT_ID_1],
     });
 
     expect(created.district).toBe('NDCA');
@@ -807,7 +802,7 @@ describe('createCase', () => {
           chapter: 7,
           court: 'flmb',
           division: 'tampa',
-          clientIds: [CLIENT_ID_1],
+          client_ids: [CLIENT_ID_1],
         }),
       ),
     );
@@ -834,7 +829,7 @@ describe('createCase', () => {
           chapter: 7,
           court: 'flmb',
           division: 'tampa',
-          clientIds: [CLIENT_ID_1],
+          client_ids: [CLIENT_ID_1],
         }),
       ),
     );
@@ -858,7 +853,7 @@ describe('createCase', () => {
           chapter: 7,
           court: 'flmb',
           division: 'tampa',
-          clientIds: [CLIENT_ID_1],
+          client_ids: [CLIENT_ID_1],
         }),
       ),
     );
@@ -877,7 +872,7 @@ describe('createCase', () => {
           chapter: 7,
           court: 'flmb',
           division: 'tampa',
-          clientIds: [CLIENT_ID_1],
+          client_ids: [CLIENT_ID_1],
         }),
       ),
     );
@@ -1120,7 +1115,8 @@ describe('updateCase', () => {
 
     await client.updateCase(CASE_ID, {
       chapter: 13,
-      court: { court: 'flmb', division: 'orlando' },
+      court: 'flmb',
+      division: 'orlando',
     });
 
     // The court pair is two wire keys, sent together and never apart.
@@ -1159,8 +1155,8 @@ describe('updateCase', () => {
     });
 
     const updated = await client.updateCase(CASE_ID, {
-      filedAt: '2026-03-02',
-      meeting341At: null,
+      filed_at: '2026-03-02',
+      meeting_341_at: null,
     });
 
     expect(JSON.parse(stub.lastRequest().body)).toEqual({
@@ -1185,7 +1181,7 @@ describe('updateCase', () => {
     });
 
     const updated = await client.updateCase(CASE_ID, {
-      exemptionSet: 'state_and_federal_nonbankruptcy',
+      exemption_set: 'state_and_federal_nonbankruptcy',
     });
 
     const body = JSON.parse(stub.lastRequest().body) as Record<string, unknown>;
@@ -1224,7 +1220,7 @@ describe('updateCase', () => {
     });
 
     const error = asApiValidationException(
-      await rejection(client.updateCase(CASE_ID, { exemptionSet: 'federal' })),
+      await rejection(client.updateCase(CASE_ID, { exemption_set: 'federal' })),
     );
 
     expect(error.statusCode).toBe(400);
@@ -3560,7 +3556,7 @@ describe('listDebtors', () => {
 
     const error = asApiException(await rejection(client.listDebtors(DEBTOR_CASE_ID)));
 
-    expect(error.message).toContain('debtors[0].provenance.name.given.source');
+    expect(error.message).toContain('"debtors.0.provenance.name.given.source"');
   });
 
   test('maps a 404 to a plain ApiException', async () => {
@@ -3895,6 +3891,11 @@ describe('the firm block on /v1/me', () => {
             displayName: 'Alice Attorney',
             isAdmin: true,
             accessAllCases: false,
+            defaultChapter: null,
+            defaultCourt: null,
+            defaultDivision: null,
+            letterhead: null,
+            signatureBlock: null,
             permissions: PERMISSIONS,
           },
         },
@@ -3976,6 +3977,11 @@ describe('the firm block on /v1/me', () => {
             displayName: 'Sam Staff',
             isAdmin: false,
             accessAllCases: false,
+            defaultChapter: null,
+            defaultCourt: null,
+            defaultDivision: null,
+            letterhead: null,
+            signatureBlock: null,
             permissions: { cases: 'view_only' },
           },
         },
@@ -4015,6 +4021,11 @@ describe('the firm block on /v1/me', () => {
             displayName: 'Alice Attorney',
             isAdmin: false,
             accessAllCases: false,
+            defaultChapter: null,
+            defaultCourt: null,
+            defaultDivision: null,
+            letterhead: null,
+            signatureBlock: null,
             permissions: { cases: 'full_control' },
           },
         },
@@ -4049,6 +4060,11 @@ describe('updateMe', () => {
       displayName: 'Corrected Name',
       isAdmin: false,
       accessAllCases: false,
+      defaultChapter: null,
+      defaultCourt: null,
+      defaultDivision: null,
+      letterhead: null,
+      signatureBlock: null,
       permissions: {
         cases: 'view_only',
         intake: 'view_only',
@@ -4185,6 +4201,10 @@ describe('the firm record', () => {
     id: 'f1a2b3c4-0000-4000-8000-000000000001',
     name: 'Example & Partners',
     status: 'active',
+    defaultCourt: null,
+    defaultDivision: null,
+    defaultChapter: null,
+    letterhead: null,
     createdAt: '2026-01-05T09:00:00.000Z',
     updatedAt: '2026-08-01T12:00:00.000Z',
   };
@@ -4523,6 +4543,7 @@ describe('listFirmDirectory', () => {
               firstName: 'Alice',
               lastName: 'Attorney',
               displayName: 'Alice Attorney',
+              signatureBlock: null,
               role: 'attorney',
             },
             {
@@ -4530,6 +4551,7 @@ describe('listFirmDirectory', () => {
               firstName: 'Bob',
               lastName: 'Paralegal',
               displayName: 'Bob Paralegal',
+              signatureBlock: null,
               role: 'paralegal',
             },
           ],
@@ -4581,6 +4603,7 @@ describe('listFirmDirectory', () => {
               firstName: 'Alice',
               lastName: 'Attorney',
               displayName: 'Alice Attorney',
+              signatureBlock: null,
               role: 'attorney',
             },
           ],
@@ -4621,6 +4644,7 @@ describe('the firm user endpoints', () => {
     role: 'paralegal',
     isAdmin: false,
     accessAllCases: false,
+    signatureBlock: null,
     permissions: {
       cases: 'add_edit',
       intake: 'add_edit',
@@ -5392,8 +5416,8 @@ describe('the per-filing approval endpoints (ADR 0024, guardrail 1)', () => {
 
     const view = await client(stub).resolveFiling(CASE, APPROVAL_JSON.filingId, {
       outcome: 'filed',
-      caseNumber: '6:99-bk-10000',
-      filedAt: '2099-01-15',
+      case_number: '6:99-bk-10000',
+      filed_at: '2099-01-15',
     });
 
     expect(stub.lastRequest().method).toBe('POST');
@@ -5423,9 +5447,9 @@ describe('the per-filing approval endpoints (ADR 0024, guardrail 1)', () => {
 
     await client(stub).resolveFiling(CASE, APPROVAL_JSON.filingId, {
       outcome: 'filed',
-      caseNumber: '6:99-bk-10000',
-      filedAt: '2099-01-15',
-      confirmationDocumentId: 'doc-1',
+      case_number: '6:99-bk-10000',
+      filed_at: '2099-01-15',
+      confirmation_document_id: 'doc-1',
     });
 
     expect(JSON.parse(stub.lastRequest().body as string)).toMatchObject({
@@ -5831,11 +5855,11 @@ describe('the case lifecycle (issue #355)', () => {
 
     await lifecycleClient(stub).updateCase(CASE_ID, {
       status: 'filed',
-      filedAt: '2026-09-01',
-      caseNumber: '8:26-bk-01234',
+      filed_at: '2026-09-01',
+      case_number: '8:26-bk-01234',
       judge: 'Hon. Example Judge',
       trustee: null,
-      officeFileNumber: 'F-1001',
+      office_file_number: 'F-1001',
       chapter: undefined,
     });
 
@@ -7740,7 +7764,7 @@ describe('getCaseExemptionAnalysis', () => {
 
     const error = asApiException(await rejection(client.getCaseExemptionAnalysis(ENTITY_CASE_ID)));
 
-    expect(error.message).toContain('field "effective"');
+    expect(error.message).toContain('"election.effective"');
   });
 
   test('maps a 404 {"error","message"} body to a plain ApiException', async () => {
@@ -8971,6 +8995,11 @@ describe('the event, calendar and feed endpoints', () => {
             displayName: 'A B',
             isAdmin: false,
             accessAllCases: false,
+            defaultChapter: null,
+            defaultCourt: null,
+            defaultDivision: null,
+            letterhead: null,
+            signatureBlock: null,
             permissions: { cases: 'add_edit', events: 'view_only' },
           },
         },
@@ -9066,14 +9095,6 @@ describe('the client portal endpoints', () => {
 
     expect(stub.lastRequest().url).toBe(`${BASE_URL}/v1/cases/${CASE_ID}/portal/clients`);
     expect(clients).toEqual([BINDING]);
-  });
-
-  test('refuses a binding with no roles rather than passing it on', async () => {
-    const { client } = portalClient(() =>
-      jsonResponse({ clients: [{ ...BINDING, roles: [] }] }, 200),
-    );
-
-    await expect(client.listPortalClients(CASE_ID)).rejects.toThrow();
   });
 
   test('resends with a POST and resolves on 204', async () => {

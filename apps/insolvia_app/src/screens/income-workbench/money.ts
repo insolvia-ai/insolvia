@@ -12,8 +12,8 @@
 /** A money string ("1200.00", "-45.50") to integer cents. Absent, blank, or
  * unparseable is treated as zero — the same "blank box claims nothing"
  * reading the server's own `_entered()` helpers use. */
-export function toCents(value: string | undefined): number {
-  if (value === undefined) return 0;
+export function toCents(value: string | null | undefined): number {
+  if (value == null) return 0;
   const trimmed = value.trim();
   if (trimmed === '') return 0;
   const negative = trimmed.startsWith('-');
@@ -38,6 +38,6 @@ export function fromCents(cents: number): string {
 }
 
 /** Sums a list of money strings exactly. */
-export function sumMoney(values: readonly (string | undefined)[]): string {
+export function sumMoney(values: readonly (string | null | undefined)[]): string {
   return fromCents(values.reduce((total, value) => total + toCents(value), 0));
 }

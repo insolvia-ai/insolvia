@@ -124,7 +124,7 @@ export function PetitionFields({
         <YesNoLikeSelect
           label="How will the filing fee be handled?"
           path="fee_handling"
-          value={body.fee_handling}
+          value={body.fee_handling ?? undefined}
           options={FEE_HANDLING_OPTIONS}
           onValueChange={(next) =>
             onChange({ ...body, fee_handling: next as PetitionBody['fee_handling'] })
@@ -161,14 +161,14 @@ export function PetitionFields({
         <YesNoField
           label="Does the debtor rent their residence?"
           path="rents_residence"
-          value={body.rents_residence}
+          value={body.rents_residence ?? undefined}
           onValueChange={(next) => onChange({ ...body, rents_residence: next })}
           errors={errors}
         />
         <YesNoField
           label="Has the landlord obtained an eviction judgment against the debtor?"
           path="eviction_judgment_against_you"
-          value={body.eviction_judgment_against_you}
+          value={body.eviction_judgment_against_you ?? undefined}
           onValueChange={(next) => onChange({ ...body, eviction_judgment_against_you: next })}
           errors={errors}
           disabled={body.rents_residence !== true}
@@ -274,7 +274,7 @@ export function PetitionFields({
         <YesNoField
           label="Chapter 7 only — after exempt property is excluded and administrative expenses paid, will funds be available for distribution to unsecured creditors?"
           path="ch7_funds_available_for_creditors"
-          value={body.ch7_funds_available_for_creditors}
+          value={body.ch7_funds_available_for_creditors ?? undefined}
           onValueChange={(next) => onChange({ ...body, ch7_funds_available_for_creditors: next })}
           errors={errors}
           disabled={chapter !== 7}
@@ -292,7 +292,7 @@ export function PetitionFields({
           label="Estimated number of creditors"
           path="estimated_creditors"
           options={creditorsBandOptions()}
-          value={body.estimated_creditors}
+          value={body.estimated_creditors ?? undefined}
           state={estimatedCreditors}
           onValueChange={(next) =>
             onChange({ ...body, estimated_creditors: next as PetitionBody['estimated_creditors'] })
@@ -303,7 +303,7 @@ export function PetitionFields({
           label="Estimated assets"
           path="estimated_assets"
           options={dollarBandOptions()}
-          value={body.estimated_assets}
+          value={body.estimated_assets ?? undefined}
           state={estimatedAssets}
           onValueChange={(next) =>
             onChange({ ...body, estimated_assets: next as PetitionBody['estimated_assets'] })
@@ -314,7 +314,7 @@ export function PetitionFields({
           label="Estimated liabilities"
           path="estimated_liabilities"
           options={dollarBandOptions()}
-          value={body.estimated_liabilities}
+          value={body.estimated_liabilities ?? undefined}
           state={estimatedLiabilities}
           onValueChange={(next) =>
             onChange({
@@ -469,7 +469,7 @@ function AddressFields({
   onChange,
   errors,
 }: {
-  address: Address | undefined;
+  address: Address | null | undefined;
   onChange: (part: keyof Address, value: string) => void;
   errors: Readonly<Record<string, string>>;
 }) {

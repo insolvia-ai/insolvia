@@ -37,6 +37,11 @@ function me(events: string) {
       displayName: 'Alice Attorney',
       isAdmin: false,
       accessAllCases: true,
+      signatureBlock: null,
+      defaultChapter: null,
+      defaultCourt: null,
+      defaultDivision: null,
+      letterhead: null,
       permissions: {
         cases: 'add_edit',
         intake: 'add_edit',

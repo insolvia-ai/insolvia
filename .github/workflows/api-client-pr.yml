@@ -37,6 +37,7 @@ jobs:
         with:
           paths: |
             packages/insolvia_api_client/**
+            services/api/openapi.json
             package.json
             package-lock.json
             tsconfig.base.json
@@ -91,8 +92,9 @@ jobs:
         if: steps.filter.outputs.run == 'true'
         run: npm run typecheck --workspace @insolvia-ai/api-client
 
-      # The contract pin for services/api — see the header comment in
-      # packages/insolvia_api_client/src/index.test.ts.
+      # Fails first when src/generated/ is stale against
+      # services/api/openapi.json (hence that path in the filter above), then
+      # runs the client's tests against stubbed responses.
       - name: Test
         if: steps.filter.outputs.run == 'true'
         run: npm run test --workspace @insolvia-ai/api-client
