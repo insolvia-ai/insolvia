@@ -17,6 +17,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -127,7 +128,7 @@ def client():
             case_entity_store=MemoryCaseEntityStore(),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -139,7 +140,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def standards(client, case_id, subject=ALICE):
@@ -163,8 +164,8 @@ def put_debtor_1(client, case_id, *, state=None, county=None, subject=ALICE):
         json={**body, "provenance": provenance},
         headers=auth(subject),
     )
-    assert response.status_code == 200, response.get_json()
-    return response.get_json()["id"]
+    assert response.status_code == 200, response.json()
+    return response.json()["id"]
 
 
 # ── Auth and ownership ──────────────────────────────────────────
@@ -187,7 +188,7 @@ def test_the_static_segment_is_not_shadowed_by_the_collection_routes(client):
     case_id = open_case(client)
     response = standards(client, case_id)
     assert response.status_code == 200
-    assert "nationalStandards" in response.get_json()
+    assert "nationalStandards" in response.json()
 
 
 # ── Too early to answer ──────────────────────────────────────────
@@ -196,7 +197,7 @@ def test_the_static_segment_is_not_shadowed_by_the_collection_routes(client):
 def test_a_case_with_no_debtor_1_reports_the_problem_not_an_error(client):
     case_id = open_case(client)
 
-    body = standards(client, case_id).get_json()
+    body = standards(client, case_id).json()
 
     assert body["state"] is None
     assert body["householdSize"] is None
@@ -208,7 +209,7 @@ def test_a_debtor_with_no_county_reports_the_problem_not_an_error(client):
     case_id = open_case(client)
     put_debtor_1(client, case_id, state="FL")
 
-    body = standards(client, case_id).get_json()
+    body = standards(client, case_id).json()
 
     assert body["state"] is None
     assert any("state and county" in problem for problem in body["problems"])
@@ -220,7 +221,7 @@ def test_an_unsupported_jurisdiction_is_reported_but_the_national_figures_still_
     case_id = open_case(client)
     put_debtor_1(client, case_id, state="ZZ", county="Nowhere County")
 
-    body = standards(client, case_id).get_json()
+    body = standards(client, case_id).json()
 
     assert body["state"] == "ZZ"
     # No jurisdiction-specific housing/transportation figures for a state the
@@ -238,7 +239,7 @@ def test_a_supported_county_returns_every_figure_and_no_problems(client):
     case_id = open_case(client)
     put_debtor_1(client, case_id, state="FL", county="Alachua County")
 
-    body = standards(client, case_id).get_json()
+    body = standards(client, case_id).json()
 
     assert body["state"] == "FL"
     assert body["county"] == "Alachua County"
@@ -264,7 +265,7 @@ def test_every_money_figure_is_a_string_never_a_json_number(client):
     case_id = open_case(client)
     put_debtor_1(client, case_id, state="FL", county="Alachua County")
 
-    body = standards(client, case_id).get_json()
+    body = standards(client, case_id).json()
 
     assert isinstance(body["nationalStandards"]["allowance"], str)
     assert isinstance(body["localStandards"]["housingNonMortgage"], str)
@@ -284,8 +285,8 @@ def test_a_dependent_living_with_the_debtor_grows_the_household(client):
         json={**dep_body, "provenance": dict.fromkeys(dep_body, TYPED)},
         headers=auth(ALICE),
     )
-    assert response.status_code == 201, response.get_json()
+    assert response.status_code == 201, response.json()
 
-    body = standards(client, case_id).get_json()
+    body = standards(client, case_id).json()
 
     assert body["householdSize"] == 2

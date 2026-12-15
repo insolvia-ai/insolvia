@@ -14,6 +14,7 @@ from dataclasses import replace
 from datetime import date
 
 import pytest
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.event_store import MemoryEventStore
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
@@ -114,7 +115,7 @@ def client(store, access_log, firms, debtors, entities, tax_ids):
             event_store=MemoryEventStore(),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE, **extra):
@@ -124,8 +125,8 @@ def open_case(client, subject=ALICE, **extra):
         json={**TAMPA, "client_ids": [client_id], **extra},
         headers=auth(subject),
     )
-    assert response.status_code == 201, response.get_json()
-    return response.get_json(), client_id
+    assert response.status_code == 201, response.json()
+    return response.json(), client_id
 
 
 def patch(client, case_id, body, subject=ALICE):
@@ -139,7 +140,7 @@ def get_client(client, client_id, subject=ALICE):
 def listed(client, subject=ALICE, query=""):
     response = client.get(f"/v1/cases{query}", headers=auth(subject))
     assert response.status_code == 200
-    return [case["id"] for case in response.get_json()["cases"]]
+    return [case["id"] for case in response.json()["cases"]]
 
 
 # ── Intake to filed ────────────────────────────────────────────────
@@ -160,9 +161,9 @@ def test_a_case_moves_from_intake_to_filed_with_its_docket_facts(client):
     ]
     for body in steps:
         response = patch(client, case["id"], body)
-        assert response.status_code == 200, response.get_json()
+        assert response.status_code == 200, response.json()
 
-    filed = response.get_json()
+    filed = response.json()
     assert filed["status"] == "filed"
     assert {key: filed[key] for key in ("caseNumber", "judge", "trustee")} == {
         "caseNumber": "8:26-bk-01234",
@@ -174,7 +175,7 @@ def test_a_case_moves_from_intake_to_filed_with_its_docket_facts(client):
 
     history = client.get(
         f"/v1/cases/{case['id']}/status-history", headers=auth(ALICE)
-    ).get_json()["history"]
+    ).json()["history"]
     assert [(h["fromStatus"], h["toStatus"]) for h in history] == [
         ("intake", "ready_to_file"),
         ("ready_to_file", "filed"),
@@ -186,7 +187,7 @@ def test_filing_without_the_case_number_is_refused_naming_it(client):
     case, _ = open_case(client)
     response = patch(client, case["id"], {"status": "filed", "filed_at": "2026-09-01"})
     assert response.status_code == 400
-    assert set(response.get_json()["fields"]) == {"case_number"}
+    assert set(response.json()["fields"]) == {"case_number"}
 
 
 def test_a_filed_case_cannot_be_moved_back_into_preparation(client):
@@ -231,8 +232,8 @@ def test_a_prospect_moves_through_the_funnel_and_opening_a_case_retains_them(
     client_id = add_client(client, auth(ALICE))
     for value in ("possible", "consultation_scheduled", "awaiting_signed_agreement"):
         response = stage(client, client_id, value)
-        assert response.status_code == 200, response.get_json()
-        assert response.get_json()["prospect_stage"] == value
+        assert response.status_code == 200, response.json()
+        assert response.json()["prospect_stage"] == value
 
     client.post(
         "/v1/cases",
@@ -240,7 +241,7 @@ def test_a_prospect_moves_through_the_funnel_and_opening_a_case_retains_them(
         headers=auth(ALICE),
     )
 
-    retained = get_client(client, client_id).get_json()
+    retained = get_client(client, client_id).json()
     assert retained["first_retained_at"] == date.today().isoformat()
     assert "prospect_stage" not in retained
 
@@ -264,7 +265,7 @@ def test_a_stage_can_be_cleared_and_an_unknown_one_is_refused(client):
     client_id = add_client(client, auth(ALICE))
     stage(client, client_id, "exhausted")
     cleared = stage(client, client_id, None)
-    assert "prospect_stage" not in cleared.get_json()
+    assert "prospect_stage" not in cleared.json()
     assert stage(client, client_id, "won").status_code == 400
 
 
@@ -288,7 +289,7 @@ def test_the_whole_record_put_keeps_the_stage(client):
         json={"name": {"surname": "Example"}, "lead_source": "Referral"},
         headers=auth(ALICE),
     )
-    assert edited.get_json()["prospect_stage"] == "consultation_scheduled"
+    assert edited.json()["prospect_stage"] == "consultation_scheduled"
 
 
 def test_an_earlier_retained_date_is_never_overwritten(client):
@@ -296,9 +297,7 @@ def test_an_earlier_retained_date_is_never_overwritten(client):
     client.post(
         "/v1/cases", json={**TAMPA, "client_ids": [client_id]}, headers=auth(ALICE)
     )
-    assert get_client(client, client_id).get_json()["first_retained_at"] == (
-        "2020-01-02"
-    )
+    assert get_client(client, client_id).json()["first_retained_at"] == ("2020-01-02")
 
 
 def test_a_copy_retains_its_clients_too(client, firms):
@@ -307,7 +306,7 @@ def test_a_copy_retains_its_clients_too(client, firms):
     stored = next(c for c in firms.clients.values() if c.id == client_id)
     firms.clients[(stored.firm_id, stored.id)] = replace(stored, first_retained_at=None)
     client.post(f"/v1/cases/{source['id']}/copy", headers=auth(ALICE))
-    assert get_client(client, client_id).get_json()["first_retained_at"] == (
+    assert get_client(client, client_id).json()["first_retained_at"] == (
         date.today().isoformat()
     )
 
@@ -326,7 +325,7 @@ def test_an_archived_case_leaves_the_default_list_but_not_the_firms_records(
     )
 
     assert response.status_code == 200
-    assert response.get_json()["archivedBy"] == ALICE
+    assert response.json()["archivedBy"] == ALICE
     assert listed(client) == [kept["id"]]
     assert listed(client, query="?archived=true") == [case["id"]]
     # Still the firm's record: it reads by id.
@@ -339,7 +338,7 @@ def test_a_restored_case_returns_to_the_working_list(client):
     url = f"/v1/cases/{case['id']}/archived"
     client.put(url, json={"archived": True}, headers=auth(ALICE))
     restored = client.put(url, json={"archived": False}, headers=auth(ALICE))
-    assert "archivedAt" not in restored.get_json()
+    assert "archivedAt" not in restored.json()
     assert listed(client) == [case["id"]]
 
 
@@ -379,7 +378,7 @@ def test_an_admin_deletes_an_unfiled_case_and_it_is_gone_from_every_read(
     assert case["id"] not in listed(client, query="?archived=true")
     client_cases = client.get(
         f"/v1/firm/clients/{client_id}/cases", headers=auth(ALICE)
-    ).get_json()
+    ).json()
     assert client_cases["cases"] == []
 
 
@@ -417,26 +416,26 @@ def test_a_copy_is_a_new_case_whose_values_name_their_source(client, store):
         f"/v1/cases/{source['id']}/creditors",
         json={"name": "Example Bank", "provenance": {"name": TYPED}},
         headers=auth(ALICE),
-    ).get_json()
+    ).json()
     patch(client, source["id"], {**FILING, "judge": "Hon. Example"})
 
     response = client.post(f"/v1/cases/{source['id']}/copy", headers=auth(ALICE))
 
-    assert response.status_code == 201, response.get_json()
-    copy = response.get_json()
+    assert response.status_code == 201, response.json()
+    copy = response.json()
     assert copy["id"] != source["id"]
     assert copy["status"] == "intake"
     assert "caseNumber" not in copy
     assert "judge" not in copy
     (debtor_1,) = client.get(
         f"/v1/cases/{copy['id']}/debtors", headers=auth(ALICE)
-    ).get_json()["debtors"]
+    ).json()["debtors"]
     assert debtor_1["client_id"] == client_id
     sources = {e["copied_from_case_id"] for e in debtor_1["provenance"].values()}
     assert sources == {source["id"]}
     (copied,) = client.get(
         f"/v1/cases/{copy['id']}/creditors", headers=auth(ALICE)
-    ).get_json()["creditors"]
+    ).json()["creditors"]
     assert copied["id"] == creditor["id"]
     assert copied["provenance"]["name"] == {
         "source": "staff_typed",
@@ -445,7 +444,7 @@ def test_a_copy_is_a_new_case_whose_values_name_their_source(client, store):
     # The copy appears in its client's list beside the source.
     listed_for_client = client.get(
         f"/v1/firm/clients/{client_id}/cases", headers=auth(ALICE)
-    ).get_json()["cases"]
+    ).json()["cases"]
     assert {entry["case"]["id"] for entry in listed_for_client} == {
         source["id"],
         copy["id"],
@@ -475,7 +474,7 @@ def test_a_copy_whose_client_a_merge_claimed_after_the_check_is_refused(
     response = client.post(f"/v1/cases/{source['id']}/copy", headers=auth(ALICE))
 
     assert response.status_code == 409
-    assert response.get_json()["message"] == (
+    assert response.json()["message"] == (
         "That client is being merged into another client."
     )
     assert set(store.cases) == {source["id"]}
@@ -491,7 +490,7 @@ def test_a_copy_carries_the_sealed_tax_id_without_opening_it(client, tax_ids):
     source, _ = open_case(client)
     (stored,) = client.get(
         f"/v1/cases/{source['id']}/debtors", headers=auth(ALICE)
-    ).get_json()["debtors"]
+    ).json()["debtors"]
     saved = client.put(
         f"/v1/cases/{source['id']}/debtors/debtor_1",
         json={
@@ -502,14 +501,14 @@ def test_a_copy_carries_the_sealed_tax_id_without_opening_it(client, tax_ids):
         },
         headers=auth(ALICE),
     )
-    assert saved.status_code == 200, saved.get_json()
+    assert saved.status_code == 200, saved.json()
 
-    copy_id = client.post(
-        f"/v1/cases/{source['id']}/copy", headers=auth(ALICE)
-    ).get_json()["id"]
+    copy_id = client.post(f"/v1/cases/{source['id']}/copy", headers=auth(ALICE)).json()[
+        "id"
+    ]
 
-    (copied,) = client.get(
-        f"/v1/cases/{copy_id}/debtors", headers=auth(ALICE)
-    ).get_json()["debtors"]
+    (copied,) = client.get(f"/v1/cases/{copy_id}/debtors", headers=auth(ALICE)).json()[
+        "debtors"
+    ]
     assert copied["tax_id"] == {"kind": "ssn", "last_four": "4321"}
     assert [case_id for case_id, _ in tax_ids.items] == [source["id"], copy_id]

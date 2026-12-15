@@ -15,6 +15,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -122,7 +123,7 @@ def client():
             case_entity_store=MemoryCaseEntityStore(),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -136,7 +137,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 MAILABLE_CREDITOR = {
@@ -164,7 +165,7 @@ def add_creditor(client, case_id, body=None):
         headers=auth(ALICE),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def get_matrix(client, case_id, subject=ALICE):
@@ -198,7 +199,7 @@ def test_a_mailable_creditor_list_produces_the_file(client):
     assert response.status_code == 200
     # The case is in N.D. Fla. (`flnb`), whose verified instructions put a
     # comma after the city — the registry's format reaching the file (#360).
-    assert response.get_json() == {
+    assert response.json() == {
         "fileName": "creditor-matrix.txt",
         "creditorCount": 1,
         "duplicatesOmitted": 0,
@@ -218,7 +219,7 @@ def test_an_unmailable_creditor_answers_problems_instead_of_a_file(client):
             "provenance": {"name": TYPED, "address.line1": TYPED},
         },
     )
-    body = get_matrix(client, case_id).get_json()
+    body = get_matrix(client, case_id).json()
     assert "content" not in body
     assert body["creditorCount"] == 0
     reported = {(p["creditorId"], p["field"]) for p in body["problems"]}
@@ -231,7 +232,7 @@ def test_an_unmailable_creditor_answers_problems_instead_of_a_file(client):
 
 def test_a_case_with_no_creditors_answers_the_case_level_problem(client):
     case_id = open_case(client)
-    body = get_matrix(client, case_id).get_json()
+    body = get_matrix(client, case_id).json()
     assert "content" not in body
     assert body["problems"] == [
         {
@@ -252,4 +253,4 @@ def test_the_static_url_is_not_swallowed_by_the_collection_routes(client):
     # And the dynamic rule still owns real collections.
     listed = client.get(f"/v1/cases/{case_id}/creditors", headers=auth(ALICE))
     assert listed.status_code == 200
-    assert len(listed.get_json()["creditors"]) == 1
+    assert len(listed.json()["creditors"]) == 1

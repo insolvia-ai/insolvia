@@ -1,4 +1,5 @@
 import pytest
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -25,4 +26,4 @@ def client(store, mailer):
     app = create_app(
         ApiDependencies(config=load_config({}), waitlist_store=store, mailer=mailer)
     )
-    return app.test_client()
+    return TestClient(app)

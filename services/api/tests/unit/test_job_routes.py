@@ -16,6 +16,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.job_queue import MemoryJobQueue
 from insolvia_api.adapters.memory.job_store import MemoryJobStore
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
@@ -141,7 +142,7 @@ def build_client(
             document_store=document_store,
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 @pytest.fixture
@@ -158,7 +159,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def accept_echo(client, case_id, subject=ALICE):
@@ -178,7 +179,7 @@ def accept_echo(client, case_id, subject=ALICE):
     ],
 )
 def test_every_route_refuses_an_unauthenticated_caller(client, method, path):
-    assert getattr(client, method)(path, json={}).status_code == 401
+    assert client.request(method, path, json={}).status_code == 401
 
 
 def test_another_firms_case_is_not_found_on_accept(client):
@@ -188,24 +189,24 @@ def test_another_firms_case_is_not_found_on_accept(client):
 
 def test_a_job_is_invisible_to_another_firm(client):
     case_id = open_case(client, ALICE)
-    job_id = accept_echo(client, case_id).get_json()["id"]
+    job_id = accept_echo(client, case_id).json()["id"]
     foreign = client.get(f"/v1/cases/{case_id}/jobs/{job_id}", headers=auth(BOB))
     missing = client.get("/v1/cases/no-such-case/jobs/no-such-id", headers=auth(BOB))
     assert foreign.status_code == missing.status_code == 404
-    assert foreign.get_json() == missing.get_json()
+    assert foreign.json() == missing.json()
 
 
 def test_a_job_id_does_not_resolve_through_another_case(client):
     first = open_case(client)
     second = open_case(client)
-    job_id = accept_echo(client, first).get_json()["id"]
+    job_id = accept_echo(client, first).json()["id"]
     response = client.get(f"/v1/cases/{second}/jobs/{job_id}", headers=auth(ALICE))
     assert response.status_code == 404
 
 
 def test_view_only_staff_can_read_but_not_accept(client):
     case_id = open_case(client, ALICE)
-    job_id = accept_echo(client, case_id).get_json()["id"]
+    job_id = accept_echo(client, case_id).json()["id"]
     # 403, not 404: STAN can see this case; lying about its existence would
     # contradict his own listing.
     assert accept_echo(client, case_id, subject=STAN).status_code == 403
@@ -220,7 +221,7 @@ def test_accepting_a_job_records_and_enqueues(client, job_store, job_queue):
     case_id = open_case(client)
     response = accept_echo(client, case_id)
     assert response.status_code == 202
-    body = response.get_json()
+    body = response.json()
     assert body["kind"] == "echo"
     assert body["status"] == "queued"
     assert body["createdBy"] == ALICE
@@ -245,7 +246,7 @@ def test_an_unknown_kind_is_rejected_per_field(client):
         headers=auth(ALICE),
     )
     assert response.status_code == 400
-    assert "kind" in response.get_json()["fields"]
+    assert "kind" in response.json()["fields"]
 
 
 # ── Document-scoped accepts (extraction, 8.7/8.8) ──────────────
@@ -305,7 +306,7 @@ def test_accepting_an_extraction_names_its_document(access_log, job_store, job_q
     response = accept_extraction(client, case_id, document_id)
 
     assert response.status_code == 202
-    body = response.get_json()
+    body = response.json()
     assert body["kind"] == "document_extraction"
     assert body["documentId"] == document_id
     # The wire message carries the identifier too — the worker re-reads
@@ -337,9 +338,9 @@ def test_extraction_idempotency_is_per_document(access_log, job_store, job_queue
     first_doc = plant(case_id)
     second_doc = plant(case_id)
 
-    first = accept_extraction(client, case_id, first_doc).get_json()
-    repeat = accept_extraction(client, case_id, first_doc).get_json()
-    other = accept_extraction(client, case_id, second_doc).get_json()
+    first = accept_extraction(client, case_id, first_doc).json()
+    repeat = accept_extraction(client, case_id, first_doc).json()
+    other = accept_extraction(client, case_id, second_doc).json()
 
     # Re-requesting the same document returns the active job; a DIFFERENT
     # document is new work, not a duplicate.
@@ -363,7 +364,7 @@ def test_packet_assembly_with_no_options_stores_the_plain_defaults(client, job_s
     # when the client sent none — "the plain filing set" is itself a fact
     # worth recording, not an absence.
     case_id = open_case(client)
-    body = accept_packet_assembly(client, case_id).get_json()
+    body = accept_packet_assembly(client, case_id).json()
     assert body["options"] == {
         "draftWatermark": False,
         "printDate": False,
@@ -378,7 +379,7 @@ def test_packet_assembly_options_are_canonicalised_and_stored(client, job_store)
     case_id = open_case(client)
     body = accept_packet_assembly(
         client, case_id, options={"draftWatermark": True}
-    ).get_json()
+    ).json()
     # Every key present, defaults filled in — never the client's partial body.
     assert body["options"] == {
         "draftWatermark": True,
@@ -404,7 +405,7 @@ def test_a_malformed_options_shape_is_rejected_per_field(client):
         client, case_id, options={"signaturePages": "sideways"}
     )
     assert response.status_code == 400
-    assert "signaturePages" in response.get_json()["fields"]
+    assert "signaturePages" in response.json()["fields"]
 
 
 def test_options_on_a_kind_that_does_not_take_them_is_rejected(client):
@@ -422,14 +423,14 @@ def test_idempotency_is_scoped_per_options(client, job_store):
     # two jobs, not a duplicate — the same argument the document-scoped
     # kinds' per-document idempotency makes.
     case_id = open_case(client)
-    plain = accept_packet_assembly(client, case_id).get_json()
+    plain = accept_packet_assembly(client, case_id).json()
     draft = accept_packet_assembly(
         client, case_id, options={"draftWatermark": True}
-    ).get_json()
-    repeat_plain = accept_packet_assembly(client, case_id).get_json()
+    ).json()
+    repeat_plain = accept_packet_assembly(client, case_id).json()
     repeat_draft = accept_packet_assembly(
         client, case_id, options={"draftWatermark": True}
-    ).get_json()
+    ).json()
 
     assert plain["id"] != draft["id"]
     assert repeat_plain["id"] == plain["id"]
@@ -441,10 +442,10 @@ def test_a_repeat_accept_returns_the_active_job_not_a_duplicate(
     client, job_store, job_queue
 ):
     case_id = open_case(client)
-    first = accept_echo(client, case_id).get_json()
+    first = accept_echo(client, case_id).json()
     second = accept_echo(client, case_id)
     assert second.status_code == 202
-    assert second.get_json()["id"] == first["id"]
+    assert second.json()["id"] == first["id"]
     # One record, one message: the client re-POSTing because it cannot tell
     # whether its first request landed must not start a second pipeline run.
     assert len(job_store.list_for_case(case_id)) == 1
@@ -453,7 +454,7 @@ def test_a_repeat_accept_returns_the_active_job_not_a_duplicate(
 
 def test_a_finished_job_does_not_block_a_new_accept(client, job_store):
     case_id = open_case(client)
-    first = accept_echo(client, case_id).get_json()
+    first = accept_echo(client, case_id).json()
     stored = job_store.get(case_id, first["id"])
     from insolvia_api.core.jobs import complete, start_attempt
 
@@ -463,7 +464,7 @@ def test_a_finished_job_does_not_block_a_new_accept(client, job_store):
         complete(running, {"echo": first["id"]}), expected_status="running"
     )
 
-    second = accept_echo(client, case_id).get_json()
+    second = accept_echo(client, case_id).json()
     assert second["id"] != first["id"]
 
 
@@ -489,7 +490,7 @@ def test_without_a_queue_the_accept_answers_503(access_log, job_store):
     case_id = open_case(client)
     response = accept_echo(client, case_id)
     assert response.status_code == 503
-    assert response.get_json()["error"] == "PipelineUnavailable"
+    assert response.json()["error"] == "PipelineUnavailable"
     assert job_store.list_for_case(case_id) == ()
 
 
@@ -513,7 +514,7 @@ def test_an_enqueue_failure_fails_the_job_rather_than_wedging_it(access_log, job
     healed = build_client(access_log, job_store, MemoryJobQueue(), case_store=cases)
     retry = accept_echo(healed, case_id)
     assert retry.status_code == 202
-    assert retry.get_json()["id"] != jobs[0].id
+    assert retry.json()["id"] != jobs[0].id
 
 
 # ── Status reads ────────────────────────────────────────────────
@@ -521,10 +522,10 @@ def test_an_enqueue_failure_fails_the_job_rather_than_wedging_it(access_log, job
 
 def test_a_jobs_status_is_read_back(client):
     case_id = open_case(client)
-    job_id = accept_echo(client, case_id).get_json()["id"]
+    job_id = accept_echo(client, case_id).json()["id"]
     response = client.get(f"/v1/cases/{case_id}/jobs/{job_id}", headers=auth(ALICE))
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert body["id"] == job_id
     assert body["status"] == "queued"
 
@@ -539,7 +540,7 @@ def test_a_failed_jobs_reason_reaches_the_preparer(client, job_store):
     from insolvia_api.core.jobs import JobFailure, fail, start_attempt
 
     case_id = open_case(client)
-    job_id = accept_echo(client, case_id).get_json()["id"]
+    job_id = accept_echo(client, case_id).json()["id"]
     running = job_store.update(
         start_attempt(job_store.get(case_id, job_id)), expected_status="queued"
     )
@@ -548,9 +549,7 @@ def test_a_failed_jobs_reason_reaches_the_preparer(client, job_store):
         expected_status="running",
     )
 
-    body = client.get(
-        f"/v1/cases/{case_id}/jobs/{job_id}", headers=auth(ALICE)
-    ).get_json()
+    body = client.get(f"/v1/cases/{case_id}/jobs/{job_id}", headers=auth(ALICE)).json()
     assert body["status"] == "failed"
     assert body["failure"] == {
         "category": "case_incomplete",

@@ -21,6 +21,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -171,7 +172,7 @@ def client(firms, cases, directory, access_log):
             user_directory=directory,
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -183,7 +184,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 # ── Permissions on the surface itself ───────────────────────────
@@ -205,7 +206,7 @@ def test_administration_needs_the_admin_flag(client, method, path):
     different thing from managing the firm's people, which is why the two are
     separate axes — a supervising attorney should not have to become an
     administrator to read the caseload."""
-    response = getattr(client, method)(path, json={"role": "staff"}, headers=auth(DANA))
+    response = client.request(method, path, json={"role": "staff"}, headers=auth(DANA))
     assert response.status_code == 403
 
 
@@ -220,7 +221,7 @@ def test_administration_needs_the_admin_flag(client, method, path):
     ],
 )
 def test_administration_requires_a_token(client, method, path):
-    assert getattr(client, method)(path, json={}).status_code == 401
+    assert client.request(method, path, json={}).status_code == 401
 
 
 # ── The firm's own record (#217) ────────────────────────────────
@@ -231,7 +232,7 @@ def test_an_admin_reads_the_firms_record_without_provenance(client):
     name the Insolvia staff member who provisioned the firm, and a staff
     identity must not appear in a tenant response — firm_summary_json owns
     the reasoning."""
-    body = client.get("/v1/firm", headers=auth(ALICE)).get_json()
+    body = client.get("/v1/firm", headers=auth(ALICE)).json()
     assert body == {
         "id": FIRM_A,
         "name": "Example & Partners",
@@ -263,14 +264,14 @@ def test_firm_defaults_are_written_and_reach_every_member(client):
             },
         },
         headers=auth(ALICE),
-    ).get_json()
+    ).json()
     assert body["defaultCourt"] == "flmb"
     assert body["defaultDivision"] == "tampa"
     assert body["defaultChapter"] == 7
     assert body["letterhead"]["address"]["city"] == "Tampa"
     # A paralegal cannot read /v1/firm, but the create form they use needs the
     # defaults — so they ride on the firm block of /v1/me.
-    me = client.get("/v1/me", headers=auth(BOB)).get_json()
+    me = client.get("/v1/me", headers=auth(BOB)).json()
     assert me["firm"]["defaultCourt"] == "flmb"
     assert me["firm"]["defaultDivision"] == "tampa"
     assert me["firm"]["defaultChapter"] == 7
@@ -284,7 +285,7 @@ def test_a_default_court_the_registry_does_not_know_is_refused(client):
         headers=auth(ALICE),
     )
     assert response.status_code == 400
-    assert "defaultCourt" in response.get_json()["fields"]
+    assert "defaultCourt" in response.json()["fields"]
 
 
 def test_a_signature_block_is_self_service_and_visible_to_the_firm(client):
@@ -298,10 +299,10 @@ def test_a_signature_block_is_self_service_and_visible_to_the_firm(client):
     }
     me = client.patch("/v1/me", json={"signatureBlock": block}, headers=auth(ALICE))
     assert me.status_code == 200
-    assert me.get_json()["firm"]["signatureBlock"] == block
+    assert me.json()["firm"]["signatureBlock"] == block
     # Every colleague sees it in the directory — the petition screen's "use
     # firm default" is case work, and a bar number is printed on every filing.
-    people = client.get("/v1/firm/directory", headers=auth(BOB)).get_json()["people"]
+    people = client.get("/v1/firm/directory", headers=auth(BOB)).json()["people"]
     alice = next(p for p in people if p["subject"] == ALICE)
     assert alice["signatureBlock"] == block
     bob = next(p for p in people if p["subject"] == BOB)
@@ -313,12 +314,12 @@ def test_a_signature_block_is_self_service_and_visible_to_the_firm(client):
         headers=auth(ALICE),
     )
     assert admin_set.status_code == 200
-    assert admin_set.get_json()["signatureBlock"]["bar_number"] == "7654321"
+    assert admin_set.json()["signatureBlock"]["bar_number"] == "7654321"
 
 
 def test_the_record_is_the_callers_firm(client):
     """No firm id in the URL, so there is nothing to point at firm A."""
-    assert client.get("/v1/firm", headers=auth(CAROL)).get_json()["id"] == FIRM_B
+    assert client.get("/v1/firm", headers=auth(CAROL)).json()["id"] == FIRM_B
 
 
 def test_a_rename_lands_on_the_row_and_reaches_every_member(client, firms):
@@ -327,11 +328,11 @@ def test_a_rename_lands_on_the_row_and_reaches_every_member(client, firms):
     )
 
     assert response.status_code == 200
-    assert response.get_json()["name"] == "Example, LLP"
+    assert response.json()["name"] == "Example, LLP"
     assert firms.get_firm(FIRM_A).name == "Example, LLP"
     # The same row /v1/me reads — Bob sees the new name with no admin rights
     # and no further write.
-    me = client.get("/v1/me", headers=auth(BOB)).get_json()
+    me = client.get("/v1/me", headers=auth(BOB)).json()
     assert me["firm"]["name"] == "Example, LLP"
 
 
@@ -364,7 +365,7 @@ def test_a_bad_firm_name_reports_the_field(client, firms):
     response = client.patch("/v1/firm", json={"name": " "}, headers=auth(ALICE))
 
     assert response.status_code == 400
-    assert "name" in response.get_json()["fields"]
+    assert "name" in response.json()["fields"]
     assert firms.get_firm(FIRM_A).name == "Example & Partners"
 
 
@@ -374,7 +375,7 @@ def test_a_bad_firm_name_reports_the_field(client, firms):
 def test_anyone_in_the_firm_can_resolve_a_colleagues_name(client):
     """Without this a case list reads "opened by 00000000-0000-…". It is gated
     on CASES rather than firm administration because that is what it is for."""
-    body = client.get("/v1/firm/directory", headers=auth(BOB)).get_json()
+    body = client.get("/v1/firm/directory", headers=auth(BOB)).json()
     assert {p["displayName"] for p in body["people"]} == {
         "Alice Admin",
         "Bob Paralegal",
@@ -390,7 +391,7 @@ def test_the_directory_withholds_everything_administrative(client):
     The name is three keys rather than one — the two halves plus the composed
     string — and the exact-set assertion is what keeps that from being a door:
     adding a field here has to be a deliberate edit to this line."""
-    person = client.get("/v1/firm/directory", headers=auth(BOB)).get_json()["people"][0]
+    person = client.get("/v1/firm/directory", headers=auth(BOB)).json()["people"][0]
     # `signatureBlock` is the one deliberate addition (issue #360) — see
     # firm_user_summary_json for why a bar number passes the test the email
     # and the permission map fail.
@@ -407,9 +408,7 @@ def test_the_directory_withholds_everything_administrative(client):
 def test_the_directory_is_firm_scoped(client):
     subjects = {
         p["subject"]
-        for p in client.get("/v1/firm/directory", headers=auth(BOB)).get_json()[
-            "people"
-        ]
+        for p in client.get("/v1/firm/directory", headers=auth(BOB)).json()["people"]
     }
     assert CAROL not in subjects
 
@@ -427,9 +426,7 @@ def test_the_directory_keeps_disabled_colleagues(client, firms):
     )
     subjects = {
         p["subject"]
-        for p in client.get("/v1/firm/directory", headers=auth(ALICE)).get_json()[
-            "people"
-        ]
+        for p in client.get("/v1/firm/directory", headers=auth(ALICE)).json()["people"]
     }
     assert BOB in subjects
 
@@ -438,14 +435,14 @@ def test_the_directory_keeps_disabled_colleagues(client, firms):
 
 
 def test_the_admin_list_is_the_whole_record(client):
-    user = client.get("/v1/firm/users", headers=auth(ALICE)).get_json()["users"][0]
+    user = client.get("/v1/firm/users", headers=auth(ALICE)).json()["users"][0]
     assert {"subject", "email", "permissions", "status", "isAdmin"} <= set(user)
 
 
 def test_the_admin_list_is_firm_scoped(client):
     subjects = {
         u["subject"]
-        for u in client.get("/v1/firm/users", headers=auth(ALICE)).get_json()["users"]
+        for u in client.get("/v1/firm/users", headers=auth(ALICE)).json()["users"]
     }
     assert subjects == {ALICE, DANA, BOB}
 
@@ -465,7 +462,7 @@ def test_adding_a_colleague_creates_the_account_then_the_row(client, firms, dire
         headers=auth(ALICE),
     )
     assert response.status_code == 201
-    body = response.get_json()
+    body = response.json()
 
     # The subject is the one the directory minted, not one this service made
     # up — a made-up subject is a row nobody can ever sign in as.
@@ -485,7 +482,7 @@ def test_a_new_colleague_gets_the_role_defaults(client):
             "role": "staff",
         },
         headers=auth(ALICE),
-    ).get_json()
+    ).json()
     assert body["permissions"] == default_permissions("staff")
     assert body["isAdmin"] is False
     assert body["accessAllCases"] is False
@@ -502,7 +499,7 @@ def test_supplied_permissions_are_merged_over_the_defaults(client):
             "permissions": {DOCUMENTS: HIDDEN},
         },
         headers=auth(ALICE),
-    ).get_json()
+    ).json()
     assert body["permissions"][DOCUMENTS] == HIDDEN
     # And the rest of the staff defaults survive.
     assert body["permissions"]["cases"] == VIEW_ONLY
@@ -521,7 +518,7 @@ def test_an_address_that_already_has_an_account_is_409(client, directory):
         headers=auth(ALICE),
     )
     assert response.status_code == 409
-    assert response.get_json()["error"] == "ConflictError"
+    assert response.json()["error"] == "ConflictError"
 
 
 def test_a_failed_account_creation_writes_no_row(client, firms, directory):
@@ -586,7 +583,7 @@ def test_a_failed_account_creation_writes_no_row(client, firms, directory):
 def test_adding_a_colleague_validates(client, payload, field):
     response = client.post("/v1/firm/users", json=payload, headers=auth(ALICE))
     assert response.status_code == 400
-    assert field in response.get_json()["fields"]
+    assert field in response.json()["fields"]
 
 
 # ── Changing a colleague ────────────────────────────────────────
@@ -600,7 +597,7 @@ def test_a_role_change_leaves_the_permission_map_alone(client, firms):
     )
     body = client.patch(
         f"/v1/firm/users/{BOB}", json={"role": "attorney"}, headers=auth(ALICE)
-    ).get_json()
+    ).json()
     assert body["role"] == "attorney"
     assert body["permissions"][DOCUMENTS] == HIDDEN
 
@@ -617,7 +614,7 @@ def test_another_firms_user_is_404_not_403(client, firms):
         headers=auth(ALICE),
     )
     assert real.status_code == invented.status_code == 404
-    assert real.get_json() == invented.get_json()
+    assert real.json() == invented.json()
     # And Carol is untouched in her own firm.
     assert firms.get_user(FIRM_B, CAROL).role == "attorney"
 
@@ -640,7 +637,7 @@ def test_the_last_admin_cannot_demote_themselves(client):
         f"/v1/firm/users/{ALICE}", json={"isAdmin": False}, headers=auth(ALICE)
     )
     assert response.status_code == 409
-    assert "administrator" in response.get_json()["message"]
+    assert "administrator" in response.json()["message"]
 
 
 def test_the_last_admin_cannot_disable_themselves(client):
@@ -787,7 +784,7 @@ def test_a_case_you_cannot_see_cannot_be_assigned(client):
 def test_listing_assignees_needs_only_a_view(client):
     case_id = open_case(client, ALICE)
     client.put(f"/v1/cases/{case_id}/assignees/{BOB}", headers=auth(ALICE))
-    body = client.get(f"/v1/cases/{case_id}/assignees", headers=auth(BOB)).get_json()
+    body = client.get(f"/v1/cases/{case_id}/assignees", headers=auth(BOB)).json()
     assert {a["subject"] for a in body["assignees"]} == {ALICE, BOB}
     # Subjects, not names — resolving one is the directory's job, and a copy of
     # the display name here would go stale the moment somebody is renamed.

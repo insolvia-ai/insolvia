@@ -18,6 +18,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -161,7 +162,7 @@ def client(stores):
             **stores,
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -173,7 +174,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def plant(
@@ -233,7 +234,7 @@ def review(client, case_id, candidate_id, body, subject=ALICE):
     ],
 )
 def test_every_route_refuses_an_unauthenticated_caller(client, method, path):
-    assert getattr(client, method)(path, json={}).status_code == 401
+    assert client.request(method, path, json={}).status_code == 401
 
 
 def test_hidden_is_a_403_on_every_route(client, stores):
@@ -279,7 +280,7 @@ def test_the_queue_lists_what_a_reviewer_needs(client, stores):
     case_id = open_case(client)
     candidate = plant(stores, case_id)
 
-    body = list_queue(client, case_id, query="?status=pending").get_json()
+    body = list_queue(client, case_id, query="?status=pending").json()
 
     (row,) = body["candidates"]
     assert row["id"] == candidate.id
@@ -301,9 +302,9 @@ def test_the_status_filter_narrows_and_validates(client, stores):
     rejected = plant(stores, case_id)
     review(client, case_id, rejected.id, {"action": "reject"})
 
-    pending = list_queue(client, case_id, query="?status=pending").get_json()
+    pending = list_queue(client, case_id, query="?status=pending").json()
     assert [row["id"] for row in pending["candidates"]] == [kept.id]
-    everything = list_queue(client, case_id).get_json()
+    everything = list_queue(client, case_id).json()
     assert len(everything["candidates"]) == 2
     assert list_queue(client, case_id, query="?status=maybe").status_code == 400
 
@@ -318,7 +319,7 @@ def test_accepting_writes_the_record_with_confirmed_machine_provenance(client, s
     response = review(client, case_id, candidate.id, {"action": "accept"})
 
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert body["candidate"]["status"] == "accepted"
     assert body["candidate"]["resultingRecordId"] == body["record"]["id"]
 
@@ -361,7 +362,7 @@ def test_a_corrected_field_is_staff_typed_and_the_rest_stays_machine(client, sto
     )
 
     assert response.status_code == 200
-    assert response.get_json()["candidate"]["status"] == "corrected"
+    assert response.json()["candidate"]["status"] == "corrected"
     (record,) = stores["case_entity_store"].list_for_case(case_id, CREDITOR)
     assert record.body.name == "First Example Bank NA"
     # The human authored the name; the model authored the city.
@@ -390,7 +391,7 @@ def test_rejecting_retains_the_candidate_and_writes_nothing(client, stores):
     candidate = plant(stores, case_id)
     response = review(client, case_id, candidate.id, {"action": "reject"})
     assert response.status_code == 200
-    assert response.get_json()["candidate"]["status"] == "rejected"
+    assert response.json()["candidate"]["status"] == "rejected"
     assert stores["case_entity_store"].list_for_case(case_id, CREDITOR) == ()
     stored = stores["candidate_store"].get(case_id, candidate.id)
     assert stored.status == "rejected"
@@ -473,11 +474,11 @@ def test_a_claim_waits_for_its_creditor_and_then_links_to_the_real_record(
     # Accepting the claim first refuses, and says why.
     early = review(client, case_id, claim.id, {"action": "accept"})
     assert early.status_code == 400
-    assert "accepted yet" in early.get_json()["fields"]["creditor_id"]
+    assert "accepted yet" in early.json()["fields"]["creditor_id"]
 
     # Creditor first, then the claim — and the reference now names the REAL
     # record, not the candidate.
-    accepted = review(client, case_id, creditor.id, {"action": "accept"}).get_json()
+    accepted = review(client, case_id, creditor.id, {"action": "accept"}).json()
     assert review(client, case_id, claim.id, {"action": "accept"}).status_code == 200
     (claim_record,) = stores["case_entity_store"].list_for_case(case_id, CLAIM)
     assert claim_record.body.creditor_id == accepted["record"]["id"]
@@ -553,7 +554,7 @@ def test_the_full_extraction_loop_ends_in_confirmed_case_data(client, stores):
     )
 
     # Review: accept every creditor, then every claim, through the API.
-    queue = list_queue(client, case_id, query="?status=pending").get_json()
+    queue = list_queue(client, case_id, query="?status=pending").json()
     assert len(queue["candidates"]) == 5
     for row in queue["candidates"]:
         if row["entityType"] == "creditors":
@@ -581,7 +582,7 @@ def test_the_full_extraction_loop_ends_in_confirmed_case_data(client, stores):
             assert entry.confirmed_by == ALICE
             assert entry.confirmed_at is not None
     # And the queue remembers everything.
-    remaining = list_queue(client, case_id, query="?status=pending").get_json()
+    remaining = list_queue(client, case_id, query="?status=pending").json()
     assert remaining["candidates"] == []
-    history = list_queue(client, case_id).get_json()
+    history = list_queue(client, case_id).json()
     assert all(row["status"] == "accepted" for row in history["candidates"])

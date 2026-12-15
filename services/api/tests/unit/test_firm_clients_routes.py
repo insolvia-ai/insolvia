@@ -24,6 +24,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -171,7 +172,7 @@ def client(firms, access_log):
             user_directory=MemoryUserDirectory(),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def add(client, subject=ADMIN, **body):
@@ -187,7 +188,7 @@ def rows(access_log):
 
 
 def test_view_only_can_list_and_read_but_not_write(client):
-    created = add(client).get_json()
+    created = add(client).json()
     assert client.get("/v1/firm/clients", headers=auth(VIEWER)).status_code == 200
     one = client.get(f"/v1/firm/clients/{created['id']}", headers=auth(VIEWER))
     assert one.status_code == 200
@@ -216,7 +217,7 @@ def test_without_the_feature_every_route_is_the_adr_0009_403(client, subject):
     """`hidden`, and — the maintainer's choice in ADR 0022 — every row written
     before `clients` existed, which reads as hidden until an admin grants it.
     The same 403 body every other feature's refusal answers."""
-    created = add(client).get_json()
+    created = add(client).json()
     url = f"/v1/firm/clients/{created['id']}"
     responses = [
         client.get("/v1/firm/clients", headers=auth(subject)),
@@ -227,7 +228,7 @@ def test_without_the_feature_every_route_is_the_adr_0009_403(client, subject):
     ]
     for response in responses:
         assert response.status_code == 403
-        assert response.get_json() == {
+        assert response.json() == {
             "error": "ForbiddenError",
             "message": "your firm has not granted you access to this",
         }
@@ -244,7 +245,7 @@ def test_no_auth_is_401(client):
 
 def test_there_is_no_delete(client):
     """Archive is a status write; a client is never deleted in this PR."""
-    created = add(client).get_json()
+    created = add(client).json()
     response = client.delete(f"/v1/firm/clients/{created['id']}", headers=auth(ADMIN))
     assert response.status_code == 405
 
@@ -260,14 +261,14 @@ def test_a_created_client_is_returned_and_then_listed(client):
         lead_source="Referral",
     )
     assert created.status_code == 201
-    body = created.get_json()
+    body = created.json()
     assert body["name"] == {"given": "Jordan", "surname": "Example"}
     assert body["residence_address"] == {"line1": "1 Example St", "county": "Sangamon"}
     assert body["status"] == "active"
     assert body["created_by"] == ADMIN
     assert body["lead_source"] == "Referral"
 
-    listed = client.get("/v1/firm/clients", headers=auth(ADMIN)).get_json()
+    listed = client.get("/v1/firm/clients", headers=auth(ADMIN)).json()
     assert [c["id"] for c in listed["clients"]] == [body["id"]]
 
 
@@ -276,24 +277,24 @@ def test_a_missing_name_is_a_400_naming_the_field(client):
         "/v1/firm/clients", json={"name": {"middle": "Q"}}, headers=auth(ADMIN)
     )
     assert response.status_code == 400
-    assert "name" in response.get_json()["fields"]
+    assert "name" in response.json()["fields"]
 
 
 def test_a_tax_id_in_the_body_is_a_400_not_a_silent_drop(client):
     response = add(client, tax_id={"kind": "ssn", "value": "987-65-4320"})
     assert response.status_code == 400
-    assert "tax_id" in response.get_json()["fields"]
+    assert "tax_id" in response.json()["fields"]
 
 
 def test_get_one_by_id(client):
-    created = add(client).get_json()
+    created = add(client).json()
     fetched = client.get(f"/v1/firm/clients/{created['id']}", headers=auth(ADMIN))
     assert fetched.status_code == 200
-    assert fetched.get_json() == created
+    assert fetched.json() == created
 
 
 def test_a_replace_is_whole_record_and_keeps_the_server_owned_fields(client):
-    created = add(client, lead_source="Referral").get_json()
+    created = add(client, lead_source="Referral").json()
     replaced = client.put(
         f"/v1/firm/clients/{created['id']}",
         # A client echoing server-owned fields: ignored, not obeyed.
@@ -305,7 +306,7 @@ def test_a_replace_is_whole_record_and_keeps_the_server_owned_fields(client):
         headers=auth(ADMIN),
     )
     assert replaced.status_code == 200
-    body = replaced.get_json()
+    body = replaced.json()
     assert body["id"] == created["id"]
     assert body["name"] == {"surname": "Renamed"}
     assert "lead_source" not in body  # PUT, whole-record: omitted is cleared
@@ -315,38 +316,38 @@ def test_a_replace_is_whole_record_and_keeps_the_server_owned_fields(client):
 
 
 def test_archive_is_a_status_write_and_is_reversible(client):
-    created = add(client).get_json()
+    created = add(client).json()
     url = f"/v1/firm/clients/{created['id']}/status"
 
     archived = client.put(url, json={"status": "archived"}, headers=auth(ADMIN))
     assert archived.status_code == 200
-    assert archived.get_json()["status"] == "archived"
-    assert archived.get_json()["name"] == created["name"]
+    assert archived.json()["status"] == "archived"
+    assert archived.json()["name"] == created["name"]
 
     # Still in the directory: archived is a state, not an absence.
-    listed = client.get("/v1/firm/clients", headers=auth(ADMIN)).get_json()
+    listed = client.get("/v1/firm/clients", headers=auth(ADMIN)).json()
     assert [c["status"] for c in listed["clients"]] == ["archived"]
 
     restored = client.put(url, json={"status": "active"}, headers=auth(ADMIN))
-    assert restored.get_json()["status"] == "active"
+    assert restored.json()["status"] == "active"
 
 
 def test_an_unknown_status_is_a_400(client):
-    created = add(client).get_json()
+    created = add(client).json()
     response = client.put(
         f"/v1/firm/clients/{created['id']}/status",
         json={"status": "deleted"},
         headers=auth(ADMIN),
     )
     assert response.status_code == 400
-    assert "status" in response.get_json()["fields"]
+    assert "status" in response.json()["fields"]
 
 
 # ── Firm scoping (the anti-oracle rule) ─────────────────────────────
 
 
 def test_another_firms_client_is_a_404_not_a_403(client):
-    created = add(client).get_json()
+    created = add(client).json()
     url = f"/v1/firm/clients/{created['id']}"
 
     assert client.get(url, headers=auth(OTHER_ADMIN)).status_code == 404
@@ -362,11 +363,11 @@ def test_another_firms_client_is_a_404_not_a_403(client):
         ).status_code
         == 404
     )
-    assert client.get("/v1/firm/clients", headers=auth(OTHER_ADMIN)).get_json() == {
+    assert client.get("/v1/firm/clients", headers=auth(OTHER_ADMIN)).json() == {
         "clients": []
     }
 
-    untouched = client.get(url, headers=auth(ADMIN)).get_json()
+    untouched = client.get(url, headers=auth(ADMIN)).json()
     assert untouched == created
 
 
@@ -374,7 +375,7 @@ def test_another_firms_client_is_a_404_not_a_403(client):
 
 
 def test_create_read_and_update_are_logged_under_the_client(client, access_log):
-    created = add(client).get_json()
+    created = add(client).json()
     cid = created["id"]
     client.get(f"/v1/firm/clients/{cid}", headers=auth(VIEWER))
     client.put(
@@ -406,7 +407,7 @@ def test_the_list_is_not_logged(client, access_log):
 def test_a_refused_read_is_logged_as_denied(client, access_log):
     """Someone walking client ids — including another firm's — is exactly
     what the access log should show."""
-    created = add(client).get_json()
+    created = add(client).json()
     client.get(f"/v1/firm/clients/{created['id']}", headers=auth(OTHER_ADMIN))
     assert rows(access_log)[-1] == (
         "client.read",
@@ -419,7 +420,7 @@ def test_a_refused_read_is_logged_as_denied(client, access_log):
 def test_a_forbidden_caller_writes_no_row(client, access_log):
     """The feature gate refuses before any record is touched — there is no
     client read to log."""
-    created = add(client).get_json()
+    created = add(client).json()
     before = len(access_log.events)
     client.get(f"/v1/firm/clients/{created['id']}", headers=auth(BLOCKED))
     assert len(access_log.events) == before
@@ -439,8 +440,8 @@ def open_for(client, client_ids, subject=ADMIN):
         },
         headers=auth(subject),
     )
-    assert response.status_code == 201, response.get_json()
-    return response.get_json()["id"]
+    assert response.status_code == 201, response.json()
+    return response.json()["id"]
 
 
 def cases_of(client, client_id, subject=ADMIN):
@@ -448,15 +449,15 @@ def cases_of(client, client_id, subject=ADMIN):
 
 
 def test_a_clients_cases_list_newest_first_with_the_role_they_hold(client):
-    jordan = add(client).get_json()["id"]
-    sam = add(client, name={"given": "Sam"}).get_json()["id"]
+    jordan = add(client).json()["id"]
+    sam = add(client, name={"given": "Sam"}).json()["id"]
     alone = open_for(client, [jordan])
     joint = open_for(client, [sam, jordan])
 
     response = cases_of(client, jordan)
 
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert [(e["case"]["id"], e["filing_role"]) for e in body["cases"]] == [
         (joint, "debtor_2"),
         (alone, "debtor_1"),
@@ -464,44 +465,42 @@ def test_a_clients_cases_list_newest_first_with_the_role_they_hold(client):
     # The case in GET /v1/cases/<id>'s own shape.
     assert body["cases"][0]["case"]["district"] == "Middle District of Florida"
     # A joint case is in each of its clients' lists, once.
-    assert [e["case"]["id"] for e in cases_of(client, sam).get_json()["cases"]] == [
-        joint
-    ]
+    assert [e["case"]["id"] for e in cases_of(client, sam).json()["cases"]] == [joint]
 
 
 def test_a_client_with_no_case_yet_is_a_prospect_with_an_empty_list(client):
-    prospect = add(client).get_json()["id"]
-    assert cases_of(client, prospect).get_json() == {"cases": []}
+    prospect = add(client).json()["id"]
+    assert cases_of(client, prospect).json() == {"cases": []}
 
 
 def test_the_list_holds_only_cases_the_caller_may_see_and_no_count(client):
     """The paralegal is linked to the matter they opened and nothing else.
     The admin's case for the same client is not listed, and nothing in the
     body says it exists — a count would be ADR 0009's enumeration."""
-    jordan = add(client).get_json()["id"]
+    jordan = add(client).json()["id"]
     open_for(client, [jordan], subject=ADMIN)
     theirs = open_for(client, [jordan], subject=PARALEGAL)
 
-    body = cases_of(client, jordan, PARALEGAL).get_json()
+    body = cases_of(client, jordan, PARALEGAL).json()
 
     assert [e["case"]["id"] for e in body["cases"]] == [theirs]
     assert set(body) == {"cases"}
-    assert len(cases_of(client, jordan).get_json()["cases"]) == 2
+    assert len(cases_of(client, jordan).json()["cases"]) == 2
 
 
 def test_another_firms_client_is_the_same_404_as_none_and_is_logged(client, access_log):
-    jordan = add(client).get_json()["id"]
+    jordan = add(client).json()["id"]
     open_for(client, [jordan])
     foreign = cases_of(client, jordan, OTHER_ADMIN)
     missing = cases_of(client, "no-such-client", OTHER_ADMIN)
     assert foreign.status_code == missing.status_code == 404
-    assert foreign.get_json() == missing.get_json()
+    assert foreign.json() == missing.json()
     assert rows(access_log)[-2] == ("client.read", jordan, OTHER_ADMIN, "denied")
 
 
 def test_listing_a_clients_cases_needs_the_cases_feature_too(client):
     """VIEWER may see the directory but holds no `cases` grant at all."""
-    jordan = add(client).get_json()["id"]
+    jordan = add(client).json()["id"]
     assert cases_of(client, jordan, VIEWER).status_code == 403
 
 
@@ -521,20 +520,19 @@ def merge(client, survivor, merged, subject=ADMIN):
 
 def case_ids(client, client_id, subject=ADMIN):
     return [
-        e["case"]["id"]
-        for e in cases_of(client, client_id, subject).get_json()["cases"]
+        e["case"]["id"] for e in cases_of(client, client_id, subject).json()["cases"]
     ]
 
 
 def test_merging_moves_the_cases_and_archives_the_merged_client(client):
-    keep = add(client).get_json()["id"]
-    dupe = add(client, name={"given": "Jordy", "surname": "Example"}).get_json()["id"]
+    keep = add(client).json()["id"]
+    dupe = add(client, name={"given": "Jordy", "surname": "Example"}).json()["id"]
     theirs = open_for(client, [dupe])
 
     response = merge(client, keep, dupe)
 
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert set(body) == {"client", "merged"}
     assert body["client"]["id"] == keep
     assert body["client"]["status"] == "active"
@@ -544,28 +542,28 @@ def test_merging_moves_the_cases_and_archives_the_merged_client(client):
     assert case_ids(client, keep) == [theirs]
     assert case_ids(client, dupe) == []
     fetched = client.get(f"/v1/firm/clients/{dupe}", headers=auth(ADMIN))
-    assert fetched.get_json()["merged_into"] == keep
+    assert fetched.json()["merged_into"] == keep
 
 
 def test_the_merge_moves_cases_the_caller_cannot_see_and_says_nothing_of_them(client):
     """The paralegal is not on the admin's case; it must move anyway (left
     behind, it would name an archived client), and nothing in the answer
     counts it."""
-    keep = add(client).get_json()["id"]
-    dupe = add(client, name={"given": "Jordy"}).get_json()["id"]
+    keep = add(client).json()["id"]
+    dupe = add(client, name={"given": "Jordy"}).json()["id"]
     hidden = open_for(client, [dupe], subject=ADMIN)
 
     response = merge(client, keep, dupe, subject=PARALEGAL)
 
     assert response.status_code == 200
-    assert "cases" not in str(response.get_json())
+    assert "cases" not in str(response.json())
     assert case_ids(client, keep) == [hidden]
 
 
 @pytest.mark.parametrize("merged_again_into", ["keep", "third"])
 def test_a_merged_client_cannot_be_merged_again(client, merged_again_into):
     ids = {
-        name: add(client, name={"given": name}).get_json()["id"]
+        name: add(client, name={"given": name}).json()["id"]
         for name in ("keep", "dupe", "third")
     }
     merge(client, ids["keep"], ids["dupe"])
@@ -573,12 +571,12 @@ def test_a_merged_client_cannot_be_merged_again(client, merged_again_into):
     response = merge(client, ids[merged_again_into], ids["dupe"])
 
     assert response.status_code == 409
-    assert response.get_json()["error"] == "ConflictError"
+    assert response.json()["error"] == "ConflictError"
 
 
 def test_a_merged_client_cannot_be_opened_for_a_new_case(client):
-    keep = add(client).get_json()["id"]
-    dupe = add(client, name={"given": "Jordy"}).get_json()["id"]
+    keep = add(client).json()["id"]
+    dupe = add(client, name={"given": "Jordy"}).json()["id"]
     merge(client, keep, dupe)
 
     response = client.post(
@@ -588,7 +586,7 @@ def test_a_merged_client_cannot_be_opened_for_a_new_case(client):
     )
 
     assert response.status_code == 400
-    assert "merged" in response.get_json()["fields"]["client_ids"]
+    assert "merged" in response.json()["fields"]["client_ids"]
 
 
 @pytest.mark.parametrize(
@@ -596,8 +594,8 @@ def test_a_merged_client_cannot_be_opened_for_a_new_case(client):
     [("", {"name": {"surname": "Revived"}}), ("/status", {"status": "active"})],
 )
 def test_a_merged_client_cannot_be_edited_or_restored(client, suffix, body):
-    keep = add(client).get_json()["id"]
-    dupe = add(client, name={"given": "Jordy"}).get_json()["id"]
+    keep = add(client).json()["id"]
+    dupe = add(client, name={"given": "Jordy"}).json()["id"]
     merge(client, keep, dupe)
 
     response = client.put(
@@ -605,21 +603,21 @@ def test_a_merged_client_cannot_be_edited_or_restored(client, suffix, body):
     )
 
     assert response.status_code == 409
-    fetched = client.get(f"/v1/firm/clients/{dupe}", headers=auth(ADMIN)).get_json()
+    fetched = client.get(f"/v1/firm/clients/{dupe}", headers=auth(ADMIN)).json()
     assert fetched["status"] == "archived"
 
 
 def test_two_clients_on_one_joint_case_are_a_409_and_nothing_moves(client):
-    keep = add(client).get_json()["id"]
-    dupe = add(client, name={"given": "Jordy"}).get_json()["id"]
+    keep = add(client).json()["id"]
+    dupe = add(client, name={"given": "Jordy"}).json()["id"]
     joint = open_for(client, [keep, dupe])
 
     response = merge(client, keep, dupe)
 
     assert response.status_code == 409
-    assert "same case" in response.get_json()["message"]
+    assert "same case" in response.json()["message"]
     assert case_ids(client, dupe) == [joint]
-    fetched = client.get(f"/v1/firm/clients/{dupe}", headers=auth(ADMIN)).get_json()
+    fetched = client.get(f"/v1/firm/clients/{dupe}", headers=auth(ADMIN)).json()
     assert fetched["status"] == "active"
 
 
@@ -631,24 +629,24 @@ def test_two_clients_on_one_joint_case_are_a_409_and_nothing_moves(client):
     ],
 )
 def test_the_merged_client_must_be_named_and_exist(client, body, status):
-    keep = add(client).get_json()["id"]
+    keep = add(client).json()["id"]
     response = client.post(
         f"/v1/firm/clients/{keep}/merge", json=body, headers=auth(ADMIN)
     )
     assert response.status_code == status
-    assert "merged_client_id" in response.get_json()["fields"]
+    assert "merged_client_id" in response.json()["fields"]
 
 
 def test_a_client_cannot_be_merged_into_itself(client):
-    keep = add(client).get_json()["id"]
+    keep = add(client).json()["id"]
     response = merge(client, keep, keep)
     assert response.status_code == 400
-    assert "merged_client_id" in response.get_json()["fields"]
+    assert "merged_client_id" in response.json()["fields"]
 
 
 def test_an_archived_client_is_a_409(client):
-    keep = add(client).get_json()["id"]
-    dupe = add(client, name={"given": "Jordy"}).get_json()["id"]
+    keep = add(client).json()["id"]
+    dupe = add(client, name={"given": "Jordy"}).json()["id"]
     client.put(
         f"/v1/firm/clients/{dupe}/status",
         json={"status": "archived"},
@@ -658,8 +656,8 @@ def test_an_archived_client_is_a_409(client):
 
 
 def test_another_firms_clients_are_the_same_answers_as_none(client):
-    ours = add(client).get_json()["id"]
-    theirs = add(client, subject=OTHER_ADMIN).get_json()["id"]
+    ours = add(client).json()["id"]
+    theirs = add(client, subject=OTHER_ADMIN).json()["id"]
 
     foreign_survivor = merge(client, theirs, ours)
     missing_survivor = merge(client, "no-such-client", ours)
@@ -667,21 +665,21 @@ def test_another_firms_clients_are_the_same_answers_as_none(client):
     missing_merged = merge(client, ours, "no-such-client")
 
     assert foreign_survivor.status_code == missing_survivor.status_code == 404
-    assert foreign_survivor.get_json() == missing_survivor.get_json()
+    assert foreign_survivor.json() == missing_survivor.json()
     assert foreign_merged.status_code == missing_merged.status_code == 400
-    assert foreign_merged.get_json() == missing_merged.get_json()
+    assert foreign_merged.json() == missing_merged.json()
 
 
 def test_merging_needs_add_edit_on_clients(client):
-    keep = add(client).get_json()["id"]
-    dupe = add(client, name={"given": "Jordy"}).get_json()["id"]
+    keep = add(client).json()["id"]
+    dupe = add(client, name={"given": "Jordy"}).json()["id"]
     assert merge(client, keep, dupe, subject=VIEWER).status_code == 403
     assert merge(client, keep, dupe, subject=BLOCKED).status_code == 403
 
 
 def test_a_merge_is_logged_under_both_clients(client, access_log):
-    keep = add(client).get_json()["id"]
-    dupe = add(client, name={"given": "Jordy"}).get_json()["id"]
+    keep = add(client).json()["id"]
+    dupe = add(client, name={"given": "Jordy"}).json()["id"]
     before = len(access_log.events)
 
     merge(client, keep, dupe)
@@ -695,7 +693,7 @@ def test_a_merge_is_logged_under_both_clients(client, access_log):
 def test_a_refused_merge_is_logged_as_denied_under_the_unreachable_id(
     client, access_log
 ):
-    keep = add(client).get_json()["id"]
+    keep = add(client).json()["id"]
     merge(client, "no-such-client", keep)
     merge(client, keep, "no-such-merged")
     assert rows(access_log)[-2:] == [

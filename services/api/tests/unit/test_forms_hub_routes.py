@@ -16,6 +16,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -139,7 +140,7 @@ def client(stores):
             task_store=stores["task_store"],
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -154,7 +155,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def add_debtor_1(client, case_id):
@@ -164,7 +165,7 @@ def add_debtor_1(client, case_id):
         headers=auth(ALICE),
     )
     assert response.status_code == 200
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 @pytest.mark.parametrize(
@@ -201,7 +202,7 @@ def test_the_static_segments_are_not_shadowed_by_the_collection_routes(client):
     case_id = open_case(client)
     response = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE))
     assert response.status_code == 200
-    assert "forms" in response.get_json()
+    assert "forms" in response.json()
 
 
 # ── GET /v1/cases/<id>/forms ─────────────────────────────────────
@@ -209,7 +210,7 @@ def test_the_static_segments_are_not_shadowed_by_the_collection_routes(client):
 
 def test_a_bare_case_lists_every_chapter_7_form_all_blocked(client):
     case_id = open_case(client)
-    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).get_json()
+    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).json()
     assert len(body["forms"]) > 0
     # Debtor 1 is only the client's name so far (a case is opened for a
     # client — ADR 0022), so the petition itself is far from printable.
@@ -222,7 +223,7 @@ def test_a_bare_case_lists_every_chapter_7_form_all_blocked(client):
 
 def test_count_metrics_are_zero_on_an_empty_case(client):
     case_id = open_case(client)
-    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).get_json()
+    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).json()
     by_series = {row["series"]: row for row in body["forms"]}
     assert by_series["form/b106ab"]["metric"] == {"kind": "count", "value": "0"}
     assert by_series["form/b106g"]["metric"] == {"kind": "count", "value": "0"}
@@ -230,7 +231,7 @@ def test_count_metrics_are_zero_on_an_empty_case(client):
 
 def test_dollar_metrics_are_zero_on_an_empty_case(client):
     case_id = open_case(client)
-    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).get_json()
+    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).json()
     by_series = {row["series"]: row for row in body["forms"]}
     assert by_series["form/b106i"]["metric"] == {"kind": "total", "value": "0"}
     assert by_series["form/b106j"]["metric"] == {"kind": "total", "value": "0"}
@@ -238,7 +239,7 @@ def test_dollar_metrics_are_zero_on_an_empty_case(client):
 
 def test_forms_with_no_defined_metric_omit_the_key(client):
     case_id = open_case(client)
-    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).get_json()
+    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).json()
     by_series = {row["series"]: row for row in body["forms"]}
     assert "metric" not in by_series["form/b101"]
 
@@ -248,7 +249,7 @@ def test_forms_with_no_defined_metric_omit_the_key(client):
 
 def test_open_task_count_is_zero_with_no_anchored_tasks(client):
     case_id = open_case(client)
-    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).get_json()
+    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).json()
     assert all(row["openTaskCount"] == 0 for row in body["forms"])
 
 
@@ -263,7 +264,7 @@ def test_open_task_count_counts_only_not_done_tasks_anchored_to_that_form(client
         f"/v1/cases/{case_id}/tasks",
         json={"subject": "Confirm the lien", "formSeries": "b106d"},
         headers=auth(ALICE),
-    ).get_json()
+    ).json()
     client.post(
         f"/v1/cases/{case_id}/tasks",
         json={"subject": "Unrelated to any form"},
@@ -276,14 +277,14 @@ def test_open_task_count_counts_only_not_done_tasks_anchored_to_that_form(client
         headers=auth(ALICE),
     )
 
-    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).get_json()
+    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).json()
     by_series = {row["series"]: row for row in body["forms"]}
     assert by_series["form/b106d"]["openTaskCount"] == 1
 
 
 def test_a_problem_names_where_the_fix_belongs(client):
     case_id = open_case(client)
-    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).get_json()
+    body = client.get(f"/v1/cases/{case_id}/forms", headers=auth(ALICE)).json()
     b101 = next(row for row in body["forms"] if row["series"] == "form/b101")
     assert all(problem["source"] for problem in b101["problems"])
     assert all(problem["message"] for problem in b101["problems"])
@@ -325,7 +326,7 @@ def test_a_blocked_form_answers_200_with_problems_and_no_url(client):
         f"/v1/cases/{case_id}/forms/b101/preview", headers=auth(ALICE)
     )
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert body["problems"]
     assert "url" not in body
 
@@ -337,7 +338,7 @@ def test_a_renderable_form_mints_a_short_lived_get(client, stores):
         f"/v1/cases/{case_id}/forms/b106g/preview", headers=auth(ALICE)
     )
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert body["problems"] == []
     assert body["method"] == "GET"
     assert "expiresAt" in body
@@ -401,7 +402,7 @@ def test_previewing_b121_performs_the_logged_read_against_the_caller(client, sto
         f"/v1/cases/{case_id}/forms/b121/preview", headers=auth(ALICE)
     )
     assert response.status_code == 200
-    assert response.get_json()["problems"] == []
+    assert response.json()["problems"] == []
     reads = [e for e in stores["access_log"].events if e.action == "taxid.read"]
     assert [(e.principal, e.case_id, e.filing_role, e.purpose) for e in reads] == [
         (ALICE, case_id, "debtor_1", "b121")
@@ -411,7 +412,7 @@ def test_previewing_b121_performs_the_logged_read_against_the_caller(client, sto
     fields = PdfReader(io.BytesIO(content)).get_fields()
     assert fields is not None
     assert fields["Debtor1a.SSNum"].value == "987-65-4321"
-    body = str(response.get_json())
+    body = str(response.json())
     for spelling in ("987654321", "987-65-4321", "987 65 4321"):
         assert spelling not in body
     # The last four, alone or behind any mask (`***-**-4321`, `XXX-XX-4321`,
@@ -432,7 +433,7 @@ def test_previewing_any_other_form_never_opens_the_envelope(client, stores):
         f"/v1/cases/{case_id}/forms/b106g/preview", headers=auth(ALICE)
     )
     assert response.status_code == 200
-    assert response.get_json()["problems"] == []
+    assert response.json()["problems"] == []
     assert not any(e.action == "taxid.read" for e in stores["access_log"].events)
 
 
@@ -451,7 +452,7 @@ def test_no_query_params_echo_the_default_options(client):
     response = client.get(
         f"/v1/cases/{case_id}/forms/b101/preview", headers=auth(ALICE)
     )
-    assert response.get_json()["options"] == {
+    assert response.json()["options"] == {
         "draftWatermark": False,
         "printDate": False,
         "signaturePages": "all",
@@ -468,7 +469,7 @@ def test_query_params_are_validated_and_echoed_back(client, stores):
         headers=auth(ALICE),
     )
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert body["options"] == {
         "draftWatermark": True,
         "printDate": True,

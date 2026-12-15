@@ -23,8 +23,8 @@ def add_client(client: Any, headers: dict[str, str], **body: Any) -> str:
     response = client.post(
         "/v1/firm/clients", json={**CLIENT_BODY, **body}, headers=headers
     )
-    assert response.status_code == 201, response.get_json()
-    return str(response.get_json()["id"])
+    assert response.status_code == 201, response.json()
+    return str(response.json()["id"])
 
 
 def with_client(

@@ -7,9 +7,9 @@ client uses to turn a case's `court`/`division` codes back into names.
 
 AUTHENTICATED BUT UNGATED BY FEATURE. Every signed-in member of a firm may
 read it — a paralegal opening a case needs the list exactly as an
-administrator does — so it takes `@require_auth` and `current_accessor()`
-(a caller in no firm is 403, like everywhere) and no `@requires`. The data
-is public (it is the courts' own published facts) and grants nothing.
+administrator does — so it takes `Member` (a caller in no firm is 403, like
+everywhere) and no `permitted`. The data is public (it is the courts' own
+published facts) and grants nothing.
 
 THE LISTING IS THE CURRENT RELEASE, resolved as of today: a floating case
 picks from the courts in force now. The pinned read a filed case wants
@@ -24,72 +24,64 @@ filing checklist reads them from the record directly.
 
 from __future__ import annotations
 
-from flask import Blueprint, jsonify
-from flask.typing import ResponseReturnValue
+from fastapi import APIRouter
 from insolvia_core import courts
 
-from insolvia_api.api.auth import current_accessor, require_auth
+from insolvia_api.api.auth import Member
+from insolvia_api.api.routing import WireRoute
+from insolvia_api.api.schemas import courts as wire
 
-blueprint = Blueprint("courts", __name__)
+router = APIRouter(route_class=WireRoute, tags=["courts"])
 
 
-def division_json(division: courts.Division) -> dict[str, object]:
-    # A fact's value rides beside its status: the client renders an
-    # unverified office code as one, and null as "not yet known".
+def _division(division: courts.Division) -> wire.Division:
     courthouse = division.courthouse.value
-    return {
-        "code": division.code,
-        "name": division.name,
-        "officeCode": division.office_code.value,
-        "officeCodeVerified": division.office_code.verified,
-        "courthouse": (
-            {
-                "name": courthouse.name,
-                "line1": courthouse.line1,
-                "line2": courthouse.line2,
-                "city": courthouse.city,
-                "state": courthouse.state,
-                "postal_code": courthouse.postal_code,
-            }
+    return wire.Division(
+        code=division.code,
+        name=division.name,
+        office_code=division.office_code.value,
+        office_code_verified=division.office_code.verified,
+        courthouse=(
+            wire.Courthouse(
+                name=courthouse.name,
+                line1=courthouse.line1,
+                line2=courthouse.line2,
+                city=courthouse.city,
+                state=courthouse.state,
+                postal_code=courthouse.postal_code,
+            )
             if courthouse is not None
             else None
         ),
-        "counties": [
-            {"name": county.name, "fips": county.fips} for county in division.counties
+        counties=[
+            wire.County(name=county.name, fips=county.fips)
+            for county in division.counties
         ],
-    }
+    )
 
 
-def district_json(district: courts.CourtDistrict) -> dict[str, object]:
-    return {
-        "code": district.code,
-        "courtId": district.court_id,
-        "name": district.name,
-        "state": district.state,
-        "circuit": district.circuit,
-        "website": district.website,
-        "divisions": [division_json(d) for d in district.divisions],
-        "caseUpload": {
-            "status": district.case_upload.status,
-            "verifiedAt": (
-                district.case_upload.verified_at.isoformat()
-                if district.case_upload.verified_at is not None
-                else None
-            ),
-        },
-    }
+def _district(district: courts.CourtDistrict) -> wire.District:
+    verified_at = district.case_upload.verified_at
+    return wire.District(
+        code=district.code,
+        court_id=district.court_id,
+        name=district.name,
+        state=district.state,
+        circuit=district.circuit,
+        website=district.website,
+        divisions=[_division(d) for d in district.divisions],
+        case_upload=wire.CaseUpload(
+            status=district.case_upload.status,
+            verified_at=verified_at.isoformat() if verified_at is not None else None,
+        ),
+    )
 
 
-def courts_json(release: courts.CourtsRelease) -> dict[str, object]:
-    return {
-        "releaseId": release.release_id,
-        "effectiveDate": release.effective_date.isoformat(),
-        "districts": [district_json(d) for d in release.districts],
-    }
-
-
-@blueprint.get("/v1/courts")
-@require_auth
-def list_courts_route() -> ResponseReturnValue:
-    current_accessor()
-    return jsonify(courts_json(courts.current())), 200
+@router.get("/v1/courts")
+def list_courts(accessor: Member) -> wire.CourtsRelease:
+    release = courts.current()
+    return wire.CourtsRelease(
+        release_id=release.release_id,
+        effective_date=release.effective_date.isoformat(),
+        districts=[_district(d) for d in release.districts],
+    )

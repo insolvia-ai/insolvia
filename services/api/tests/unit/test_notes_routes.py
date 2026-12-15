@@ -16,6 +16,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -139,7 +140,7 @@ def client(access_log):
             case_entity_store=MemoryCaseEntityStore(),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -151,7 +152,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def add_note(client, case_id, subject=ALICE, text="Called the client.", **extra):
@@ -172,7 +173,7 @@ def add_note(client, case_id, subject=ALICE, text="Called the client.", **extra)
     ],
 )
 def test_every_route_refuses_an_unauthenticated_caller(client, method, path):
-    assert getattr(client, method)(path, json={}).status_code == 401
+    assert client.request(method, path, json={}).status_code == 401
 
 
 def test_another_firms_case_is_not_found_on_write(client):
@@ -225,7 +226,7 @@ def test_a_role_without_the_notes_feature_is_refused(client):
             case_entity_store=MemoryCaseEntityStore(),
         )
     )
-    hidden_client = app.test_client()
+    hidden_client = TestClient(app)
     case_id = open_case(hidden_client, ALICE)
     response = add_note(hidden_client, case_id, subject=ALICE)
     assert response.status_code == 403
@@ -238,7 +239,7 @@ def test_creating_a_note_stamps_the_caller_as_author(client):
     case_id = open_case(client)
     response = add_note(client, case_id, text="Client called.")
     assert response.status_code == 201
-    record = response.get_json()
+    record = response.json()
     assert record["text"] == "Client called."
     assert record["author_subject"] == ALICE
     assert record["author_name"] == "Person a11c"
@@ -252,7 +253,7 @@ def test_a_note_can_anchor_to_a_form_series(client):
         client, case_id, text="Check the lease term.", form_series="form/b106g"
     )
     assert response.status_code == 201
-    assert response.get_json()["form_series"] == "form/b106g"
+    assert response.json()["form_series"] == "form/b106g"
 
 
 def test_a_client_supplied_author_is_ignored_on_create(client):
@@ -265,7 +266,7 @@ def test_a_client_supplied_author_is_ignored_on_create(client):
         author_name="Bob Impersonator",
     )
     assert response.status_code == 201
-    record = response.get_json()
+    record = response.json()
     assert record["author_subject"] == ALICE
     assert record["author_name"] != "Bob Impersonator"
 
@@ -275,11 +276,11 @@ def test_a_client_supplied_author_is_ignored_on_create(client):
 
 def test_listing_returns_notes_newest_first(client):
     case_id = open_case(client)
-    first = add_note(client, case_id, text="first").get_json()["id"]
-    second = add_note(client, case_id, text="second").get_json()["id"]
+    first = add_note(client, case_id, text="first").json()["id"]
+    second = add_note(client, case_id, text="second").json()["id"]
     listing = client.get(f"/v1/cases/{case_id}/notes", headers=auth(ALICE))
     assert listing.status_code == 200
-    assert [note["id"] for note in listing.get_json()["notes"]] == [second, first]
+    assert [note["id"] for note in listing.json()["notes"]] == [second, first]
 
 
 # ── Ownership: edit and delete ────────────────────────────────────
@@ -287,14 +288,14 @@ def test_listing_returns_notes_newest_first(client):
 
 def test_the_author_may_edit_their_own_note(client):
     case_id = open_case(client)
-    note_id = add_note(client, case_id, text="first draft").get_json()["id"]
+    note_id = add_note(client, case_id, text="first draft").json()["id"]
     response = client.put(
         f"/v1/cases/{case_id}/notes/{note_id}",
         json={"text": "corrected draft"},
         headers=auth(ALICE),
     )
     assert response.status_code == 200
-    record = response.get_json()
+    record = response.json()
     assert record["text"] == "corrected draft"
     # Authorship survives the edit unchanged.
     assert record["author_subject"] == ALICE
@@ -302,16 +303,14 @@ def test_the_author_may_edit_their_own_note(client):
 
 def test_a_firm_admin_may_edit_someone_elses_note(client):
     case_id = open_case(client)
-    note_id = add_note(client, case_id, subject=ALICE, text="first draft").get_json()[
-        "id"
-    ]
+    note_id = add_note(client, case_id, subject=ALICE, text="first draft").json()["id"]
     response = client.put(
         f"/v1/cases/{case_id}/notes/{note_id}",
         json={"text": "corrected by an admin"},
         headers=auth(CAROL),
     )
     assert response.status_code == 200
-    record = response.get_json()
+    record = response.json()
     assert record["text"] == "corrected by an admin"
     # The admin's edit does NOT reassign authorship.
     assert record["author_subject"] == ALICE
@@ -320,7 +319,7 @@ def test_a_firm_admin_may_edit_someone_elses_note(client):
 
 def test_a_non_author_non_admin_may_not_edit_the_note(client):
     case_id = open_case(client)
-    note_id = add_note(client, case_id, subject=ALICE).get_json()["id"]
+    note_id = add_note(client, case_id, subject=ALICE).json()["id"]
     response = client.put(
         f"/v1/cases/{case_id}/notes/{note_id}",
         json={"text": "should not land"},
@@ -331,7 +330,7 @@ def test_a_non_author_non_admin_may_not_edit_the_note(client):
 
 def test_the_author_may_delete_their_own_note(client):
     case_id = open_case(client)
-    note_id = add_note(client, case_id, subject=ALICE).get_json()["id"]
+    note_id = add_note(client, case_id, subject=ALICE).json()["id"]
     response = client.delete(
         f"/v1/cases/{case_id}/notes/{note_id}", headers=auth(ALICE)
     )
@@ -340,7 +339,7 @@ def test_the_author_may_delete_their_own_note(client):
 
 def test_a_firm_admin_may_delete_someone_elses_note(client):
     case_id = open_case(client)
-    note_id = add_note(client, case_id, subject=ALICE).get_json()["id"]
+    note_id = add_note(client, case_id, subject=ALICE).json()["id"]
     response = client.delete(
         f"/v1/cases/{case_id}/notes/{note_id}", headers=auth(CAROL)
     )
@@ -349,12 +348,12 @@ def test_a_firm_admin_may_delete_someone_elses_note(client):
 
 def test_a_non_author_non_admin_may_not_delete_the_note(client):
     case_id = open_case(client)
-    note_id = add_note(client, case_id, subject=ALICE).get_json()["id"]
+    note_id = add_note(client, case_id, subject=ALICE).json()["id"]
     response = client.delete(f"/v1/cases/{case_id}/notes/{note_id}", headers=auth(DAVE))
     assert response.status_code == 403
     # Still there.
     listing = client.get(f"/v1/cases/{case_id}/notes", headers=auth(DAVE))
-    assert len(listing.get_json()["notes"]) == 1
+    assert len(listing.json()["notes"]) == 1
 
 
 def test_editing_an_id_the_server_never_minted_is_a_404(client):

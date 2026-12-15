@@ -16,6 +16,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -108,41 +109,43 @@ class App:
         firms.add_user(user(GRANTED_PARALEGAL, firm_id=world.firm_id, role="paralegal"))
         firms.add_user(user(OUTSIDER, firm_id=OTHER_FIRM))
         deps = world.deps
-        self.client = create_app(
-            ApiDependencies(
-                config=load_config(
-                    {
-                        "INSOLVIA_ENV": "local",
-                        "AUTH_ISSUER_URL": ISSUER,
-                        "AUTH_CLIENT_ID": CLIENT_ID,
-                    }
-                ),
-                waitlist_store=MemoryWaitlistStore(),
-                mailer=InMemoryMailerClient(),
-                jwks_provider=StaticJwksProvider({KID: _PUBLIC_KEY}),
-                case_store=deps.case_store,
-                firm_store=firms,
-                access_log=world.log,
-                debtor_store=deps.debtor_store,
-                case_entity_store=deps.entity_store,
-                packet_store=deps.packet_store,
-                tax_id_store=deps.tax_id_store,
-                tax_id_cipher=LocalTaxIdCipher(),
-                filing_credential_store=world.credentials,
-                filing_authorization_store=world.authorizations,
-                filing_approval_store=world.approvals,
-                filing_store=world.filings,
-                document_store=world.documents,
-                filing_queue=world.queue if queue else None,
+        self.client = TestClient(
+            create_app(
+                ApiDependencies(
+                    config=load_config(
+                        {
+                            "INSOLVIA_ENV": "local",
+                            "AUTH_ISSUER_URL": ISSUER,
+                            "AUTH_CLIENT_ID": CLIENT_ID,
+                        }
+                    ),
+                    waitlist_store=MemoryWaitlistStore(),
+                    mailer=InMemoryMailerClient(),
+                    jwks_provider=StaticJwksProvider({KID: _PUBLIC_KEY}),
+                    case_store=deps.case_store,
+                    firm_store=firms,
+                    access_log=world.log,
+                    debtor_store=deps.debtor_store,
+                    case_entity_store=deps.entity_store,
+                    packet_store=deps.packet_store,
+                    tax_id_store=deps.tax_id_store,
+                    tax_id_cipher=LocalTaxIdCipher(),
+                    filing_credential_store=world.credentials,
+                    filing_authorization_store=world.authorizations,
+                    filing_approval_store=world.approvals,
+                    filing_store=world.filings,
+                    document_store=world.documents,
+                    filing_queue=world.queue if queue else None,
+                )
             )
-        ).test_client()
+        )
 
     def read(self, subject: str = ATTORNEY):
         return self.client.get(PATH, headers=auth(subject))
 
     def approve(self, subject: str = ATTORNEY, *, signed_in_ago=0, digest=None, **body):
         if digest is None:
-            digest = self.read(subject).get_json()["basis"]["digest"]
+            digest = self.read(subject).json()["basis"]["digest"]
         return self.client.post(
             PATH,
             json={"digest": digest, **body},
@@ -170,7 +173,7 @@ def test_a_paralegal_without_the_feature_is_refused_by_the_flag(app):
 def test_a_paralegal_granted_the_feature_is_refused_by_the_rule(app):
     response = app.approve(GRANTED_PARALEGAL)
     assert response.status_code == 403
-    assert response.get_json()["error"] == "ForbiddenError"
+    assert response.json()["error"] == "ForbiddenError"
     assert app.world.queue.messages == []
 
 
@@ -182,7 +185,7 @@ def test_the_screen_is_served_what_it_will_approve(app):
     response = app.read()
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
-    body = response.get_json()
+    body = response.json()
     assert "approval" not in body
     basis = body["basis"]
     assert basis["ready"] is True
@@ -199,24 +202,24 @@ def test_the_screen_is_served_what_it_will_approve(app):
 
 def test_a_fresh_sign_in_approves_and_enqueues_exactly_one_job(app):
     response = app.approve(signed_in_ago=APPROVAL_SIGN_IN_MAX_AGE_SECONDS - 30)
-    assert response.status_code == 201, response.get_json()
-    approval = response.get_json()["approval"]
+    assert response.status_code == 201, response.json()
+    approval = response.json()["approval"]
     assert approval["status"] == "pending"
     assert approval["approvedBy"] == ATTORNEY
     assert len(app.world.queue.messages) == 1
     message = app.world.queue.messages[0]
     assert set(message) == FILING_JOB_KEYS
     assert message["approval_id"] == approval["id"]
-    assert app.read().get_json()["approval"]["id"] == approval["id"]
+    assert app.read().json()["approval"]["id"] == approval["id"]
 
 
 @pytest.mark.parametrize("signed_in_ago", [APPROVAL_SIGN_IN_MAX_AGE_SECONDS + 60, None])
 def test_a_stale_session_is_refused(app, signed_in_ago):
     response = app.approve(signed_in_ago=signed_in_ago)
     assert response.status_code == 403
-    assert response.get_json()["error"] == "ReauthenticationRequired"
+    assert response.json()["error"] == "ReauthenticationRequired"
     assert app.world.queue.messages == []
-    assert "approval" not in app.read().get_json()
+    assert "approval" not in app.read().json()
     assert app.world.actions()[-1] == (
         "filing.approve",
         "denied",
@@ -245,7 +248,7 @@ def test_a_missing_digest_is_a_400(app):
 def test_a_document_reassembled_after_approval_shows_voided(app):
     assert app.approve().status_code == 201
     app.world.assemble()
-    approval = app.read().get_json()["approval"]
+    approval = app.read().json()["approval"]
     assert approval["status"] == "voided"
     assert approval["voidReason"] == "changed"
 
@@ -253,7 +256,7 @@ def test_a_document_reassembled_after_approval_shows_voided(app):
 def test_a_debtor_edit_after_approval_shows_voided(app):
     assert app.approve().status_code == 201
     app.world.edit_debtor_phone("555-0102")
-    approval = app.read(COLLEAGUE).get_json()["approval"]
+    approval = app.read(COLLEAGUE).json()["approval"]
     assert (approval["status"], approval["voidReason"]) == ("voided", "changed")
 
 
@@ -261,24 +264,24 @@ def test_cancelling_voids_the_pending_approval(app):
     assert app.approve().status_code == 201
     response = app.client.delete(PATH, headers=auth(COLLEAGUE))
     assert response.status_code == 200
-    assert response.get_json()["approval"]["voidReason"] == "cancelled"
+    assert response.json()["approval"]["voidReason"] == "cancelled"
     assert app.client.delete(PATH, headers=auth(COLLEAGUE)).status_code == 409
 
 
 def test_a_case_with_a_blocker_answers_which(app):
     app.world.deps.packet_store.packets.clear()
-    body = app.read().get_json()["basis"]
+    body = app.read().json()["basis"]
     assert body["ready"] is False
     assert "packet" in body["blockers"]
     response = app.approve(digest=body["digest"])
     assert response.status_code == 409
-    assert response.get_json()["error"] == "FilingSetNotReady"
-    assert "packet" in response.get_json()["blockers"]
+    assert response.json()["error"] == "FilingSetNotReady"
+    assert "packet" in response.json()["blockers"]
 
 
 def test_without_a_filing_queue_nothing_is_approved():
     app = App(make_world(), queue=False)
-    digest = app.read().get_json()["basis"]["digest"]
+    digest = app.read().json()["basis"]["digest"]
     response = app.approve(digest=digest)
     assert response.status_code == 503
     assert app.world.approvals.current(CASE_ID) is None
@@ -287,6 +290,6 @@ def test_without_a_filing_queue_nothing_is_approved():
 def test_a_filed_case_cannot_be_approved(app):
     case = app.world.case()
     app.world.deps.case_store.cases[CASE_ID] = replace(case, status="filed")
-    body = app.read().get_json()["basis"]
+    body = app.read().json()["basis"]
     assert body["blockers"] == ["filed"]
     assert app.approve(digest=body["digest"]).status_code == 409

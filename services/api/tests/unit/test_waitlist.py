@@ -160,7 +160,7 @@ def test_post_waitlist_returns_201_and_stores_the_record(client, store):
     response = client.post("/v1/waitlist", json=VALID_BODY)
 
     assert response.status_code == 201
-    body = response.get_json()
+    body = response.json()
     assert set(body) == {"id", "submittedAt"}
     uuid.UUID(body["id"])
 
@@ -177,7 +177,7 @@ def test_post_waitlist_reports_field_errors_as_400(client, store):
     )
 
     assert response.status_code == 400
-    assert response.get_json() == {
+    assert response.json() == {
         "error": "ValidationError",
         "fields": {
             "name": "Please tell us your name.",
@@ -188,10 +188,12 @@ def test_post_waitlist_reports_field_errors_as_400(client, store):
 
 
 def test_post_waitlist_rejects_non_json_bodies(client, store):
-    response = client.post("/v1/waitlist", data="name=Ada", content_type="text/plain")
+    response = client.post(
+        "/v1/waitlist", content="name=Ada", headers={"Content-Type": "text/plain"}
+    )
 
     assert response.status_code == 400
-    body = response.get_json()
+    body = response.json()
     assert body["error"] == "ValidationError"
     assert "JSON object" in body["message"]
     assert store.records == []

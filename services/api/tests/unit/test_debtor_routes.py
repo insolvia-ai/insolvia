@@ -17,6 +17,7 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.event_store import MemoryEventStore
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
@@ -145,7 +146,7 @@ def client(access_log, firms):
             tax_id_cipher=LocalTaxIdCipher(),
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -157,7 +158,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def link(client, case_id, role, client_id, subject=ALICE):
@@ -185,7 +186,7 @@ def put(client, case_id, role="debtor_1", subject=ALICE, **body):
     ],
 )
 def test_every_route_refuses_an_unauthenticated_caller(client, method, path):
-    assert getattr(client, method)(path, json={}).status_code == 401
+    assert client.request(method, path, json={}).status_code == 401
 
 
 def test_another_firms_case_is_not_found_on_write(client):
@@ -206,7 +207,7 @@ def test_a_case_that_does_not_exist_is_indistinguishable(client):
     case_id = open_case(client, ALICE)
     foreign = client.get(f"/v1/cases/{case_id}/debtors", headers=auth(BOB))
     assert missing.status_code == foreign.status_code == 404
-    assert missing.get_json() == foreign.get_json()
+    assert missing.json() == foreign.json()
 
 
 def test_a_debtor_written_by_one_firm_is_invisible_to_another(client):
@@ -264,9 +265,9 @@ def test_a_second_debtor_is_linked_never_minted_by_a_save(client):
         provenance={"name.given": TYPED},
     )
     assert refused.status_code == 400
-    assert "client_id" in refused.get_json()["fields"]
+    assert "client_id" in refused.json()["fields"]
     listed = client.get(f"/v1/cases/{case_id}/debtors", headers=auth(ALICE))
-    assert [d["filing_role"] for d in listed.get_json()["debtors"]] == ["debtor_1"]
+    assert [d["filing_role"] for d in listed.json()["debtors"]] == ["debtor_1"]
 
 
 def test_a_repeated_save_keeps_the_same_debtor_id(client):
@@ -278,8 +279,8 @@ def test_a_repeated_save_keeps_the_same_debtor_id(client):
     second = put(
         client, case_id, name={"given": "Augusta"}, provenance={"name.given": TYPED}
     )
-    assert first.get_json()["id"] == second.get_json()["id"]
-    assert second.get_json()["name"] == {"given": "Augusta"}
+    assert first.json()["id"] == second.json()["id"]
+    assert second.json()["name"] == {"given": "Augusta"}
 
 
 def test_an_empty_body_saves(client):
@@ -295,7 +296,7 @@ def test_an_unknown_filing_role_is_rejected(client):
 def test_a_value_without_provenance_is_rejected_with_its_field(client):
     response = put(client, open_case(client), name={"given": "Ada"})
     assert response.status_code == 400
-    assert "provenance.name.given" in response.get_json()["fields"]
+    assert "provenance.name.given" in response.json()["fields"]
 
 
 def test_an_unconfirmed_extraction_is_rejected(client):
@@ -306,7 +307,7 @@ def test_an_unconfirmed_extraction_is_rejected(client):
         provenance={"name.given": {"source": "ai_extracted"}},
     )
     assert response.status_code == 400
-    assert "provenance.name.given" in response.get_json()["fields"]
+    assert "provenance.name.given" in response.json()["fields"]
 
 
 # ── The tax id (issue 13.12 / #382) ─────────────────────────────
@@ -321,22 +322,22 @@ def test_a_tax_id_is_stored_and_only_its_last_four_ever_comes_back(client):
     case_id = open_case(client)
     saved = put(client, case_id, tax_id=TAX_ID, provenance=TAX_ID_PROVENANCE)
     assert saved.status_code == 200
-    assert saved.get_json()["tax_id"] == {"kind": "ssn", "last_four": "4321"}
+    assert saved.json()["tax_id"] == {"kind": "ssn", "last_four": "4321"}
     listed = client.get(f"/v1/cases/{case_id}/debtors", headers=auth(ALICE))
-    (debtor,) = listed.get_json()["debtors"]
+    (debtor,) = listed.json()["debtors"]
     assert debtor["tax_id"] == {"kind": "ssn", "last_four": "4321"}
     # Neither the digits nor the sealed item's reference reach any response.
-    for body in (saved.get_json(), listed.get_json()):
+    for body in (saved.json(), listed.json()):
         assert "987654321" not in str(body)
         assert "987-65-4321" not in str(body)
-    assert set(saved.get_json()["tax_id"]) == {"kind", "last_four"}
+    assert set(saved.json()["tax_id"]) == {"kind", "last_four"}
     assert set(debtor["tax_id"]) == {"kind", "last_four"}
 
 
 def test_the_digits_are_sealed_not_stored(client):
     case_id = open_case(client)
     put(client, case_id, tax_id=TAX_ID, provenance=TAX_ID_PROVENANCE)
-    deps: ApiDependencies = client.application.extensions["insolvia_api_dependencies"]
+    deps: ApiDependencies = client.app.state.dependencies
     debtor = deps.debtor_store.get(case_id, filing_role="debtor_1")  # type: ignore[union-attr]
     assert debtor is not None
     assert debtor.tax_id is not None
@@ -349,7 +350,7 @@ def test_the_digits_are_sealed_not_stored(client):
 def test_a_tax_id_needs_provenance_at_the_one_path(client):
     response = put(client, open_case(client), tax_id=TAX_ID)
     assert response.status_code == 400
-    assert "provenance.tax_id" in response.get_json()["fields"]
+    assert "provenance.tax_id" in response.json()["fields"]
 
 
 def test_a_malformed_tax_id_is_refused_with_its_path(client):
@@ -360,7 +361,7 @@ def test_a_malformed_tax_id_is_refused_with_its_path(client):
         provenance=TAX_ID_PROVENANCE,
     )
     assert response.status_code == 400
-    assert "tax_id.value" in response.get_json()["fields"]
+    assert "tax_id.value" in response.json()["fields"]
 
 
 def test_echoing_the_last_four_keeps_the_stored_number(client):
@@ -375,7 +376,7 @@ def test_echoing_the_last_four_keeps_the_stored_number(client):
         provenance={"name.given": TYPED, **TAX_ID_PROVENANCE},
     )
     assert kept.status_code == 200
-    assert kept.get_json()["tax_id"] == {"kind": "ssn", "last_four": "4321"}
+    assert kept.json()["tax_id"] == {"kind": "ssn", "last_four": "4321"}
 
 
 def test_an_echo_that_does_not_match_is_a_400(client):
@@ -388,7 +389,7 @@ def test_an_echo_that_does_not_match_is_a_400(client):
         provenance=TAX_ID_PROVENANCE,
     )
     assert response.status_code == 400
-    assert "tax_id" in response.get_json()["fields"]
+    assert "tax_id" in response.json()["fields"]
 
 
 def test_leaving_the_tax_id_out_clears_it(client):
@@ -396,7 +397,7 @@ def test_leaving_the_tax_id_out_clears_it(client):
     put(client, case_id, tax_id=TAX_ID, provenance=TAX_ID_PROVENANCE)
     cleared = put(client, case_id)
     assert cleared.status_code == 200
-    assert "tax_id" not in cleared.get_json()
+    assert "tax_id" not in cleared.json()
 
 
 def test_saving_a_tax_id_never_performs_the_full_value_read(client, access_log):
@@ -412,7 +413,7 @@ def test_saving_a_tax_id_never_performs_the_full_value_read(client, access_log):
 def test_a_new_case_lists_its_client_as_debtor_1_and_nobody_else(client):
     response = client.get(f"/v1/cases/{open_case(client)}/debtors", headers=auth(ALICE))
     assert response.status_code == 200
-    assert [d["filing_role"] for d in response.get_json()["debtors"]] == ["debtor_1"]
+    assert [d["filing_role"] for d in response.json()["debtors"]] == ["debtor_1"]
 
 
 def test_debtors_list_in_the_order_the_forms_print_them(client):
@@ -422,7 +423,7 @@ def test_debtors_list_in_the_order_the_forms_print_them(client):
     link(client, case_id, "debtor_2", add_client(client, auth(ALICE)))
     put(client, case_id, role="debtor_1")
     response = client.get(f"/v1/cases/{case_id}/debtors", headers=auth(ALICE))
-    roles = [debtor["filing_role"] for debtor in response.get_json()["debtors"]]
+    roles = [debtor["filing_role"] for debtor in response.json()["debtors"]]
     assert roles == ["debtor_1", "debtor_2", "non_filing_spouse"]
 
 
@@ -430,7 +431,7 @@ def test_a_listed_debtor_carries_its_provenance(client):
     case_id = open_case(client)
     put(client, case_id, name={"given": "Ada"}, provenance={"name.given": TYPED})
     response = client.get(f"/v1/cases/{case_id}/debtors", headers=auth(ALICE))
-    assert response.get_json()["debtors"][0]["provenance"] == {
+    assert response.json()["debtors"][0]["provenance"] == {
         "name.given": {"source": "staff_typed"}
     }
 
@@ -485,8 +486,7 @@ def test_a_second_first_save_cannot_erase_the_first_ones_id(client):
     # The race, exactly: the FIRST read misses (as it would if it ran before
     # the other request's write landed), the conditional create is refused, and
     # the re-read then finds the winner.
-    app = client.application
-    deps: ApiDependencies = app.extensions["insolvia_api_dependencies"]
+    deps: ApiDependencies = client.app.state.dependencies
     store = deps.debtor_store
     real_get = store.get
     misses = [True]
@@ -511,9 +511,9 @@ def test_a_second_first_save_cannot_erase_the_first_ones_id(client):
 
     # Refused as a create, retried as a replace — same id, same created_at.
     assert second.status_code == 200
-    assert second.get_json()["id"] == first.get_json()["id"]
-    assert second.get_json()["created_at"] == first.get_json()["created_at"]
-    assert second.get_json()["name"] == {"given": "Augusta"}
+    assert second.json()["id"] == first.json()["id"]
+    assert second.json()["created_at"] == first.json()["created_at"]
+    assert second.json()["name"] == {"given": "Augusta"}
 
 
 # ── What firms changed here ─────────────────────────────────────
@@ -600,7 +600,7 @@ def test_view_only_intake_can_read_but_not_save(client, firms):
 
 
 def debtors_of(client, case_id, subject=ALICE):
-    return client.get(f"/v1/cases/{case_id}/debtors", headers=auth(subject)).get_json()[
+    return client.get(f"/v1/cases/{case_id}/debtors", headers=auth(subject)).json()[
         "debtors"
     ]
 
@@ -612,7 +612,7 @@ def test_linking_a_client_to_an_empty_role_copies_them_in(client):
     )
     response = link(client, case_id, "debtor_2", sam)
     assert response.status_code == 201
-    body = response.get_json()
+    body = response.json()
     assert (body["filing_role"], body["client_id"]) == ("debtor_2", sam)
     assert body["email"] == "sam@example.test"
     assert body["provenance"]["email"] == {"source": "client", "client_id": sam}
@@ -625,7 +625,7 @@ def test_re_linking_moves_the_link_and_never_the_case_facts(client):
     other = add_client(client, auth(ALICE), name={"given": "Robin", "surname": "Other"})
     response = link(client, case_id, "debtor_1", other)
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert body["id"] == original["id"]
     assert body["client_id"] == other
     # What the case says is unchanged; how it now differs is shown.
@@ -638,7 +638,7 @@ def test_one_client_holds_one_role_per_case(client):
     [debtor_1] = debtors_of(client, case_id)
     response = link(client, case_id, "debtor_2", debtor_1["client_id"])
     assert response.status_code == 400
-    assert "client_id" in response.get_json()["fields"]
+    assert "client_id" in response.json()["fields"]
     assert [d["filing_role"] for d in debtors_of(client, case_id)] == ["debtor_1"]
 
 
@@ -657,7 +657,7 @@ def test_a_link_a_merge_claimed_after_the_read_is_refused(client, firms, monkeyp
     response = link(client, case_id, "debtor_2", sam)
 
     assert response.status_code == 400
-    assert response.get_json()["fields"] == {
+    assert response.json()["fields"] == {
         "client_id": "That client is being merged into another client."
     }
     assert [d["filing_role"] for d in debtors_of(client, case_id)] == ["debtor_1"]
@@ -677,7 +677,7 @@ def test_moving_a_link_onto_a_client_a_merge_claimed_is_refused(
     response = link(client, case_id, "debtor_1", sam)
 
     assert response.status_code == 400
-    assert "client_id" in response.get_json()["fields"]
+    assert "client_id" in response.json()["fields"]
     [after] = debtors_of(client, case_id)
     assert after["client_id"] == original["client_id"]
 
@@ -688,13 +688,13 @@ def test_another_firms_client_cannot_be_linked(client):
     foreign = link(client, case_id, "debtor_2", bobs)
     unknown = link(client, case_id, "debtor_2", "no-such-client")
     assert foreign.status_code == unknown.status_code == 400
-    assert foreign.get_json() == unknown.get_json()
+    assert foreign.json() == unknown.json()
 
 
 def test_linking_needs_a_client_id(client):
     response = link(client, open_case(client), "debtor_2", "  ")
     assert response.status_code == 400
-    assert "client_id" in response.get_json()["fields"]
+    assert "client_id" in response.json()["fields"]
 
 
 def test_linking_needs_the_client_directory(client, firms):
@@ -721,9 +721,9 @@ def test_a_questionnaire_save_keeps_the_client_link(client):
         provenance={"name.given": TYPED},
     )
     assert saved.status_code == 200
-    assert saved.get_json()["client_id"] == before["client_id"]
+    assert saved.json()["client_id"] == before["client_id"]
     # The client still says Jordan Example; the case now says Typed.
-    assert saved.get_json()["differs_from_client"] == ["name.given", "name.surname"]
+    assert saved.json()["differs_from_client"] == ["name.given", "name.surname"]
 
 
 def test_a_caller_without_the_client_directory_is_not_told_how_a_client_differs(
@@ -770,8 +770,8 @@ def test_an_untouched_copied_field_keeps_client_provenance_across_a_save(client)
 
     saved = put(client, case_id, **body)
 
-    assert saved.status_code == 200, saved.get_json()
-    provenance = saved.get_json()["provenance"]
+    assert saved.status_code == 200, saved.json()
+    provenance = saved.json()["provenance"]
     assert provenance["name.given"] == TYPED
     assert provenance["name.surname"] == {
         "source": "client",
@@ -788,7 +788,7 @@ def test_client_provenance_on_a_changed_value_is_refused(client):
     saved = put(client, case_id, **body)
 
     assert saved.status_code == 400
-    assert list(saved.get_json()["fields"]) == ["provenance.name.surname"]
+    assert list(saved.json()["fields"]) == ["provenance.name.surname"]
 
 
 def test_client_provenance_the_record_never_had_cannot_be_claimed(client):
@@ -804,7 +804,7 @@ def test_client_provenance_the_record_never_had_cannot_be_claimed(client):
     saved = put(client, case_id, **body)
 
     assert saved.status_code == 400
-    assert list(saved.get_json()["fields"]) == ["provenance.phone"]
+    assert list(saved.json()["fields"]) == ["provenance.phone"]
 
 
 # ── Re-copy from client, update client from this case ───────────
@@ -836,8 +836,8 @@ def diverged_case(client):
         "venue.basis": TYPED,
     }
     saved = put(client, case_id, **body)
-    assert saved.get_json()["differs_from_client"] == ["name.given"]
-    return case_id, saved.get_json()
+    assert saved.json()["differs_from_client"] == ["name.given"]
+    return case_id, saved.json()
 
 
 def file_case(client, case_id):
@@ -850,7 +850,7 @@ def file_case(client, case_id):
         },
         headers=auth(ALICE),
     )
-    assert filed.status_code == 200, filed.get_json()
+    assert filed.status_code == 200, filed.json()
 
 
 def test_recopy_restores_the_clients_values_with_client_provenance(client):
@@ -859,7 +859,7 @@ def test_recopy_restores_the_clients_values_with_client_provenance(client):
     response = recopy(client, case_id)
 
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert body["id"] == before["id"]
     assert body["name"]["given"] == "Jordan"
     assert body["provenance"]["name.given"] == {
@@ -881,8 +881,8 @@ def test_recopy_empties_a_field_the_client_does_not_hold(client):
 
     response = recopy(client, case_id)
 
-    assert "email" not in response.get_json()
-    assert "email" not in response.get_json()["provenance"]
+    assert "email" not in response.json()
+    assert "email" not in response.json()["provenance"]
 
 
 def test_recopy_is_refused_on_a_filed_case(client):
@@ -908,14 +908,14 @@ def test_update_client_copies_the_cases_values_onto_the_client(client):
     response = copy_to_client(client, case_id)
 
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert body["differs_from_client"] == []
     # The debtor is only read: its values and provenance are as they were.
     assert body["name"] == before["name"]
     assert body["provenance"] == before["provenance"]
     record = client.get(
         f"/v1/firm/clients/{before['client_id']}", headers=auth(ALICE)
-    ).get_json()
+    ).json()
     assert record["name"] == {"given": "Jordy", "surname": "Example"}
 
 

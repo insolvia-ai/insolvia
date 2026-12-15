@@ -25,10 +25,11 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
-from insolvia_api.api.app_factory import create_app
-from insolvia_api.api.auth import CLIENT, PRINCIPAL_CLASS_ATTRIBUTE
+from insolvia_api.api.app_factory import api_routes, create_app, principal_classes
+from insolvia_api.api.auth import CLIENT, PRINCIPAL_CLASS_ATTRIBUTE, STAFF
 from insolvia_api.api.dependencies import ApiDependencies
 from insolvia_api.api.routes import portal as portal_routes
 from insolvia_api.core.config import load_config
@@ -199,7 +200,7 @@ def app(firms, bindings, directory, access_log, mailer):
 
 @pytest.fixture
 def client(app):
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject: str = ALICE) -> str:
@@ -211,7 +212,7 @@ def open_case(client, subject: str = ALICE) -> str:
         headers=staff(subject),
     )
     assert response.status_code == 201
-    return str(response.get_json()["id"])
+    return str(response.json()["id"])
 
 
 def invite(client, case_id: str, *, email: str, roles=None, caller: str = ALICE):
@@ -225,8 +226,8 @@ def invite(client, case_id: str, *, email: str, roles=None, caller: str = ALICE)
 
 def invited_subject(client, case_id: str, email: str = "pat@example.test", **kw) -> str:
     response = invite(client, case_id, email=email, **kw)
-    assert response.status_code == 201, response.get_json()
-    return str(response.get_json()["subject"])
+    assert response.status_code == 201, response.json()
+    return str(response.json()["subject"])
 
 
 def actions(access_log: MemoryAccessLog) -> list[tuple[str, str, str]]:
@@ -243,7 +244,7 @@ def test_a_portal_token_reaches_portal_me_with_the_firms_name(client):
     response = client.get("/v1/portal/me", headers=portal(pat))
 
     assert response.status_code == 200
-    assert response.get_json() == {
+    assert response.json() == {
         "subject": pat,
         "displayName": "Pat Example",
         "roles": ["debtor_1"],
@@ -260,9 +261,9 @@ def test_the_case_block_follows_the_case_and_carries_nothing_else(client):
     moved = client.patch(
         f"/v1/cases/{case_id}", json={"status": "ready_to_file"}, headers=staff(ALICE)
     )
-    assert moved.status_code == 200, moved.get_json()
+    assert moved.status_code == 200, moved.json()
 
-    body = client.get("/v1/portal/me", headers=portal(pat)).get_json()
+    body = client.get("/v1/portal/me", headers=portal(pat)).json()
 
     assert body["case"] == {"chapter": 7, "stage": "ready_to_file"}
     # No id anywhere in the answer: no portal URL names a case.
@@ -274,7 +275,7 @@ def test_a_binding_whose_case_is_gone_is_refused(
 ):
     cases = MemoryCaseStore()
     app = build(firms, bindings, directory, access_log, mailer, case_store=cases)
-    client = app.test_client()
+    client = TestClient(app)
     case_id = open_case(client)
     pat = invited_subject(client, case_id)
     del cases.cases[case_id]
@@ -323,7 +324,7 @@ def test_two_bindings_cannot_both_hold_debtor_2(client):
     assert response.status_code == 409
     listed = client.get(
         f"/v1/cases/{case_id}/portal/clients", headers=staff(ALICE)
-    ).get_json()["clients"]
+    ).json()["clients"]
     assert [c["roles"] for c in listed] == [["debtor_2"]]
 
 
@@ -338,7 +339,7 @@ def test_the_first_portal_request_activates_the_invitation(client):
 
     [listed] = client.get(
         f"/v1/cases/{case_id}/portal/clients", headers=staff(ALICE)
-    ).get_json()["clients"]
+    ).json()["clients"]
     assert listed["status"] == "active"
 
 
@@ -383,7 +384,7 @@ def test_a_client_signed_in_to_the_staff_app_resolves_no_firm(client):
     me = client.get("/v1/me", headers=staff(pat))
 
     assert me.status_code == 200
-    assert "firm" not in me.get_json()
+    assert "firm" not in me.json()
     assert client.get("/v1/cases", headers=staff(pat)).status_code == 403
 
 
@@ -399,7 +400,7 @@ def test_the_portal_fails_closed_unless_its_client_is_disjoint(
     firms, bindings, directory, access_log, mailer, config
 ):
     app = build(firms, bindings, directory, access_log, mailer, **config)
-    client = app.test_client()
+    client = TestClient(app)
     case_id = open_case(client)
     pat = invited_subject(client, case_id)
 
@@ -418,7 +419,7 @@ def test_an_invitation_mints_the_account_and_sends_a_secret_free_context_mail(
     response = invite(client, case_id, email="Pat@Example.TEST")
 
     assert response.status_code == 201
-    body = response.get_json()
+    body = response.json()
     assert body["subject"] == directory.subjects["pat@example.test"]
     assert (body["email"], body["status"], body["roles"]) == (
         "pat@example.test",
@@ -449,7 +450,7 @@ def test_inviting_the_second_spouse_narrows_the_first(client):
 
     listed = client.get(
         f"/v1/cases/{case_id}/portal/clients", headers=staff(ALICE)
-    ).get_json()["clients"]
+    ).json()["clients"]
     assert {c["subject"]: c["roles"] for c in listed} == {
         pat: ["debtor_1"],
         sam: ["debtor_2"],
@@ -485,7 +486,7 @@ def test_a_revoked_client_is_rebound_to_a_refiled_case_as_the_same_person(client
     response = invite(client, refiled, email="pat@example.test")
 
     assert response.status_code == 201
-    assert response.get_json()["subject"] == pat
+    assert response.json()["subject"] == pat
 
 
 def test_a_client_with_live_access_cannot_be_invited_to_a_second_case(client):
@@ -558,7 +559,7 @@ def test_revoking_is_logged_with_the_roles_and_frees_them(client, access_log):
         f"/v1/cases/{case_id}/portal/clients/{pat}", headers=staff(ALICE)
     )
 
-    assert response.get_json()["status"] == "revoked"
+    assert response.json()["status"] == "revoked"
     assert (access_log.events[-1].action, access_log.events[-1].roles) == (
         "client.revoke",
         "debtor_2",
@@ -599,8 +600,8 @@ def questionnaire_save(**overrides: dict[str, object]) -> dict[str, object]:
 
 def client_section_ids(client, subject: str) -> list[str]:
     response = client.get("/v1/portal/questionnaire", headers=portal(subject))
-    assert response.status_code == 200, response.get_json()
-    return [section["id"] for section in response.get_json()["sections"]]
+    assert response.status_code == 200, response.json()
+    return [section["id"] for section in response.json()["sections"]]
 
 
 def test_a_client_of_a_firm_that_configured_nothing_sees_every_section(client):
@@ -609,7 +610,7 @@ def test_a_client_of_a_firm_that_configured_nothing_sees_every_section(client):
     response = client.get("/v1/portal/questionnaire", headers=portal(pat))
 
     assert response.status_code == 200
-    body = response.get_json()
+    body = response.json()
     assert [s["id"] for s in body["sections"]] == SECTIONS
     # PR 4 adds each section's questions — nothing staff-facing.
     assert set(body["sections"][0]) == {"id", "title", "instructions", "questions"}
@@ -623,10 +624,10 @@ def test_a_section_switched_off_is_gone_for_the_client_and_kept_for_staff(client
         json=questionnaire_save(expenses={"enabled": False}),
         headers=staff(ALICE),
     )
-    assert saved.status_code == 200, saved.get_json()
+    assert saved.status_code == 200, saved.json()
 
     seen_by_client = client_section_ids(client, pat)
-    staff_view = client.get("/v1/firm/questionnaire", headers=staff(ALICE)).get_json()
+    staff_view = client.get("/v1/firm/questionnaire", headers=staff(ALICE)).json()
 
     assert "expenses" not in seen_by_client
     assert [s["id"] for s in staff_view["sections"]] == SECTIONS
@@ -650,7 +651,7 @@ def test_the_firms_instructions_reach_its_client(client):
         headers=staff(ALICE),
     )
 
-    body = client.get("/v1/portal/questionnaire", headers=portal(pat)).get_json()
+    body = client.get("/v1/portal/questionnaire", headers=portal(pat)).json()
 
     debts = {k: v for k, v in body["sections"][2].items() if k != "questions"}
     assert debts == {
@@ -671,7 +672,7 @@ def test_reset_to_defaults_shows_the_client_every_section_again(client):
     reset = client.delete("/v1/firm/questionnaire", headers=staff(ALICE))
 
     assert reset.status_code == 200
-    assert reset.get_json()["isDefault"] is True
+    assert reset.json()["isDefault"] is True
     assert client_section_ids(client, pat) == SECTIONS
 
 
@@ -679,7 +680,7 @@ def test_resetting_a_firm_already_on_the_defaults_is_not_an_error(client):
     response = client.delete("/v1/firm/questionnaire", headers=staff(ALICE))
 
     assert response.status_code == 200
-    assert response.get_json()["isDefault"] is True
+    assert response.json()["isDefault"] is True
 
 
 def test_another_firms_config_does_not_reach_this_firms_client(client):
@@ -702,7 +703,7 @@ def test_personal_information_cannot_be_switched_off_through_the_api(client):
     )
 
     assert response.status_code == 400
-    assert response.get_json()["fields"] == {
+    assert response.json()["fields"] == {
         "sections.personal_information.enabled": "Personal information is always on."
     }
 
@@ -715,8 +716,8 @@ def test_the_questionnaire_config_is_a_firm_administration_setting(
     client, method, body
 ):
     # BOB is a paralegal on the role defaults: firm_administration hidden.
-    response = client.open(
-        "/v1/firm/questionnaire", method=method, json=body, headers=staff(BOB)
+    response = client.request(
+        method, "/v1/firm/questionnaire", json=body, headers=staff(BOB)
     )
 
     assert response.status_code == 403
@@ -753,30 +754,39 @@ PUBLIC_RULES = {
     "/v1/unsubscribe",
 }
 
-_PARAMETER = re.compile(r"<(?:[^:<>]+:)?([^<>]+)>")
+# A path parameter in either spelling: Flask's `<case_id>`, FastAPI's `{case_id}`.
+_PARAMETER = re.compile(r"<(?:[^:<>]+:)?([^<>]+)>|\{[^{}]+\}")
 
 
 def _rules(app):
-    for rule in app.url_map.iter_rules():
+    """(path, method, principal class admitted) for every route on both sides
+    of the migration (ADR 0031): the Flask URL map, read off the decorator's
+    stamp, and the FastAPI routes, read off their dependency tree."""
+    flask = app.state.flask_app
+    for rule in flask.url_map.iter_rules():
         if rule.endpoint == "static":
             continue
+        admits = getattr(
+            flask.view_functions[rule.endpoint], PRINCIPAL_CLASS_ATTRIBUTE, None
+        )
         for method in sorted(rule.methods - {"HEAD", "OPTIONS"}):
-            yield rule, method
+            yield rule.rule, method, admits
+    for route in api_routes():
+        classes = principal_classes(route.dependant)
+        admits = CLIENT if CLIENT in classes else (STAFF if classes else None)
+        for method in sorted(route.methods or ()):
+            yield route.path, method, admits
 
 
 def test_every_portal_rule_admits_clients_and_no_other_rule_does(app):
-    """The static half: which principal class each registered view admits,
-    read off the decorator's stamp."""
+    """The static half: which principal class each registered route admits."""
     wrong: list[str] = []
-    for rule, method in _rules(app):
-        admits = getattr(
-            app.view_functions[rule.endpoint], PRINCIPAL_CLASS_ATTRIBUTE, None
-        )
-        is_portal = rule.rule.startswith("/v1/portal/")
+    for path, method, admits in _rules(app):
+        is_portal = path.startswith("/v1/portal/")
         if is_portal != (admits == CLIENT):
-            wrong.append(f"{method} {rule.rule} admits {admits!r}")
+            wrong.append(f"{method} {path} admits {admits!r}")
     assert not wrong, "\n".join(wrong)
-    assert any(rule.rule.startswith("/v1/portal/") for rule, _ in _rules(app))
+    assert any(path.startswith("/v1/portal/") for path, _, _ in _rules(app))
 
 
 def test_no_route_outside_the_portal_accepts_a_portal_token(app, client):
@@ -789,23 +799,23 @@ def test_no_route_outside_the_portal_accepts_a_portal_token(app, client):
     assert client.get("/v1/portal/me", headers=portal(pat)).status_code == 200
 
     admitted: list[str] = []
-    for rule, method in _rules(app):
-        if rule.rule.startswith("/v1/portal/") or rule.rule in PUBLIC_RULES:
+    for rule, method, _ in _rules(app):
+        if rule.startswith("/v1/portal/") or rule in PUBLIC_RULES:
             continue
-        path = _PARAMETER.sub(case_id, rule.rule)
-        response = client.open(path, method=method, headers=portal(pat), json={})
+        path = _PARAMETER.sub(case_id, rule)
+        response = client.request(method, path, headers=portal(pat), json={})
         if response.status_code != 401:
-            admitted.append(f"{method} {rule.rule} -> {response.status_code}")
+            admitted.append(f"{method} {rule} -> {response.status_code}")
     assert not admitted, "\n".join(admitted)
 
 
 def test_no_portal_route_accepts_a_staff_token(app, client):
     refused = [
-        rule.rule
-        for rule, method in _rules(app)
-        if rule.rule.startswith("/v1/portal/")
-        and client.open(
-            _PARAMETER.sub("x", rule.rule), method=method, headers=staff(ALICE)
+        rule
+        for rule, method, _ in _rules(app)
+        if rule.startswith("/v1/portal/")
+        and client.request(
+            method, _PARAMETER.sub("x", rule), headers=staff(ALICE)
         ).status_code
         != 401
     ]

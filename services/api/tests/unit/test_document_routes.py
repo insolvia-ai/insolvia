@@ -22,6 +22,7 @@ from urllib.parse import quote
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 from insolvia_api.adapters.memory.mailer_client import InMemoryMailerClient
 from insolvia_api.adapters.memory.waitlist_store import MemoryWaitlistStore
 from insolvia_api.api.app_factory import create_app
@@ -170,7 +171,7 @@ def client(access_log, documents, blobs, firms):
             document_blobs=blobs,
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def open_case(client, subject=ALICE):
@@ -182,7 +183,7 @@ def open_case(client, subject=ALICE):
         headers=auth(subject),
     )
     assert response.status_code == 201
-    return response.get_json()["id"]
+    return response.json()["id"]
 
 
 def upload(client, case_id, subject=ALICE, **overrides):
@@ -196,7 +197,7 @@ def upload(client, case_id, subject=ALICE, **overrides):
 def added(client, case_id, subject=ALICE, **overrides):
     response = upload(client, case_id, subject, **overrides)
     assert response.status_code == 201
-    return response.get_json()["document"]
+    return response.json()["document"]
 
 
 # ── Auth and ownership: the tests this module exists for ────────
@@ -212,7 +213,7 @@ def added(client, case_id, subject=ALICE, **overrides):
     ],
 )
 def test_every_route_refuses_an_unauthenticated_caller(client, method, path):
-    assert getattr(client, method)(path, json=UPLOAD).status_code == 401
+    assert client.request(method, path, json=UPLOAD).status_code == 401
 
 
 def test_another_firms_case_accepts_no_upload(client, documents, blobs):
@@ -260,7 +261,7 @@ def test_a_case_that_does_not_exist_is_indistinguishable(client):
     case_id = open_case(client, ALICE)
     foreign = client.get(f"/v1/cases/{case_id}/documents", headers=auth(BOB))
     assert missing.status_code == foreign.status_code == 404
-    assert missing.get_json() == foreign.get_json()
+    assert missing.json() == foreign.json()
 
 
 def test_a_document_id_from_another_case_does_not_resolve(client):
@@ -306,7 +307,7 @@ def test_a_bad_upload_is_refused(client, documents, blobs, overrides, field):
     case_id = open_case(client)
     response = upload(client, case_id, **overrides)
     assert response.status_code == 400
-    assert field in response.get_json()["fields"]
+    assert field in response.json()["fields"]
     # NOTHING was minted. Once a URL exists the only thing still checking
     # anything is S3, so a refusal that still handed one out would be no
     # refusal at all.
@@ -336,7 +337,7 @@ def test_a_malformed_body_is_refused_before_the_case_is_touched(client, access_l
 
 def test_an_upload_returns_the_record_and_a_put_capability(client):
     case_id = open_case(client)
-    body = upload(client, case_id).get_json()
+    body = upload(client, case_id).json()
 
     assert body["document"]["fileName"] == "statement.pdf"
     assert body["document"]["kind"] == "bank_statement"
@@ -347,7 +348,7 @@ def test_an_upload_returns_the_record_and_a_put_capability(client):
 
 def test_the_upload_headers_are_the_ones_the_signature_demands(client):
     case_id = open_case(client)
-    headers = upload(client, case_id).get_json()["upload"]["headers"]
+    headers = upload(client, case_id).json()["upload"]["headers"]
     assert headers["Content-Type"] == "application/pdf"
     # NO encryption header. The route used to advertise
     # `x-amz-server-side-encryption: aws:kms`, and every upload was refused:
@@ -374,7 +375,7 @@ def test_the_advertised_headers_are_exactly_the_signed_ones_the_client_can_set(
     Pinning the whole set is what makes that omission a decision rather than
     something that quietly drifted."""
     case_id = open_case(client)
-    headers = upload(client, case_id).get_json()["upload"]["headers"]
+    headers = upload(client, case_id).json()["upload"]["headers"]
     assert set(headers) == {"Content-Type", "x-amz-tagging"}
 
 
@@ -429,10 +430,10 @@ def test_no_url_carries_the_file_name(client, blobs):
     """No PII in an object key, and therefore none in the URL built from it."""
     case_id = open_case(client)
     document = added(client, case_id, fileName="jane-smith-2023-tax-return.pdf")
-    url = upload(client, case_id).get_json()["upload"]["url"]
+    url = upload(client, case_id).json()["upload"]["url"]
     download = client.get(
         f"/v1/cases/{case_id}/documents/{document['id']}/url", headers=auth(ALICE)
-    ).get_json()["url"]
+    ).json()["url"]
     for candidate in (url, download):
         assert "jane" not in candidate
         assert "smith" not in candidate
@@ -486,7 +487,7 @@ def test_completing_an_upload_that_never_landed_is_refused(client, blobs, docume
     response = complete(client, case_id, document["id"])
 
     assert response.status_code == 409
-    assert response.get_json()["error"] == "ConflictError"
+    assert response.json()["error"] == "ConflictError"
     # Nothing moved: not the tag, not the row.
     assert blobs.cleared == []
     assert documents.documents[(case_id, document["id"])].status == "pending"
@@ -522,7 +523,7 @@ def test_a_completed_document_reports_the_size_s3_gave_not_the_one_asked_for(
     document = uploaded(client, blobs, case_id, byteSize=2048, byte_size=1999)
     assert document["byteSize"] == 2048
 
-    body = complete(client, case_id, document["id"]).get_json()["document"]
+    body = complete(client, case_id, document["id"]).json()["document"]
 
     assert body["byteSize"] == 1999
     assert body["status"] == "stored"
@@ -552,7 +553,7 @@ def test_completing_is_idempotent(client, blobs):
     second = complete(client, case_id, document["id"])
 
     assert (first.status_code, second.status_code) == (200, 200)
-    assert first.get_json()["document"] == second.get_json()["document"]
+    assert first.json()["document"] == second.json()["document"]
 
 
 def test_completing_a_deleted_document_is_404_and_resurrects_nothing(
@@ -594,9 +595,9 @@ def test_listing_returns_the_cases_documents_newest_first(client, monkeypatch):
     case_id = open_case(client)
     first = added(client, case_id, fileName="one.pdf")
     second = added(client, case_id, fileName="two.pdf")
-    listed = client.get(
-        f"/v1/cases/{case_id}/documents", headers=auth(ALICE)
-    ).get_json()["documents"]
+    listed = client.get(f"/v1/cases/{case_id}/documents", headers=auth(ALICE)).json()[
+        "documents"
+    ]
     assert [d["id"] for d in listed] == [second["id"], first["id"]]
 
 
@@ -604,9 +605,9 @@ def test_listing_shows_only_this_cases_documents(client):
     first = open_case(client, ALICE)
     second = open_case(client, ALICE)
     added(client, first)
-    listed = client.get(
-        f"/v1/cases/{second}/documents", headers=auth(ALICE)
-    ).get_json()["documents"]
+    listed = client.get(f"/v1/cases/{second}/documents", headers=auth(ALICE)).json()[
+        "documents"
+    ]
     assert listed == []
 
 
@@ -624,9 +625,9 @@ def test_listing_shows_which_uploads_finished_and_which_did_not(client, blobs):
     abandoned = added(client, case_id, fileName="never-finished.pdf")
     complete(client, case_id, finished["id"])
 
-    listed = client.get(
-        f"/v1/cases/{case_id}/documents", headers=auth(ALICE)
-    ).get_json()["documents"]
+    listed = client.get(f"/v1/cases/{case_id}/documents", headers=auth(ALICE)).json()[
+        "documents"
+    ]
 
     assert {d["id"]: d["status"] for d in listed} == {
         finished["id"]: "stored",
@@ -659,7 +660,7 @@ def test_a_download_url_is_a_get_capability(client, blobs):
     document = added(client, case_id)
     body = client.get(
         f"/v1/cases/{case_id}/documents/{document['id']}/url", headers=auth(ALICE)
-    ).get_json()
+    ).json()
     assert body["method"] == "GET"
     assert body["expiresAt"].endswith("Z")
     assert blobs.minted[-1].method == "GET"
@@ -673,7 +674,7 @@ def test_delete_removes_the_row_and_the_object(client, documents, blobs):
         f"/v1/cases/{case_id}/documents/{document['id']}", headers=auth(ALICE)
     )
     assert response.status_code == 204
-    assert response.data == b""
+    assert response.content == b""
     assert documents.documents == {}
     assert blobs.deleted == [f"cases/{case_id}/{document['id']}"]
 
@@ -791,7 +792,7 @@ def test_a_colleague_on_the_matter_can_open_its_documents(client):
 
     listed = client.get(f"/v1/cases/{case_id}/documents", headers=auth(DANA))
     assert listed.status_code == 200
-    assert [d["id"] for d in listed.get_json()["documents"]] == [document_id]
+    assert [d["id"] for d in listed.json()["documents"]] == [document_id]
     assert (
         client.get(
             f"/v1/cases/{case_id}/documents/{document_id}/url", headers=auth(DANA)
@@ -896,7 +897,7 @@ def trigger_client(access_log, documents, blobs, firms, job_store, job_queue):
             job_queue=job_queue,
         )
     )
-    return app.test_client()
+    return TestClient(app)
 
 
 def test_completing_an_extractable_upload_triggers_extraction(

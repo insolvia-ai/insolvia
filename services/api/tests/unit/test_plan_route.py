@@ -126,7 +126,7 @@ def test_the_static_segment_is_not_shadowed_by_the_collection_routes(harness):
     response = calculation(harness, case_id)
 
     assert response.status_code == 200
-    assert "liquidation" in response.get_json()
+    assert "liquidation" in response.json()
 
 
 # ── the stored plan ───────────────────────────────────────────────
@@ -142,7 +142,7 @@ def test_the_plan_record_is_written_through_the_generic_collection(harness):
     )
 
     assert response.status_code == 201
-    assert calculation(harness, case_id).get_json()["planPresent"] is True
+    assert calculation(harness, case_id).json()["planPresent"] is True
 
 
 def test_a_plan_value_without_provenance_is_refused(harness):
@@ -158,7 +158,7 @@ def test_a_plan_value_without_provenance_is_refused(harness):
 def test_without_a_plan_the_liquidation_floor_is_still_reported(harness):
     case_id = seed_chapter_13(harness)
 
-    body = calculation(harness, case_id).get_json()
+    body = calculation(harness, case_id).json()
 
     assert body["planPresent"] is False
     assert body["liquidation"]["percentage"] == "39.33"
@@ -170,9 +170,9 @@ def test_the_commitment_period_is_the_means_tests_own(harness):
     case_id = seed_chapter_13(harness)
     means_test = harness.client.get(
         f"/v1/cases/{case_id}/means-test", headers=auth(ALICE)
-    ).get_json()
+    ).json()
 
-    body = calculation(harness, case_id).get_json()
+    body = calculation(harness, case_id).json()
 
     assert body["commitmentPeriod"] == {
         "months": means_test["chapter13"]["commitmentPeriodMonths"],
@@ -186,7 +186,7 @@ def test_the_reference_case_has_a_feasible_plan_that_clears_the_floor(harness):
     draft = parse_entity(PLAN, {**REFERENCE_PLAN, "provenance": PROVENANCE})
     harness.entity_store.create(create_entity(PLAN, draft, case_id=case_id))
 
-    body = calculation(harness, case_id).get_json()
+    body = calculation(harness, case_id).json()
 
     assert body["problems"] == []
     assert body["funding"]["termMonths"] == 60
@@ -207,11 +207,11 @@ def test_the_generic_amended_flag_changes_nothing_on_a_plan(harness):
     case_id = seed_chapter_13(harness)
     draft = parse_entity(PLAN, {**REFERENCE_PLAN, "provenance": PROVENANCE})
     harness.entity_store.create(create_entity(PLAN, draft, case_id=case_id))
-    plain = calculation(harness, case_id).get_json()
+    plain = calculation(harness, case_id).json()
     (stored,) = harness.entity_store.list_for_case(case_id, PLAN)
     harness.entity_store.put(replace(stored, amended=True))
 
-    flagged = calculation(harness, case_id).get_json()
+    flagged = calculation(harness, case_id).json()
 
     assert harness.entity_store.list_for_case(case_id, PLAN)[0].amended is True
     assert flagged == plain
@@ -226,7 +226,7 @@ def test_two_plan_records_are_read_first_one_first_and_said_so(harness):
         )
         harness.entity_store.create(create_entity(PLAN, draft, case_id=case_id))
 
-    body = calculation(harness, case_id).get_json()
+    body = calculation(harness, case_id).json()
 
     assert body["warnings"][0].startswith("This case has 2 plan records")
 
@@ -249,14 +249,14 @@ def test_scenarios_are_calculated_side_by_side_and_write_nothing(harness):
     )
 
     assert response.status_code == 200
-    first, second = response.get_json()["scenarios"]
+    first, second = response.json()["scenarios"]
     assert first["label"] == "$500 a month"
     assert first["calculation"]["feasibility"]["feasible"] is True
     assert second["calculation"]["bestInterests"]["passes"] is False
     assert (
-        harness.client.get(
-            f"/v1/cases/{case_id}/plans", headers=auth(ALICE)
-        ).get_json()["plans"]
+        harness.client.get(f"/v1/cases/{case_id}/plans", headers=auth(ALICE)).json()[
+            "plans"
+        ]
         == []
     )
 
@@ -269,7 +269,7 @@ def test_a_malformed_scenario_names_its_path(harness):
     )
 
     assert response.status_code == 400
-    assert "scenarios[0].plan.term_months" in response.get_json()["fields"]
+    assert "scenarios[0].plan.term_months" in response.json()["fields"]
 
 
 @pytest.mark.parametrize(

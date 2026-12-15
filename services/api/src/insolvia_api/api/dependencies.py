@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import cast
+from typing import Annotated, cast
 
+from fastapi import Depends, Request
 from flask import current_app
 from insolvia_core.ports import (
     AccessLog,
@@ -171,4 +172,13 @@ class ApiDependencies:
 
 
 def dependencies() -> ApiDependencies:
+    """The Flask side's reach (the routes still mounted through a2wsgi)."""
     return cast("ApiDependencies", current_app.extensions["insolvia_api_dependencies"])
+
+
+def request_dependencies(request: Request) -> ApiDependencies:
+    return cast("ApiDependencies", request.app.state.dependencies)
+
+
+#: How a FastAPI route reaches its ports: a `deps: Deps` parameter.
+Deps = Annotated[ApiDependencies, Depends(request_dependencies)]
