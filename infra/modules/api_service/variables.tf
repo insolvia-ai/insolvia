@@ -23,6 +23,14 @@ variable "insolvia_env" {
   }
 }
 
+# ADR 0031: FastAPI's /docs page and /openapi.json. Served on staging as the
+# API's reference; prod turns it off because the API is not public. No
+# default, so each environment says which it is.
+variable "api_docs" {
+  description = "Serve /docs and /openapi.json (written to SSM as API_DOCS)."
+  type        = bool
+}
+
 variable "domain_name" {
   description = "Fully-qualified hostname the API serves (e.g. staging-api.insolvia.ai)."
   type        = string

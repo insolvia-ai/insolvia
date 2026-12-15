@@ -377,6 +377,9 @@ resource "aws_route53_record" "api" {
 #                           is "production" — this parameter is where that
 #                           mapping is authoritatively recorded)
 #   unsubscribe-secret   -> UNSUBSCRIBE_SECRET (SecureString, below)
+#   api-docs             -> API_DOCS (on|off: FastAPI's /docs and
+#                           /openapi.json, ADR 0031 — off in prod, where the
+#                           API is not public reference material)
 #
 # Future secrets (#65/#70 consumers) slot in as SecureString siblings with
 # `lifecycle { ignore_changes = [value] }` — Terraform creates the slot, a human
@@ -385,6 +388,7 @@ resource "aws_route53_record" "api" {
 resource "aws_ssm_parameter" "config" {
   for_each = {
     "insolvia-env" = var.insolvia_env
+    "api-docs"     = var.api_docs ? "on" : "off"
   }
 
   name  = "${local.ssm_prefix}/${each.key}"
