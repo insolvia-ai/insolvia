@@ -1,0 +1,1133 @@
+{
+  "components": {
+    "schemas": {
+      "Address": {
+        "description": "Snake_case and pruned (absent members left out), exactly as\n`insolvia_core.firms` stores and sends it.",
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "county": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "County"
+          },
+          "line1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line1"
+          },
+          "line2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line2"
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "title": "Address",
+        "type": "object"
+      },
+      "CaseUpload": {
+        "description": "Whether the court's Case Upload is proven, so a screen can say \"not\nyet proven for this court\".",
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "verifiedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verifiedat"
+          }
+        },
+        "required": [
+          "status",
+          "verifiedAt"
+        ],
+        "title": "CaseUpload",
+        "type": "object"
+      },
+      "County": {
+        "properties": {
+          "fips": {
+            "title": "Fips",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "fips"
+        ],
+        "title": "County",
+        "type": "object"
+      },
+      "Courthouse": {
+        "description": "Snake_case on the wire, as the registry stores it.",
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "line1": {
+            "title": "Line1",
+            "type": "string"
+          },
+          "line2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line2"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "postal_code": {
+            "title": "Postal Code",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "line1",
+          "line2",
+          "city",
+          "state",
+          "postal_code"
+        ],
+        "title": "Courthouse",
+        "type": "object"
+      },
+      "CourtsRelease": {
+        "properties": {
+          "districts": {
+            "items": {
+              "$ref": "#/components/schemas/District"
+            },
+            "title": "Districts",
+            "type": "array"
+          },
+          "effectiveDate": {
+            "title": "Effectivedate",
+            "type": "string"
+          },
+          "releaseId": {
+            "title": "Releaseid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "releaseId",
+          "effectiveDate",
+          "districts"
+        ],
+        "title": "CourtsRelease",
+        "type": "object"
+      },
+      "District": {
+        "properties": {
+          "caseUpload": {
+            "$ref": "#/components/schemas/CaseUpload"
+          },
+          "circuit": {
+            "title": "Circuit",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "courtId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courtid"
+          },
+          "divisions": {
+            "items": {
+              "$ref": "#/components/schemas/Division"
+            },
+            "title": "Divisions",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "website": {
+            "title": "Website",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "courtId",
+          "name",
+          "state",
+          "circuit",
+          "website",
+          "divisions",
+          "caseUpload"
+        ],
+        "title": "District",
+        "type": "object"
+      },
+      "Division": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "counties": {
+            "items": {
+              "$ref": "#/components/schemas/County"
+            },
+            "title": "Counties",
+            "type": "array"
+          },
+          "courthouse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Courthouse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "officeCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Officecode"
+          },
+          "officeCodeVerified": {
+            "title": "Officecodeverified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "officeCode",
+          "officeCodeVerified",
+          "courthouse",
+          "counties"
+        ],
+        "title": "Division",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "description": "`{error, message}` or, for per-field failures, `{error, fields}`.\n\n`error` is a stable code a client branches on (`ValidationError`,\n`NotFoundError`, `Unauthorized`, `ReauthenticationRequired`, \u2026);\n`message` is for people. `fields` maps a request's JSON field names to\nthe message the marketing form shows beside each input.",
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fields"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Message"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "version",
+          "environment"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "Letterhead": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Address"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "title": "Letterhead",
+        "type": "object"
+      },
+      "Me": {
+        "properties": {
+          "clientId": {
+            "title": "Clientid",
+            "type": "string"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiresat"
+          },
+          "firm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeFirm"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "subject",
+          "username",
+          "clientId",
+          "scopes",
+          "expiresAt"
+        ],
+        "title": "Me",
+        "type": "object"
+      },
+      "MeFirm": {
+        "properties": {
+          "accessAllCases": {
+            "title": "Accessallcases",
+            "type": "boolean"
+          },
+          "defaultChapter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultchapter"
+          },
+          "defaultCourt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultcourt"
+          },
+          "defaultDivision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultdivision"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "firstName": {
+            "title": "Firstname",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "isAdmin": {
+            "title": "Isadmin",
+            "type": "boolean"
+          },
+          "lastName": {
+            "title": "Lastname",
+            "type": "string"
+          },
+          "letterhead": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Letterhead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "permissions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "object"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "signatureBlock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignatureBlock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "firstName",
+          "lastName",
+          "displayName",
+          "isAdmin",
+          "accessAllCases",
+          "permissions",
+          "defaultCourt",
+          "defaultDivision",
+          "defaultChapter",
+          "letterhead",
+          "signatureBlock"
+        ],
+        "title": "MeFirm",
+        "type": "object"
+      },
+      "MeUpdate": {
+        "description": "Your own name and signature block. Typed, not ruled:\n`insolvia_core.firms.parse_self_update` owns the rules and the per-field\nmessages, and reads which keys were SENT \u2014 `signatureBlock: null` clears.",
+        "properties": {
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayname"
+          },
+          "firstName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firstname"
+          },
+          "lastName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastname"
+          },
+          "signatureBlock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignatureBlock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "MeUpdate",
+        "type": "object"
+      },
+      "SignatureBlock": {
+        "description": "Keyed exactly as a `filing_professional` body is (core's\n`SignatureBlock` says why).",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Address"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bar_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Number"
+          },
+          "bar_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar State"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "firm_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firm Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "title": "SignatureBlock",
+        "type": "object"
+      },
+      "UnsubscribeRequest": {
+        "properties": {
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "title": "UnsubscribeRequest",
+        "type": "object"
+      },
+      "Unsubscribed": {
+        "description": "Always the same body: it says nothing about the address.",
+        "properties": {
+          "status": {
+            "const": "unsubscribed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "Unsubscribed",
+        "type": "object"
+      },
+      "WaitlistReceipt": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "submittedAt": {
+            "title": "Submittedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "submittedAt"
+        ],
+        "title": "WaitlistReceipt",
+        "type": "object"
+      },
+      "WaitlistSubmission": {
+        "description": "The marketing form's fields. Typed, not ruled: which are required and\nhow long each may be is `core.waitlist.parse_waitlist_submission`'s, whose\nper-field messages the form shows (a `{error, fields}` 400).",
+        "properties": {
+          "currentSoftware": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentsoftware"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "firm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firm"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "WaitlistSubmission",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "cognito": {
+        "description": "The Cognito access token",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "The Insolvia API. The app and the admin portal call it; it is\nnot a public API, and prod does not serve this page.\n\nSigned-in routes take the Cognito **access** token as\n`Authorization: Bearer <token>`. Every error is `ErrorBody`:\n`{error, message}`, or `{error, fields}` for per-field failures.",
+    "title": "Insolvia API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/courts": {
+      "get": {
+        "operationId": "list_courts_v1_courts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourtsRelease"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "List Courts",
+        "tags": [
+          "courts"
+        ]
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "description": "The signed-in caller's identity (issue #79 / 7.4).\n\nThe first authenticated endpoint, and the app's \"is my token still good?\"\nprobe.\n\nEverything in the body comes from claims this request's token already\nproved. **There is no call to Cognito** \u2014 no GetUser, no AWS call at all.\nA round trip per request would add latency and a Cognito dependency to\nread data the signed token already carries.\n\nNo email, on purpose. The pool uses `username_attributes = [\"email\"]`, so\nan access token's `username` is a Cognito-generated UUID and the address\nappears in no access-token claim. The app shows the email from the ID\ntoken it already holds; this endpoint answers \"who does the API think you\nare\", which is `sub`.\n\n`username` is that UUID, not an address \u2014 it is returned for support and\ncorrelation, and clients must not display it as one.\n\n## The `firm` block, and why it is optional\n\nTHE ONE ROUTE THAT RESOLVES THE ACCESSOR WITHOUT REQUIRING ONE. Everywhere\nelse, a signed-in caller with no firm is a 403; here it is an ANSWER \u2014\n`firm` is simply absent. That is what makes \"signed in but not provisioned\"\na state the client can render, instead of an error screen with nothing on\nit. It is also the reason `MaybeMember` is a separate dependency from\n`StaffPrincipal` at all (see api/auth.py).\n\n`permissions` is the EFFECTIVE map, not the stored one \u2014 the opposite\nchoice from core/firms.firm_user_json, and deliberately. That response is\nan admin looking at somebody's record, where the stored value and the admin\noverride are two different facts they need to see apart. This one is a\nclient asking \"what may I do\", and the honest answer to that is what the\nserver will actually allow: an admin's row says `firm_administration:\nhidden` and they can nonetheless manage users. A client rendering the\nstored map would hide the button and then be surprised the endpoint works.",
+        "operationId": "read_me_v1_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Me",
+        "tags": [
+          "me"
+        ]
+      },
+      "patch": {
+        "description": "Correct your own name (issue #216 / 11.16).\n\nYour name only \u2014 core/firms.parse_self_update owns why nothing else on\nthe row is self-service. No `permitted` gate, and that is the point of the\nroute: the permission axes govern what an admin may do to OTHERS, and\nbefore this existed a paralegal who mistyped their name at invite time had\nto ask an admin to fix it. `Member` is still the gate that\nmatters \u2014 no active membership in an active firm, no row to rename, 403.\n\nIT IS ALSO WHAT THE CLIENT'S FIRST-RUN PROMPT WRITES TO. A row whose halves\nwere derived from a pre-split display name can have an empty surname, and\nthat is the state the app blocks on; this route is the only way out of it,\nwhich is why it takes either half alone rather than demanding both.\n\nThe write goes to the firm-user row alone. Cognito holds no display name\nfor this pool, so there is no second system to fall out of sync with \u2014\nunlike email, which is exactly such a fact and stays read-only.",
+        "operationId": "update_me_v1_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Update Me",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/unsubscribe": {
+      "post": {
+        "description": "Honour an unsubscribe link (issue #80 / 6.8).\n\nDeliberately UNAUTHENTICATED in the AWS sense, like POST /v1/waitlist:\nthe caller is the marketing site's SSR Lambda forwarding a click\nserver-to-server (docs/adr/0001), and the person clicking holds no\ncredentials. The token IS the authentication \u2014 an HMAC over the address,\nsigned with a secret only this service holds \u2014 and verifying it is the\nwhole reason this endpoint exists rather than the marketing site calling\nthe mailer directly.\n\nFailure modes, and why they answer the way they do:\n\n- An invalid, forged, or truncated token -> 400. Nothing is suppressed.\n- No signing secret configured -> 500 via the unexpected-error handler.\n  That is correct: without a key there is no way to tell a real token\n  from a made-up one, and answering 200 would be a lie.\n- A valid token -> 202, always the same body. The response never reveals\n  the address, never says whether it was already suppressed, and never\n  says whether it corresponds to a known account, because this endpoint\n  is reachable by anyone holding a link.",
+        "operationId": "submit_unsubscribe_v1_unsubscribe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnsubscribeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unsubscribed"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          }
+        },
+        "summary": "Submit Unsubscribe",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/v1/waitlist": {
+      "post": {
+        "description": "Accept a marketing-site waitlist submission.\n\nDeliberately UNAUTHENTICATED \u2014 this is the public waitlist endpoint the\nmarketing SSR Lambda calls server-to-server (docs/adr/0001). Abuse\ncontrol is API Gateway throttling (the infra PR) plus the marketing\nform's honeypot; the honeypot is checked in the marketing action and\nnever reaches this API, so there is no such field here.",
+        "operationId": "submit_waitlist_v1_waitlist_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistSubmission"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          }
+        },
+        "summary": "Submit Waitlist",
+        "tags": [
+          "waitlist"
+        ]
+      }
+    }
+  }
+}
