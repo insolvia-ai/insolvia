@@ -64,7 +64,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Final, Literal, get_args
+from typing import Final, Literal, TypeGuard, get_args
 
 from insolvia_core.cases import Case, StatusChange, partition_key
 from insolvia_core.errors import ValidationError
@@ -145,6 +145,18 @@ class Confirmation:
 
 ResolutionOutcome = Literal["filed", "not_filed"]
 RESOLUTION_OUTCOMES: Final = get_args(ResolutionOutcome)
+
+
+def is_filing_state(value: object) -> TypeGuard[FilingState]:
+    """Whether `value` is one of STATES — narrows a stored string."""
+    return value in STATES
+
+
+def is_resolution_outcome(value: object) -> TypeGuard[ResolutionOutcome]:
+    """Whether `value` is one of RESOLUTION_OUTCOMES."""
+    return value in RESOLUTION_OUTCOMES
+
+
 # The states a person resolves: everything else is the worker's to finish.
 RESOLVABLE: Final = frozenset({"handed_back", "outcome_unknown"})
 
@@ -337,7 +349,7 @@ def _strings(value: object) -> tuple[str, ...]:
 
 def filing_from_item(item: Mapping[str, object]) -> Filing:
     state = _text(item, "state")
-    if state not in STATES:
+    if not is_filing_state(state):
         raise ValidationError(f"stored filing has state {state!r}")
     raw_hand_back = item.get("handBack")
     hand_back = None
@@ -365,10 +377,10 @@ def filing_from_item(item: Mapping[str, object]) -> Filing:
     resolution = None
     if isinstance(raw_resolution, Mapping):
         outcome = _text(raw_resolution, "outcome")
-        if outcome not in RESOLUTION_OUTCOMES:
+        if not is_resolution_outcome(outcome):
             raise ValidationError(f"stored filing has resolution {outcome!r}")
         resolution = Resolution(
-            outcome=outcome,  # type: ignore[arg-type]
+            outcome=outcome,
             resolved_by=_text(raw_resolution, "resolvedBy"),
             resolved_at=_text(raw_resolution, "resolvedAt"),
             docket_checked_at=_text(raw_resolution, "docketCheckedAt"),
@@ -396,7 +408,7 @@ def filing_from_item(item: Mapping[str, object]) -> Filing:
         credential_id=_text(item, "credentialId"),
         court=_text(item, "court"),
         division=_optional(item, "division") or "",
-        state=state,  # type: ignore[arg-type]
+        state=state,
         attempt_id=_text(item, "attemptId"),
         claimed_at=_text(item, "claimedAt"),
         lease_expires_at=int(lease),

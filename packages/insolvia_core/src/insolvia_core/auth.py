@@ -59,11 +59,17 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, TypeAlias
 
 import jwt
 
 from insolvia_core.errors import ForbiddenError
+
+if TYPE_CHECKING:
+    from jwt.algorithms import AllowedPublicKeys
+
+# What a JwksProvider hands the verifier: anything PyJWT's `decode` accepts.
+SigningKey: TypeAlias = "jwt.PyJWK | AllowedPublicKeys | str | bytes"
 
 # Cognito signs with RS256 and only RS256. Listing it explicitly is what stops
 # an attacker downgrading to `none`, or to HS256 with the public key as the
@@ -232,7 +238,7 @@ def key_id(token: str) -> str:
 
 
 def verify_access_token(
-    token: str, *, signing_key: Any, settings: AuthSettings
+    token: str, *, signing_key: SigningKey, settings: AuthSettings
 ) -> Principal:
     """Verify `token` against `signing_key` and return the principal.
 
@@ -248,14 +254,14 @@ def verify_access_token(
 
 
 def _decode_verified_claims(
-    token: str, *, signing_key: Any, issuer_url: str
-) -> Mapping[str, Any]:
+    token: str, *, signing_key: SigningKey, issuer_url: str
+) -> Mapping[str, object]:
     """The PyJWT half of verification: signature, issuer, lifetime, and the
     required-claim set — everything that does not depend on WHICH app clients
     a service accepts. Shared by the single-client and allowlist paths so the
     cryptographic checks cannot drift between them."""
     try:
-        claims: Mapping[str, Any] = jwt.decode(
+        claims: Mapping[str, object] = jwt.decode(
             token,
             key=signing_key,
             algorithms=list(ALGORITHMS),
@@ -326,7 +332,7 @@ def multi_client_settings_or_raise(
 
 
 def verify_access_token_for_clients(
-    token: str, *, signing_key: Any, settings: MultiClientAuthSettings
+    token: str, *, signing_key: SigningKey, settings: MultiClientAuthSettings
 ) -> Principal:
     """`verify_access_token`, with the client check against an allowlist.
 
@@ -361,7 +367,7 @@ def verify_access_token_for_clients(
 
 
 def principal_from_claims(
-    claims: Mapping[str, Any], *, settings: AuthSettings
+    claims: Mapping[str, object], *, settings: AuthSettings
 ) -> Principal:
     """The claim checks PyJWT does not do, then the identity itself.
 
@@ -395,7 +401,7 @@ def principal_from_claims(
     )
 
 
-def _auth_time(claims: Mapping[str, Any]) -> int | None:
+def _auth_time(claims: Mapping[str, object]) -> int | None:
     raw = claims.get("auth_time")
     # `bool` is an `int` subclass; `"auth_time": true` is not a time.
     if isinstance(raw, bool) or not isinstance(raw, int) or raw <= 0:
@@ -403,7 +409,7 @@ def _auth_time(claims: Mapping[str, Any]) -> int | None:
     return raw
 
 
-def _scopes(raw: Any) -> tuple[str, ...]:
+def _scopes(raw: object) -> tuple[str, ...]:
     """Cognito's `scope` is a single space-delimited string, not a list."""
     if not isinstance(raw, str):
         return ()
@@ -536,7 +542,7 @@ def google_settings_or_raise(
 
 
 def verify_google_id_token(
-    token: str, *, signing_key: Any, settings: GoogleAuthSettings
+    token: str, *, signing_key: SigningKey, settings: GoogleAuthSettings
 ) -> StaffPrincipal:
     """Verify a Google Workspace ID token and return the staff principal.
 
@@ -545,7 +551,7 @@ def verify_google_id_token(
     whether the result is trustworthy.
     """
     try:
-        claims: Mapping[str, Any] = jwt.decode(
+        claims: Mapping[str, object] = jwt.decode(
             token,
             key=signing_key,
             algorithms=list(ALGORITHMS),
@@ -577,7 +583,7 @@ def verify_google_id_token(
 
 
 def staff_principal_from_claims(
-    claims: Mapping[str, Any], *, settings: GoogleAuthSettings
+    claims: Mapping[str, object], *, settings: GoogleAuthSettings
 ) -> StaffPrincipal:
     """The claim checks PyJWT does not do, then the identity itself.
 

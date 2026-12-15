@@ -8,7 +8,7 @@ indexed query on `case_id`.
 
 from __future__ import annotations
 
-from typing import Any
+from psycopg.abc import Params
 
 from insolvia_core.adapters.postgres.connection import connect
 from insolvia_core.adapters.postgres.firm_store import stored
@@ -124,7 +124,7 @@ class PostgresClientBindingStore:
 
     # ── reads ───────────────────────────────────────────────────────
 
-    def _items(self, query: str, params: tuple[Any, ...]) -> list[ClientBinding]:
+    def _items(self, query: str, params: Params) -> list[ClientBinding]:
         with connect(self.database_url) as conn:
             return [
                 binding_from_item(row["item"]) for row in conn.execute(query, params)

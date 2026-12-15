@@ -76,11 +76,11 @@ from insolvia_core.errors import (
     ValidationError,
 )
 from insolvia_core.filings import (
-    RESOLUTION_OUTCOMES,
     FiledCase,
     Filing,
     Resolution,
     ResolutionOutcome,
+    is_resolution_outcome,
     is_resolvable,
 )
 
@@ -135,8 +135,11 @@ def parse_resolution(payload: object) -> ResolutionRequest:
     if unknown:
         raise ValidationError("unsupported fields: " + ", ".join(sorted(unknown)))
     errors: dict[str, str] = {}
-    outcome = payload.get("outcome")
-    if outcome not in RESOLUTION_OUTCOMES:
+    raw_outcome = payload.get("outcome")
+    outcome: ResolutionOutcome | None = (
+        raw_outcome if is_resolution_outcome(raw_outcome) else None
+    )
+    if outcome is None:
         errors["outcome"] = "Outcome must be filed or not_filed."
     if payload.get("docket_checked") is not True:
         errors["docket_checked"] = (
@@ -174,10 +177,11 @@ def parse_resolution(payload: object) -> ResolutionRequest:
                 errors[key] = "A filing that is not on the docket has no " + (
                     "case number." if key == "case_number" else "filing details."
                 )
-    if errors:
+    # `outcome is None` is redundant with `errors`, but it is what narrows.
+    if errors or outcome is None:
         raise FieldValidationError(errors)
     return ResolutionRequest(
-        outcome=outcome,  # type: ignore[arg-type]
+        outcome=outcome,
         case_number=case_number,
         filed_at=filed_at,
         confirmation_document_id=document_id,

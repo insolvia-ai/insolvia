@@ -96,7 +96,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, fields, replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, Final, Literal
+from typing import TYPE_CHECKING, Any, Final, Literal, TypeGuard, get_args
 
 from insolvia_core import courts
 from insolvia_core.access_log import record_access
@@ -161,6 +161,12 @@ APPROVAL_TTL_SECONDS: Final = 3600
 FEE_HANDLING: Final = "hand_back_at_payment"
 
 ApprovalStatus = Literal["pending", "consumed", "voided"]
+
+
+def _is_approval_status(value: object) -> TypeGuard[ApprovalStatus]:
+    return value in get_args(ApprovalStatus)
+
+
 EffectiveStatus = Literal["pending", "consumed", "voided", "expired"]
 VoidReason = Literal["changed", "superseded", "cancelled", "enqueue_failed"]
 VOID_REASONS: Final = ("changed", "superseded", "cancelled", "enqueue_failed")
@@ -553,7 +559,7 @@ def approval_from_item(item: Mapping[str, object]) -> FilingApproval:
         return value if isinstance(value, str) else None
 
     status = text("status")
-    if status not in ("pending", "consumed", "voided"):
+    if not _is_approval_status(status):
         raise ValidationError(f"stored filing approval has status {status!r}")
     return FilingApproval(
         approval_id=text("approvalId"),
@@ -571,7 +577,7 @@ def approval_from_item(item: Mapping[str, object]) -> FilingApproval:
         approved_at=text("approvedAt"),
         authenticated_at=number("authTime"),
         expires_at=number("expiresAt"),
-        status=status,  # type: ignore[arg-type]
+        status=status,
         consumed_at=optional("consumedAt"),
         voided_at=optional("voidedAt"),
         void_reason=optional("voidReason"),

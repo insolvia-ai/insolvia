@@ -21,6 +21,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from dataclasses import field as dataclass_field
 from datetime import UTC, datetime
+from typing import Final, TypedDict
 
 from insolvia_core import courts, fields
 from insolvia_core.case_numbers import case_number_key
@@ -95,7 +96,51 @@ TRANSITIONS: Mapping[str, frozenset[str]] = {
 # notice of filing says — a format check here would refuse the one court that
 # writes its numbers differently. `office_file_number` is the firm's, not the
 # court's, and is settable at any stage.
-POST_FILING_TEXT_FIELDS = ("case_number", "judge", "trustee", "office_file_number")
+POST_FILING_TEXT_FIELDS: Final = (
+    "case_number",
+    "judge",
+    "trustee",
+    "office_file_number",
+)
+
+
+class PostFilingTexts(TypedDict, total=False):
+    """The POST_FILING_TEXT_FIELDS a PATCH names: a value sets, None clears,
+    an absent key leaves the field unchanged."""
+
+    case_number: str | None
+    judge: str | None
+    trustee: str | None
+    office_file_number: str | None
+
+
+class _CaseChangeFields(TypedDict, total=False):
+    """`CaseChanges`'s fields as keyword arguments, for `parse_case_update`."""
+
+    chapter: int
+    court: CourtReference
+    status: str
+    exemption_set: str
+    filed_at: str
+    meeting_341_at: str
+    clear_filed_at: bool
+    clear_meeting_341_at: bool
+    texts: PostFilingTexts
+
+
+class _CaseUpdates(PostFilingTexts, total=False):
+    """The `Case` fields `apply_changes` may write."""
+
+    chapter: int
+    status: str
+    exemption_set: str
+    filed_at: str | None
+    meeting_341_at: str | None
+    court: str | None
+    division: str | None
+    district: str
+
+
 _POST_FILING_TEXT_LIMITS: Mapping[str, int] = {
     "case_number": 40,
     "judge": 120,
@@ -343,7 +388,7 @@ class CaseChanges:
     # The post-filing text fields (POST_FILING_TEXT_FIELDS) the body named:
     # a value sets, None clears — `fields.text`'s rule that a blank box and
     # an absent value are one state. Absent from the map means unchanged.
-    texts: Mapping[str, str | None] = dataclass_field(default_factory=dict)
+    texts: PostFilingTexts = dataclass_field(default_factory=PostFilingTexts)
 
     @property
     def touches_deadline_anchors(self) -> bool:
@@ -455,10 +500,10 @@ def _parse_status(value: object, errors: dict[str, str]) -> str | None:
 
 def _parse_post_filing_texts(
     payload: Mapping[str, object], errors: dict[str, str]
-) -> dict[str, str | None]:
+) -> PostFilingTexts:
     """The post-filing text fields the body NAMES — a value sets, null or a
     blank string clears (`fields.text`'s rule), absent leaves it alone."""
-    texts: dict[str, str | None] = {}
+    texts: PostFilingTexts = {}
     for name in POST_FILING_TEXT_FIELDS:
         if name not in payload:
             continue
@@ -566,7 +611,7 @@ def parse_case_update(payload: Mapping[str, object]) -> CaseChanges:
     intent, and a silent 200 would hide it.
     """
     errors: dict[str, str] = {}
-    changes: dict[str, object] = {}
+    changes: _CaseChangeFields = {}
 
     if "chapter" in payload:
         chapter = _parse_chapter(payload["chapter"], errors)
@@ -591,14 +636,14 @@ def parse_case_update(payload: Mapping[str, object]) -> CaseChanges:
     # The two deadline anchors: a date sets, an explicit null clears. Absent
     # means unchanged, like every other key here.
     dates: dict[str, str] = {}
-    for field, clear_flag in (
-        ("filed_at", "clear_filed_at"),
-        ("meeting_341_at", "clear_meeting_341_at"),
-    ):
+    for field in ("filed_at", "meeting_341_at"):
         if field not in payload:
             continue
         if payload[field] is None:
-            changes[clear_flag] = True
+            if field == "filed_at":
+                changes["clear_filed_at"] = True
+            else:
+                changes["clear_meeting_341_at"] = True
             continue
         parsed_date = _parse_form_date(payload[field], field, errors)
         if parsed_date is not None:
@@ -619,7 +664,7 @@ def parse_case_update(payload: Mapping[str, object]) -> CaseChanges:
         raise FieldValidationError(errors)
     if not changes:
         raise ValidationError("no supported fields to update")
-    return CaseChanges(**changes)  # type: ignore[arg-type]
+    return CaseChanges(**changes)
 
 
 def create_case(
@@ -695,17 +740,17 @@ def apply_changes(case: Case, changes: CaseChanges) -> Case:
     - a filed case keeps both: clearing either would leave the deadlines
       and the docket entry with no anchor (400);
     """
-    updates: dict[str, object] = {
-        name: value
-        for name, value in (
-            ("chapter", changes.chapter),
-            ("status", changes.status),
-            ("exemption_set", changes.exemption_set),
-            ("filed_at", changes.filed_at),
-            ("meeting_341_at", changes.meeting_341_at),
-        )
-        if value is not None
-    }
+    updates: _CaseUpdates = {}
+    if changes.chapter is not None:
+        updates["chapter"] = changes.chapter
+    if changes.status is not None:
+        updates["status"] = changes.status
+    if changes.exemption_set is not None:
+        updates["exemption_set"] = changes.exemption_set
+    if changes.filed_at is not None:
+        updates["filed_at"] = changes.filed_at
+    if changes.meeting_341_at is not None:
+        updates["meeting_341_at"] = changes.meeting_341_at
     if changes.clear_filed_at:
         updates["filed_at"] = None
     if changes.clear_meeting_341_at:
@@ -714,7 +759,9 @@ def apply_changes(case: Case, changes: CaseChanges) -> Case:
         updates["court"] = changes.court.court
         updates["division"] = changes.court.division
         updates["district"] = changes.court.district
-    updates.update(changes.texts)
+    for text_field in POST_FILING_TEXT_FIELDS:
+        if text_field in changes.texts:
+            updates[text_field] = changes.texts[text_field]
 
     status = changes.status if changes.status is not None else case.status
     if status != case.status and status not in TRANSITIONS.get(
@@ -740,7 +787,7 @@ def apply_changes(case: Case, changes: CaseChanges) -> Case:
                 errors[name] = f"A filed case needs its {label}."
     if errors:
         raise FieldValidationError(errors)
-    return replace(case, updated_at=_timestamp(), **updates)  # type: ignore[arg-type]
+    return replace(case, updated_at=_timestamp(), **updates)
 
 
 def status_change(

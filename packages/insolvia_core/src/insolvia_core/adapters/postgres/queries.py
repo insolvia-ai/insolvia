@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
-from typing import Any
 
 from psycopg import Cursor, sql
 from psycopg.types.json import Jsonb
@@ -23,7 +22,7 @@ from psycopg.types.json import Jsonb
 from insolvia_core.errors import ValidationError
 
 
-def require_rows(cursor: Cursor[Any], error: Exception) -> None:
+def require_rows(cursor: Cursor[object], error: Exception) -> None:
     """Raise `error` when the statement just run touched no row."""
     if cursor.rowcount == 0:
         raise error
@@ -57,7 +56,7 @@ def keyset_after(
 
 
 def next_key(
-    rows: Sequence[Mapping[str, Any]], limit: int, columns: Sequence[str]
+    rows: Sequence[Mapping[str, object]], limit: int, columns: Sequence[str]
 ) -> dict[str, str] | None:
     """The key the next page resumes after, or None on the last page.
 

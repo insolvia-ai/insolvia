@@ -31,7 +31,6 @@ from __future__ import annotations
 import json
 import time
 import urllib.request
-from typing import Any
 
 import jwt
 
@@ -78,10 +77,10 @@ class CognitoJwksProvider:
         self.ttl_seconds = ttl_seconds
         self.min_refresh_seconds = min_refresh_seconds
         self.timeout_seconds = timeout_seconds
-        self._keys: dict[str, Any] = {}
+        self._keys: dict[str, jwt.PyJWK] = {}
         self._fetched_at: float | None = None
 
-    def signing_key(self, kid: str) -> Any:
+    def signing_key(self, kid: str) -> jwt.PyJWK:
         if self._is_stale():
             self._refresh()
         key = self._keys.get(kid)
@@ -127,7 +126,7 @@ class CognitoJwksProvider:
         self._keys = document
         self._fetched_at = time.monotonic()
 
-    def _fetch(self) -> dict[str, Any]:
+    def _fetch(self) -> dict[str, jwt.PyJWK]:
         request = urllib.request.Request(self.jwks_url, method="GET")
         # The URL is built from the configured issuer, never from request
         # input, so there is no scheme or host an attacker can choose.
@@ -139,7 +138,7 @@ class CognitoJwksProvider:
         return parse_jwks(payload)
 
 
-def parse_jwks(payload: Any) -> dict[str, Any]:
+def parse_jwks(payload: object) -> dict[str, jwt.PyJWK]:
     """Turn a JWKS document into {kid: PyJWK}, skipping anything unusable.
 
     Keys with no `kid`, or that PyJWT cannot construct (an unsupported `kty`,
@@ -152,7 +151,7 @@ def parse_jwks(payload: Any) -> dict[str, Any]:
     if not isinstance(entries, list):
         raise ValueError("JWKS document has no `keys` array")
 
-    keys: dict[str, Any] = {}
+    keys: dict[str, jwt.PyJWK] = {}
     for entry in entries:
         if not isinstance(entry, dict):
             continue

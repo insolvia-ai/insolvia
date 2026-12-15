@@ -38,7 +38,7 @@ import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import date
-from typing import Final
+from typing import Final, TypedDict
 
 from insolvia_core.cases import partition_key
 from insolvia_core.errors import FieldValidationError, ValidationError
@@ -150,6 +150,30 @@ class TaskChanges:
     done: bool | _Unset = UNSET
 
 
+class _TaskChangeFields(TypedDict, total=False):
+    """`TaskChanges`'s fields as keyword arguments — what `parse_task_update`
+    collects before it builds one, typed so a misspelled key fails mypy."""
+
+    subject: str
+    description: str | None
+    due_date: str | None
+    assignee_subject: str | None
+    form_series: str | None
+    done: bool
+
+
+class _TaskUpdates(TypedDict, total=False):
+    """The `Task` fields `apply_task_changes` may write."""
+
+    subject: str
+    description: str | None
+    due_date: str | None
+    assignee_subject: str | None
+    form_series: str | None
+    done: bool
+    completed_at: str | None
+
+
 def _parse_subject(value: object, errors: dict[str, str]) -> str | None:
     if not isinstance(value, str) or not value.strip():
         errors["subject"] = "A subject is required."
@@ -221,7 +245,7 @@ def parse_task_update(payload: Mapping[str, object]) -> TaskChanges:
     sentinel is what keeps that distinguishable from "not sent".
     """
     errors: dict[str, str] = {}
-    changes: dict[str, object] = {}
+    changes: _TaskChangeFields = {}
 
     if "subject" in payload:
         subject = _parse_subject(payload["subject"], errors)
@@ -258,7 +282,7 @@ def parse_task_update(payload: Mapping[str, object]) -> TaskChanges:
         raise FieldValidationError(errors)
     if not changes:
         raise ValidationError("no supported fields to update")
-    return TaskChanges(**changes)  # type: ignore[arg-type]
+    return TaskChanges(**changes)
 
 
 def create_task(draft: TaskDraft, *, case_id: str, created_by: str) -> Task:
@@ -291,7 +315,7 @@ def apply_task_changes(task: Task, changes: TaskChanges) -> Task:
     clears it; leaving `done` unchanged leaves it alone, so an edit that only
     touches the due date does not disturb a completion that already happened.
     """
-    updates: dict[str, object] = {}
+    updates: _TaskUpdates = {}
     if not isinstance(changes.subject, _Unset):
         updates["subject"] = changes.subject
     if not isinstance(changes.description, _Unset):
@@ -305,7 +329,7 @@ def apply_task_changes(task: Task, changes: TaskChanges) -> Task:
     if not isinstance(changes.done, _Unset) and changes.done != task.done:
         updates["done"] = changes.done
         updates["completed_at"] = timestamp() if changes.done else None
-    return replace(task, updated_at=timestamp(), **updates)  # type: ignore[arg-type]
+    return replace(task, updated_at=timestamp(), **updates)
 
 
 def is_overdue(task: Task, *, today: date) -> bool:

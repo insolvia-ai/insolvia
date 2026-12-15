@@ -9,9 +9,7 @@ module and have them verify for real — same code path, real RS256, no socket.
 
 from __future__ import annotations
 
-from typing import Any
-
-from insolvia_core.auth import AuthenticationError, AuthFailureReason
+from insolvia_core.auth import AuthenticationError, AuthFailureReason, SigningKey
 
 
 class StaticJwksProvider:
@@ -22,10 +20,10 @@ class StaticJwksProvider:
     test that covers it would be testing the wrong thing.
     """
 
-    def __init__(self, keys: dict[str, Any] | None = None) -> None:
-        self.keys: dict[str, Any] = dict(keys or {})
+    def __init__(self, keys: dict[str, SigningKey] | None = None) -> None:
+        self.keys: dict[str, SigningKey] = dict(keys or {})
 
-    def signing_key(self, kid: str) -> Any:
+    def signing_key(self, kid: str) -> SigningKey:
         try:
             return self.keys[kid]
         except KeyError as exc:

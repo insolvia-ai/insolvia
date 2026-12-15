@@ -11,7 +11,7 @@ composes stay in that service.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any, Protocol, TypeVar
+from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 
 from insolvia_core.access import Accessor, ClientAccessor
 from insolvia_core.access_log import AccessEvent
@@ -38,6 +38,9 @@ from insolvia_core.questionnaire import QuestionnaireConfig
 from insolvia_core.tasks import Task
 from insolvia_core.tax_ids import Envelope, SealedTaxId
 
+if TYPE_CHECKING:
+    from insolvia_core.auth import SigningKey
+
 BodyT = TypeVar("BodyT")
 
 
@@ -57,7 +60,7 @@ class JwksProvider(Protocol):
     "no key" case into the verifier, where the safe branch is easy to miss.
     """
 
-    def signing_key(self, kid: str) -> Any:
+    def signing_key(self, kid: str) -> SigningKey:
         """The key for `kid`, in whatever form PyJWT's `decode` accepts."""
         ...
 
