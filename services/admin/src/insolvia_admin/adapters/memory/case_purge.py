@@ -9,7 +9,6 @@ from collections.abc import Iterator, Mapping
 from insolvia_admin.core.pre_client_purge import (
     CASE_PREFIX,
     DEBTOR_PREFIX,
-    BindingRow,
 )
 
 
@@ -42,12 +41,4 @@ class MemoryCaseTableRows:
         ):
             return False
         self.cases.pop(key, None)
-        return True
-
-    def delete_binding(self, row: BindingRow) -> bool:
-        key = (f"FIRM#{row.firm_id}", f"CLIENT#{row.subject}")
-        stored = self.firms.get(key)
-        if stored is None or stored.get("caseId") != row.case_id:
-            return False
-        del self.firms[key]
         return True

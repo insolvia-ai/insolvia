@@ -41,9 +41,13 @@ const APP_DIR = path.join(__dirname, '..', '..', 'app');
 const PORTAL_ME = {
   subject: '00000000-0000-4000-8000-0000000000a1',
   displayName: 'Pat Example',
-  roles: ['debtor_1'],
   firm: { name: 'Example & Partners' },
-  case: { chapter: 13, stage: 'intake' },
+};
+
+// `GET /v1/portal/cases` (#501): the portal opens the first one.
+const PORTAL_CASE_ID = '00000000-0000-4000-8000-0000000000c5';
+const PORTAL_CASES = {
+  cases: [{ id: PORTAL_CASE_ID, roles: ['debtor_1'], status: { chapter: 13, stage: 'intake' } }],
 };
 
 // Shaped as core/questionnaire.py::portal_questionnaire_json answers for a
@@ -166,7 +170,9 @@ describe('signing in to the portal', () => {
         '/oauth2/token': () =>
           tokenEndpointResponse({ idToken: fakeJwt({ email: 'client@example.test' }) }),
         '/v1/portal/me': () => jsonResponse(200, PORTAL_ME),
-        '/v1/portal/questionnaire': () => jsonResponse(200, PORTAL_QUESTIONNAIRE),
+        [`/v1/portal/cases/${PORTAL_CASE_ID}/questionnaire`]: () =>
+          jsonResponse(200, PORTAL_QUESTIONNAIRE),
+        '/v1/portal/cases': () => jsonResponse(200, PORTAL_CASES),
       }),
     );
     globalThis.fetch = fetchMock as unknown as typeof fetch;
@@ -192,6 +198,29 @@ describe('signing in to the portal', () => {
     expect(urls.some((url) => url.endsWith('/v1/me'))).toBe(false);
     // Memory-only: nothing written to localStorage by the whole round trip.
     expect([...browser.localStorage.entries.keys()]).toEqual([]);
+  });
+
+  it('treats a client whose every case is hidden as having no case', async () => {
+    writePortalPendingAuthorization({
+      state: 'test-state',
+      codeVerifier: 'test-code-verifier',
+      returnTo: null,
+    });
+    globalThis.fetch = jest.fn(
+      routeFetch({
+        '/oauth2/token': () => tokenEndpointResponse(),
+        '/v1/portal/me': () => jsonResponse(200, PORTAL_ME),
+        '/v1/portal/cases': () => jsonResponse(200, { cases: [] }),
+      }),
+    ) as unknown as typeof fetch;
+
+    renderRouter('src/app', {
+      initialUrl: '/portal/auth/callback?code=test-code&state=test-state',
+    });
+
+    expect(
+      await screen.findByRole('heading', { name: 'No case is linked to this sign-in' }),
+    ).toBeTruthy();
   });
 
   it('explains a signed-in person with no live case, and offers the way out', async () => {

@@ -153,7 +153,7 @@ STATUSES: Final = (STATUS_PENDING, STATUS_STORED)
 #   staff   a firm user, through /v1/cases/<case_id>/documents — and every
 #           row written before the portal existed, which is why a row with no
 #           `channel` attribute reads as this.
-#   client  the debtor, through /v1/portal/documents, against one of the
+#   client  the debtor, through /v1/portal/cases/{case_id}/documents, against one of the
 #           case's document requests.
 #
 # The CHANNEL rather than the uploader's subject, because both questions it

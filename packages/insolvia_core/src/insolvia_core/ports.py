@@ -24,7 +24,6 @@ from insolvia_core.cases import (
     ClientCase,
     StatusChange,
 )
-from insolvia_core.clients import CasePublicStatus, ClientBinding
 from insolvia_core.debtors import Debtor, LinkOutcome, RepointOutcome
 from insolvia_core.document_requests import DocumentChecklist, DocumentRequest
 from insolvia_core.documents import Document, StoredBlob
@@ -34,6 +33,11 @@ from insolvia_core.filings import FiledCase, Filing
 from insolvia_core.firm_clients import FirmClient
 from insolvia_core.firms import Firm, FirmUser
 from insolvia_core.library_creditors import LibraryCreditor
+from insolvia_core.portal_access import (
+    CasePublicStatus,
+    PortalAccess,
+    PortalCaseFacts,
+)
 from insolvia_core.questionnaire import QuestionnaireConfig
 from insolvia_core.tasks import Task
 from insolvia_core.tax_ids import Envelope, SealedTaxId
@@ -590,16 +594,18 @@ class CaseStore(Protocol):
         """
         ...
 
-    def public_status(self, client: ClientAccessor) -> CasePublicStatus | None:
-        """The bound case's chapter and stage — the CLIENT's read of a case,
-        and the only one (ADR 0023 decision 4).
+    def public_status(
+        self, client: ClientAccessor, case_id: str
+    ) -> CasePublicStatus | None:
+        """A case's chapter and stage — the CLIENT's read of a case, and the
+        only one (ADR 0023 decision 4).
 
-        Takes the `ClientAccessor`, never a case id: the case is the one the
-        verified binding names, so there is no id a route could pass in
-        wrongly. Returns the projection, never a `Case`: implementations read
-        only `clients.PUBLIC_STATUS_ATTRIBUTES` and build the result with
-        `clients.public_status_from_case_item`, which answers None unless the
-        row belongs to the binding's firm.
+        Called by the portal's case check (services/api `client_auth`), which
+        has already found a debtor of this client on `case_id`. Returns the
+        projection, never a `Case`: implementations read only
+        `portal_access.PUBLIC_STATUS_ATTRIBUTES` and build the result with
+        `portal_access.public_status_from_case_item`, which answers None
+        unless the row belongs to the client's firm.
 
         `get` cannot serve here — it takes an `Accessor`, which a client
         never holds and mypy will not let one be passed as.
@@ -1039,70 +1045,63 @@ class FilingAuthorizationStore(Protocol):
         ...
 
 
-class ClientBindingStore(Protocol):
-    """Which case a client-portal subject may reach (ADR 0023).
+class PortalAccessStore(Protocol):
+    """Portal access keyed to the client record (#501, ADR 0023 § 2026-10-25).
 
-    TWO TABLES, ONE STORE: the authoritative row lives in the firm table
-    (resolved by the by-subject index, like a firm user), its mirror and the
-    per-role claims in the case partition. insolvia_core.clients owns the
-    shapes and why each exists. Every write that touches more than one of
-    them is ONE transaction — a binding without its mirror is a client the
-    firm cannot see on the case; a mirror without its binding is a client
-    who cannot sign in; a role claim without either is a role nobody can
-    ever be given again.
-
-    Nothing here is firm-scoped by an Accessor: the API's invitation routes
-    resolve the case through `CaseStore.get(accessor=...)` FIRST, and only a
-    case the caller may see reaches this store. `find` is the one
-    unscoped read — necessarily, since its job is to discover the firm, as
-    `FirmStore.find_user`'s is.
+    The access row (one per client per firm, by subject) and the per-case
+    facts (hidden, shared login); `insolvia_core.portal_access` owns the
+    shapes. Nothing here is scoped by an Accessor: the routes resolve the
+    client (and, for a case fact, the case) under the caller's accessor
+    first. `find` is the one unscoped read, since its job is to discover the
+    firm, as `FirmStore.find_user`'s is.
     """
 
-    def bind(
-        self, binding: ClientBinding, *, narrowed: tuple[ClientBinding, ...]
-    ) -> None:
-        """Write a new (or re-bound) binding, its mirror and its role claims,
-        and rewrite each `narrowed` binding with its smaller role set — in one
-        transaction.
+    def invite(
+        self, access: PortalAccess, *, end_shares_on: tuple[str, ...] = ()
+    ) -> tuple[tuple[str, str], ...]:
+        """Write `access` for its client — only when the client has no row
+        or a revoked one — and, in the same transaction, end every shared
+        login on the cases in `end_shares_on` held by another client.
+        Returns the `(case_id, client_id)` shares it ended.
 
-        MUST refuse with `insolvia_core.errors.ConflictError`, writing
-        nothing, when the subject already holds a LIVE binding in this firm,
-        or when any role is held by a subject other than the new one and the
-        `narrowed` ones. That second refusal is what makes "at most one live
-        binding per role per case" hold under a race, not only after a read.
-        """
+        MUST refuse with ConflictError, writing nothing, when the client's
+        row is live or the login holds live access for another client in
+        this firm."""
         ...
 
-    def update(self, binding: ClientBinding) -> ClientBinding | None:
-        """Rewrite an existing binding and its mirror — a status change.
-        A revocation also releases the role claims this subject holds, in the
-        same transaction. None if the binding does not exist."""
+    def update(self, access: PortalAccess) -> PortalAccess | None:
+        """Rewrite an existing row (a status change). None if absent."""
         ...
 
-    def get(self, firm_id: str, subject: str) -> ClientBinding | None:
-        """The authoritative row, by primary key, STRONGLY consistent. Portal
-        resolution re-reads through this after `find`, so a revocation takes
-        effect on the very next request rather than whenever the index
-        catches up."""
+    def get(self, firm_id: str, client_id: str) -> PortalAccess | None:
+        """The row by primary key, strongly consistent: portal resolution
+        re-reads through this, so a revocation applies on the next request."""
         ...
 
-    def find(self, subject: str) -> ClientBinding | None:
-        """Which binding a portal token's subject holds, via the by-subject
-        index. Eventually consistent (a GSI). MUST raise rather than choose
-        when a subject resolves to more than one firm — the rule
-        `FirmStore.find_user` states, for the same reason."""
+    def find(self, subject: str) -> tuple[PortalAccess, ...]:
+        """The subject's LIVE rows across firms. Revoked rows are ignored, so
+        a revoked one never turns a request into a 500."""
         ...
 
-    def find_by_email(self, firm_id: str, email: str) -> ClientBinding | None:
-        """This firm's binding for `email`, if it has ever had one — how an
-        address Cognito already knows is resolved to OUR prior binding (a
-        refiled case) rather than guessed at. Firm-scoped: another firm's
-        client is not ours to re-bind."""
+    def find_by_email(self, firm_id: str, email: str) -> tuple[PortalAccess, ...]:
+        """This firm's rows invited with `email`, any status — how an address
+        Cognito already knows is resolved to a login this firm knows."""
         ...
 
-    def list_for_case(self, case_id: str) -> tuple[ClientBinding, ...]:
-        """Every binding on a case, revoked ones included, oldest first —
-        read from the mirrors, strongly consistent."""
+    def case_facts(self, case_id: str) -> tuple[PortalCaseFacts, ...]:
+        """Every client's facts on a case."""
+        ...
+
+    def set_hidden(self, case_id: str, client_id: str, *, hidden: bool) -> None: ...
+
+    def set_shared_login(self, case_id: str, client_id: str | None) -> None:
+        """Make `client_id` the case's one shared login, or end it (None)."""
+        ...
+
+    def move(self, firm_id: str, from_client_id: str, to_client_id: str) -> None:
+        """A merge: the access row and the per-case facts move to the
+        survivor. MUST refuse with ConflictError, writing nothing, while both
+        clients have live access with different logins."""
         ...
 
 

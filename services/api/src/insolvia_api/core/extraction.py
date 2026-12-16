@@ -784,7 +784,7 @@ def _extract_document(
         channel="extraction",
         # The model that produced the batch — attribution the way an MCP
         # proposal records its OAuth client.
-        client_id=result.model,
+        app_client_id=result.model,
         # The preparer whose accept caused this run; review displays it.
         subject=accepted_by,
     )

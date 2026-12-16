@@ -52,11 +52,11 @@ KID = "test-key-1"
 
 EXTRACTION_ORIGIN = CandidateOrigin(
     channel="extraction",
-    client_id="scripted-extractor",
+    app_client_id="scripted-extractor",
     subject=ALICE,
 )
 MCP_ORIGIN = CandidateOrigin(
-    channel="mcp", client_id="examplemcpclaudeclient00", subject=ALICE
+    channel="mcp", app_client_id="examplemcpclaudeclient00", subject=ALICE
 )
 
 _PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -290,7 +290,7 @@ def test_the_queue_lists_what_a_reviewer_needs(client, stores):
     # The source context the issue demands: which surface, which document,
     # where on it, and how sure the model was.
     assert row["origin"]["channel"] == "extraction"
-    assert row["origin"]["clientId"] == "scripted-extractor"
+    assert row["origin"]["appClientId"] == "scripted-extractor"
     assert row["documentId"] == candidate.document_id
     assert row["locator"]["page"] == 2
     assert row["confidence"] == 0.9

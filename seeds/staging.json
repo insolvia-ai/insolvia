@@ -38,14 +38,16 @@
     "exist are left alone; a changed fixture is a new version, not an edit",
     "to one that has loaded — so moving to v3 ADDS v3's cases beside the v2",
     "one an environment already holds, and a portal client bound to the v2",
-    "case stays bound to it (one binding per person per firm; the loader",
-    "leaves an existing binding alone).",
+    "case stays bound to it (the loader",
+    "leaves existing portal access alone).",
     "",
-    "A case's `clients` are debtors bound to it for the client portal (ADR",
-    "0023), in the invitation route's own body shape. The loader sets their",
-    "password like everyone else's and sends no invitation mail, so the API's",
-    "integration tier and the portal e2e flow sign in as the client over the",
-    "portal's own app client. A client is never also a firm user."
+    "A case's `clients` are portal logins for one of the fixture version's",
+    "firm clients (ADR 0023; keyed to the client record since #501): `client`",
+    "names it by handle, so the one client named on three cases below is",
+    "invited once and lists every case of theirs except the one marked",
+    "`hidden`; `sharedLogin` lets them answer for both debtors on the joint",
+    "Chapter 13 case. The loader sets their password like everyone else's and sends no invitation mail, so the API's integration tier and the portal e2e flow sign in as the client over the portal's own app client.",
+    "A client is never also a firm user."
   ],
   "firms": [
     {
@@ -102,8 +104,14 @@
   ],
   "cases": [
     {
-      "fixture": "v4",
+      "fixture": "v5",
       "case": "chapter-7-sample",
+      "firm": "Insolvia E2E",
+      "openedBy": "admin"
+    },
+    {
+      "fixture": "v5",
+      "case": "chapter-13-sample",
       "firm": "Insolvia E2E",
       "openedBy": "admin",
       "clients": [
@@ -111,16 +119,39 @@
           "handle": "client",
           "email": "e2e-client@insolvia.test",
           "password": "${E2E_TEST_USER_PASSWORD}",
-          "displayName": "E2E Client",
-          "roles": ["debtor_1"]
+          "client": "chapter-13-sample-debtor-1",
+          "sharedLogin": true
         }
       ]
     },
     {
-      "fixture": "v4",
-      "case": "chapter-13-sample",
+      "fixture": "v5",
+      "case": "chapter-7-second-case",
       "firm": "Insolvia E2E",
-      "openedBy": "admin"
+      "openedBy": "admin",
+      "clients": [
+        {
+          "handle": "client",
+          "email": "e2e-client@insolvia.test",
+          "password": "${E2E_TEST_USER_PASSWORD}",
+          "client": "chapter-13-sample-debtor-1"
+        }
+      ]
+    },
+    {
+      "fixture": "v5",
+      "case": "chapter-7-hidden-case",
+      "firm": "Insolvia E2E",
+      "openedBy": "admin",
+      "clients": [
+        {
+          "handle": "client",
+          "email": "e2e-client@insolvia.test",
+          "password": "${E2E_TEST_USER_PASSWORD}",
+          "client": "chapter-13-sample-debtor-1",
+          "hidden": true
+        }
+      ]
     }
   ]
 }

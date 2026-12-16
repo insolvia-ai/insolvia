@@ -9,7 +9,6 @@ from insolvia_core.ports import (
     CandidateStore,
     CaseEntityStore,
     CaseStore,
-    ClientBindingStore,
     DebtorStore,
     DocumentBlobStore,
     DocumentRequestStore,
@@ -20,6 +19,7 @@ from insolvia_core.ports import (
     FilingStore,
     FirmStore,
     JwksProvider,
+    PortalAccessStore,
     TaskStore,
     TaxIdCipher,
     TaxIdStore,
@@ -128,12 +128,12 @@ class ApiDependencies:
     # A case's document requests (ADR 0023 PR 5 / #364): child items of the
     # case partition once more — nothing to provision.
     document_request_store: DocumentRequestStore | None = None
-    # The client portal's bindings (ADR 0023): which case a portal subject
-    # may reach. Spans the firm table and the case table — both already
-    # configured — so, like the stores above, nothing new to provision.
+    # The client portal's access (ADR 0023, keyed to the client record since
+    # #501): which firm client a portal login is, and the per-case hidden
+    # and shared-login facts. Postgres, like the stores above.
     # Optional for the same test-convenience reason; the portal and
     # invitation routes raise rather than degrade when it is absent.
-    client_binding_store: ClientBindingStore | None = None
+    portal_access_store: PortalAccessStore | None = None
     # The filing-credential vault (ADR 0024, guardrail 3): its own table
     # and its own key, both named from the case table's name
     # (adapters/aws/filing_credentials) so, once again, nothing new to

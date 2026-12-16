@@ -12,9 +12,6 @@ from insolvia_core.adapters.postgres.access_log import PostgresAccessLog
 from insolvia_core.adapters.postgres.candidate_store import PostgresCandidateStore
 from insolvia_core.adapters.postgres.case_entity_store import PostgresCaseEntityStore
 from insolvia_core.adapters.postgres.case_store import PostgresCaseStore
-from insolvia_core.adapters.postgres.client_binding_store import (
-    PostgresClientBindingStore,
-)
 from insolvia_core.adapters.postgres.debtor_store import PostgresDebtorStore
 from insolvia_core.adapters.postgres.document_request_store import (
     PostgresDocumentRequestStore,
@@ -26,6 +23,9 @@ from insolvia_core.adapters.postgres.filing_credentials import (
 )
 from insolvia_core.adapters.postgres.filing_store import PostgresFilingStore
 from insolvia_core.adapters.postgres.firm_store import PostgresFirmStore
+from insolvia_core.adapters.postgres.portal_access_store import (
+    PostgresPortalAccessStore,
+)
 from insolvia_core.adapters.postgres.task_store import PostgresTaskStore
 from insolvia_core.adapters.postgres.tax_id_store import PostgresTaxIdStore
 from mangum import Mangum
@@ -198,9 +198,9 @@ app = create_app(
         # A case's document requests (ADR 0023 PR 5 / #364): the case table
         # again.
         document_request_store=PostgresDocumentRequestStore(config.database_url),
-        # The client portal's bindings (ADR 0023), in Postgres beside the
-        # firm they belong to.
-        client_binding_store=PostgresClientBindingStore(config.database_url),
+        # The client portal's access (ADR 0023, #501), in Postgres beside the
+        # firm it belongs to.
+        portal_access_store=PostgresPortalAccessStore(config.database_url),
     )
 )
 # The app is ASGI (FastAPI, ADR 0031): Mangum wraps it directly.

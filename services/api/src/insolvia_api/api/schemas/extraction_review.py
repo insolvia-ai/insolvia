@@ -8,7 +8,8 @@ from insolvia_api.api.schemas.base import WireModel
 
 class CandidateOrigin(WireModel):
     channel: str
-    client_id: str
+    # The OAuth app client that wrote it — not a firm client (#501).
+    app_client_id: str
     subject: str
 
 

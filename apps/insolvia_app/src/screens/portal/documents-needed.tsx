@@ -35,7 +35,7 @@ const STATUS = {
  * each document the client's firm asked for, whether it has arrived, and an
  * upload for each one still taking files.
  *
- * Read from `GET /v1/portal/document-requests`, which carries the client's
+ * Read from `GET /v1/portal/cases/{caseId}/document-requests`, which carries the client's
  * OWN uploads against each request and nothing of the firm's — so a request
  * can read "Received" with no file listed, when the firm uploaded it
  * itself. Nothing here can download a file, not even the client's own: the
@@ -46,7 +46,7 @@ const STATUS = {
  * received. Its own request, like the questionnaire card, so a list that
  * will not load costs this card and not the landing screen.
  */
-export function DocumentsNeeded({ firmName }: { firmName: string }) {
+export function DocumentsNeeded({ firmName, caseId }: { firmName: string; caseId: string }) {
   const theme = useTheme();
   const { call } = usePortalApi();
   const [state, setState] = useState<State>({ kind: 'loading' });
@@ -57,12 +57,12 @@ export function DocumentsNeeded({ firmName }: { firmName: string }) {
 
   const load = useCallback(async () => {
     try {
-      const result = await call((client) => client.getPortalDocumentRequests());
+      const result = await call((client) => client.getPortalDocumentRequests(caseId));
       if (result.ok) setState({ kind: 'ready', value: result.value });
     } catch {
       setState({ kind: 'error' });
     }
-  }, [call]);
+  }, [call, caseId]);
 
   useEffect(() => {
     void load();
@@ -96,7 +96,7 @@ export function DocumentsNeeded({ firmName }: { firmName: string }) {
     setMessage({ tone: 'polite', text: `Uploading ${file.name}…` });
     try {
       const result = await call((client) =>
-        client.uploadPortalDocument({
+        client.uploadPortalDocument(caseId, {
           requestId: request.id,
           file: file.bytes,
           fileName: file.name,

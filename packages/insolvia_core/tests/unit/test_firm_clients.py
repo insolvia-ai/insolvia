@@ -1,8 +1,7 @@
 """A firm's client (ADR 0022 / #353): parsing, the whole-record replace, the
 status write, the directory order, the stored item and the wire shape — and
-the two things this revision must hold down beyond the library-creditor
-precedent: the tax id is a pointer the wire can never set, and the sort key
-cannot collide with the portal binding's.
+what this revision must hold down beyond the library-creditor precedent:
+the tax id is a pointer the wire can never set.
 
 Every identifier below is obviously fake. This repo is public.
 """
@@ -14,14 +13,12 @@ from datetime import date, timedelta
 
 import pytest
 from insolvia_core.access_log import access_item, record_access
-from insolvia_core.clients import ClientBinding, binding_item, client_sort_key
 from insolvia_core.debtors import parse_debtor
 from insolvia_core.errors import FieldValidationError, ValidationError
 from insolvia_core.fields import Address, PersonName
 from insolvia_core.firm_clients import (
     ACTIVE,
     ARCHIVED,
-    SK_PREFIX,
     FirmClient,
     create_firm_client,
     firm_client_from_item,
@@ -254,37 +251,6 @@ def test_the_item_lives_in_the_firm_partition_under_its_own_prefix():
     assert item["PK"] == f"FIRM#{FIRM_ID}"
     assert item["SK"] == f"FIRMCLIENT#{client.id}" == sort_key(client.id)
     assert "GSI1PK" not in item
-
-
-def test_the_sort_key_cannot_collide_with_the_portal_binding():
-    """The binding's authoritative row is `SK CLIENT#<subject>` in this same
-    partition, and the binding store lists it with `begins_with(SK,
-    "CLIENT#")`. Neither prefix may begin the other, or one listing returns
-    the other's rows."""
-    ours = sort_key("anything")
-    theirs = client_sort_key("anything")
-    binding_prefix = theirs.split("#", 1)[0] + "#"
-    assert not ours.startswith(binding_prefix)
-    assert not theirs.startswith(f"{SK_PREFIX}#")
-
-
-def test_the_binding_row_does_not_parse_as_a_client():
-    """Belt to the braces above: were a binding row ever handed to this
-    parser, it must fail loudly, not become a nameless client."""
-    binding = ClientBinding(
-        firm_id=FIRM_ID,
-        case_id="00000000-0000-4000-8000-00000000ca5e",
-        subject=ALICE,
-        email="a@example.test",
-        display_name="A",
-        roles=("debtor_1",),
-        status="invited",
-        invited_by=ALICE,
-        created_at="2026-01-01T00:00:00Z",
-        updated_at="2026-01-01T00:00:00Z",
-    )
-    with pytest.raises(ValidationError):
-        firm_client_from_item(binding_item(binding))
 
 
 def test_the_item_round_trips():

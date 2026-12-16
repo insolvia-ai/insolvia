@@ -29,18 +29,18 @@ from insolvia_core.adapters.memory.access_log import MemoryAccessLog
 from insolvia_core.adapters.memory.candidate_store import MemoryCandidateStore
 from insolvia_core.adapters.memory.case_entity_store import MemoryCaseEntityStore
 from insolvia_core.adapters.memory.case_store import MemoryCaseStore
-from insolvia_core.adapters.memory.client_binding_store import (
-    MemoryClientBindingStore,
-)
 from insolvia_core.adapters.memory.debtor_store import MemoryDebtorStore
 from insolvia_core.adapters.memory.firm_store import MemoryFirmStore
 from insolvia_core.adapters.memory.jwks_provider import StaticJwksProvider
+from insolvia_core.adapters.memory.portal_access_store import (
+    MemoryPortalAccessStore,
+)
 from insolvia_core.adapters.memory.tax_id_cipher import LocalTaxIdCipher
 from insolvia_core.adapters.memory.tax_id_store import MemoryTaxIdStore
 from insolvia_core.adapters.memory.user_directory import MemoryUserDirectory
 from insolvia_core.firms import Firm, FirmUser, default_permissions
 
-from tests.unit.opening import with_client
+from tests.unit.opening import portal_invite, with_client
 
 ISSUER = "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_EXAMPLE00"
 STAFF_CLIENT_ID = "exampleappclientid000000"
@@ -114,7 +114,7 @@ def stores():
         "case_store": MemoryCaseStore(debtor_store=debtors),
         "candidate_store": MemoryCandidateStore(),
         "case_entity_store": MemoryCaseEntityStore(),
-        "client_binding_store": MemoryClientBindingStore(),
+        "portal_access_store": MemoryPortalAccessStore(),
         "access_log": MemoryAccessLog(),
         # Composed only because the staff debtor read requires them; no
         # answer carries a tax id.
@@ -158,14 +158,8 @@ def case_id(client) -> str:
     return str(response.json()["id"])
 
 
-def invite(client, case_id: str, email: str, **body) -> str:
-    response = client.post(
-        f"/v1/cases/{case_id}/portal/invitation",
-        json={"email": email, "displayName": "Pat Example", **body},
-        headers=staff(),
-    )
-    assert response.status_code == 201, response.json()
-    return str(response.json()["subject"])
+def invite(client, case_id: str, email: str) -> str:
+    return portal_invite(client, staff(), case_id, email=email)
 
 
 @pytest.fixture
@@ -183,8 +177,12 @@ VEHICLE = {
 }
 
 
-def answer(client, subject: str, body: dict[str, object]):
-    return client.post("/v1/portal/answers", json=body, headers=portal(subject))
+def answers_url(case_id: str) -> str:
+    return f"/v1/portal/cases/{case_id}/answers"
+
+
+def answer(client, case_id: str, subject: str, body: dict[str, object]):
+    return client.post(answers_url(case_id), json=body, headers=portal(subject))
 
 
 def queue(client, case_id: str) -> list[dict[str, object]]:
@@ -216,7 +214,7 @@ def test_an_answer_is_a_pending_candidate_and_does_not_touch_the_case(
 ):
     before = debtor_1(client, case_id)
 
-    response = answer(client, pat, LEGAL_NAME)
+    response = answer(client, case_id, pat, LEGAL_NAME)
 
     assert response.status_code == 201, response.json()
     body = response.json()
@@ -226,12 +224,13 @@ def test_an_answer_is_a_pending_candidate_and_does_not_touch_the_case(
 
 
 def test_staff_see_the_answer_from_the_client_with_its_question(client, case_id, pat):
-    answer(client, pat, LEGAL_NAME)
+    answer(client, case_id, pat, LEGAL_NAME)
 
     [row] = queue(client, case_id)
 
     assert row["origin"]["channel"] == "client"
-    assert row["client"] == {"displayName": "Pat Example"}
+    # The client RECORD's current name (#501), never anything the token says.
+    assert row["client"] == {"displayName": "Jordan Example"}
     assert row["question"] == {
         "id": "personal_information.legal_name",
         "sectionId": "personal_information",
@@ -244,7 +243,7 @@ def test_staff_see_the_answer_from_the_client_with_its_question(client, case_id,
 def test_accepting_writes_the_debtor_field_with_client_answered_provenance(
     client, case_id, pat
 ):
-    answer_id = answer(client, pat, LEGAL_NAME).json()["id"]
+    answer_id = answer(client, case_id, pat, LEGAL_NAME).json()["id"]
 
     response = review(client, case_id, answer_id)
 
@@ -265,6 +264,7 @@ def test_an_accepted_debtor_answer_leaves_every_other_field_as_it_was(
     before = debtor_1(client, case_id)
     answer_id = answer(
         client,
+        case_id,
         pat,
         {"questionId": "personal_information.phone", "value": {"phone": "555-0100"}},
     ).json()["id"]
@@ -280,7 +280,7 @@ def test_an_accepted_debtor_answer_leaves_every_other_field_as_it_was(
 def test_a_corrected_answer_is_staff_typed_where_the_reviewer_changed_it(
     client, case_id, pat
 ):
-    answer_id = answer(client, pat, LEGAL_NAME).json()["id"]
+    answer_id = answer(client, case_id, pat, LEGAL_NAME).json()["id"]
 
     review(
         client,
@@ -298,6 +298,7 @@ def test_an_appended_other_name_is_added_not_overwritten(client, case_id, pat):
     for surname in ("Formerly", "Earlier"):
         answer_id = answer(
             client,
+            case_id,
             pat,
             {
                 "questionId": "personal_information.other_names",
@@ -313,7 +314,7 @@ def test_an_appended_other_name_is_added_not_overwritten(client, case_id, pat):
 def test_a_record_answer_becomes_a_new_record_with_client_answered_provenance(
     client, case_id, pat
 ):
-    answer_id = answer(client, pat, VEHICLE).json()["id"]
+    answer_id = answer(client, case_id, pat, VEHICLE).json()["id"]
 
     response = review(client, case_id, answer_id)
 
@@ -328,6 +329,7 @@ def test_a_record_answer_becomes_a_new_record_with_client_answered_provenance(
 def test_an_employment_answer_is_linked_to_the_debtor_who_gave_it(client, case_id, pat):
     answer_id = answer(
         client,
+        case_id,
         pat,
         {"questionId": "income.employment", "value": {"employer_name": "Example Co"}},
     ).json()["id"]
@@ -339,10 +341,10 @@ def test_an_employment_answer_is_linked_to_the_debtor_who_gave_it(client, case_i
 
 
 def test_the_client_reads_back_the_review_status(client, case_id, pat):
-    answer_id = answer(client, pat, LEGAL_NAME).json()["id"]
+    answer_id = answer(client, case_id, pat, LEGAL_NAME).json()["id"]
     review(client, case_id, answer_id)
 
-    response = client.get("/v1/portal/answers", headers=portal(pat))
+    response = client.get(answers_url(case_id), headers=portal(pat))
 
     [mine] = response.json()["answers"]
     assert mine["id"] == answer_id
@@ -354,10 +356,10 @@ def test_the_client_reads_back_the_review_status(client, case_id, pat):
 
 
 def test_a_pending_answer_can_be_changed(client, case_id, pat):
-    answer_id = answer(client, pat, LEGAL_NAME).json()["id"]
+    answer_id = answer(client, case_id, pat, LEGAL_NAME).json()["id"]
 
     response = client.put(
-        f"/v1/portal/answers/{answer_id}",
+        f"{answers_url(case_id)}/{answer_id}",
         json={"value": {"given": "Pat", "surname": "Example"}},
         headers=portal(pat),
     )
@@ -370,9 +372,9 @@ def test_a_pending_answer_can_be_changed(client, case_id, pat):
 def test_a_pending_answer_can_be_withdrawn_and_leaves_the_queue_pending_list(
     client, case_id, pat
 ):
-    answer_id = answer(client, pat, LEGAL_NAME).json()["id"]
+    answer_id = answer(client, case_id, pat, LEGAL_NAME).json()["id"]
 
-    response = client.delete(f"/v1/portal/answers/{answer_id}", headers=portal(pat))
+    response = client.delete(f"{answers_url(case_id)}/{answer_id}", headers=portal(pat))
 
     assert response.status_code == 200
     assert response.json()["status"] == "withdrawn"
@@ -382,12 +384,12 @@ def test_a_pending_answer_can_be_withdrawn_and_leaves_the_queue_pending_list(
 
 @pytest.mark.parametrize("method", ["put", "delete"])
 def test_a_reviewed_answer_is_immutable(client, case_id, pat, method):
-    answer_id = answer(client, pat, LEGAL_NAME).json()["id"]
+    answer_id = answer(client, case_id, pat, LEGAL_NAME).json()["id"]
     review(client, case_id, answer_id)
 
     response = client.request(
         method,
-        f"/v1/portal/answers/{answer_id}",
+        f"{answers_url(case_id)}/{answer_id}",
         json={"value": {"given": "Other", "surname": "Name"}},
         headers=portal(pat),
     )
@@ -398,16 +400,16 @@ def test_a_reviewed_answer_is_immutable(client, case_id, pat, method):
 def test_a_second_live_answer_to_a_one_answer_question_is_a_conflict(
     client, case_id, pat
 ):
-    answer(client, pat, LEGAL_NAME)
+    answer(client, case_id, pat, LEGAL_NAME)
 
-    assert answer(client, pat, LEGAL_NAME).status_code == 409
+    assert answer(client, case_id, pat, LEGAL_NAME).status_code == 409
 
 
 def test_after_review_the_same_question_takes_a_new_answer(client, case_id, pat):
-    first = answer(client, pat, LEGAL_NAME).json()["id"]
+    first = answer(client, case_id, pat, LEGAL_NAME).json()["id"]
     review(client, case_id, first)
 
-    assert answer(client, pat, LEGAL_NAME).status_code == 201
+    assert answer(client, case_id, pat, LEGAL_NAME).status_code == 201
 
 
 # ── What a client cannot do ─────────────────────────────────────────
@@ -430,7 +432,7 @@ def test_a_switched_off_sections_questions_are_not_answerable(client, case_id, p
     )
     assert saved.status_code == 200, saved.json()
 
-    response = answer(client, pat, VEHICLE)
+    response = answer(client, case_id, pat, VEHICLE)
 
     assert response.status_code == 400
     assert "questionId" in response.json()["fields"]
@@ -439,7 +441,7 @@ def test_a_switched_off_sections_questions_are_not_answerable(client, case_id, p
 def test_switching_a_section_off_hides_its_answers_from_the_client(
     client, case_id, pat
 ):
-    answer_id = answer(client, pat, VEHICLE).json()["id"]
+    answer_id = answer(client, case_id, pat, VEHICLE).json()["id"]
     sections = [
         {"id": s, "enabled": s != "property"}
         for s in (
@@ -453,8 +455,8 @@ def test_switching_a_section_off_hides_its_answers_from_the_client(
     ]
     client.put("/v1/firm/questionnaire", json={"sections": sections}, headers=staff())
 
-    listed = client.get("/v1/portal/answers", headers=portal(pat)).json()
-    deleted = client.delete(f"/v1/portal/answers/{answer_id}", headers=portal(pat))
+    listed = client.get(answers_url(case_id), headers=portal(pat)).json()
+    deleted = client.delete(f"{answers_url(case_id)}/{answer_id}", headers=portal(pat))
 
     assert listed["answers"] == []
     assert deleted.status_code == 404
@@ -463,14 +465,14 @@ def test_switching_a_section_off_hides_its_answers_from_the_client(
 
 
 def test_a_client_cannot_answer_for_the_other_debtor(client, case_id, pat):
-    response = answer(client, pat, {**LEGAL_NAME, "filingRole": "debtor_2"})
+    response = answer(client, case_id, pat, {**LEGAL_NAME, "filingRole": "debtor_2"})
 
     assert response.status_code == 400
     assert "filingRole" in response.json()["fields"]
 
 
 def test_another_clients_answer_is_not_found(client, stores, case_id, pat):
-    answer_id = answer(client, pat, LEGAL_NAME).json()["id"]
+    answer_id = answer(client, case_id, pat, LEGAL_NAME).json()["id"]
     # A second case, a second client, same firm.
     other_case = client.post(
         "/v1/cases",
@@ -482,13 +484,13 @@ def test_another_clients_answer_is_not_found(client, stores, case_id, pat):
     sam = invite(client, other_case, "sam@example.test")
 
     response = client.put(
-        f"/v1/portal/answers/{answer_id}",
+        f"{answers_url(case_id)}/{answer_id}",
         json={"value": {"given": "X", "surname": "Y"}},
         headers=portal(sam),
     )
 
     assert response.status_code == 404
-    assert client.get("/v1/portal/answers", headers=portal(sam)).json() == {
+    assert client.get(answers_url(other_case), headers=portal(sam)).json() == {
         "answers": []
     }
 
@@ -496,6 +498,7 @@ def test_another_clients_answer_is_not_found(client, stores, case_id, pat):
 def test_the_origin_is_the_tokens_not_the_bodys(client, case_id, pat):
     answer(
         client,
+        case_id,
         pat,
         {**LEGAL_NAME, "origin": {"channel": "extraction", "subject": ALICE}},
     )
@@ -504,13 +507,13 @@ def test_the_origin_is_the_tokens_not_the_bodys(client, case_id, pat):
 
     assert row["origin"] == {
         "channel": "client",
-        "clientId": PORTAL_CLIENT_ID,
+        "appClientId": PORTAL_CLIENT_ID,
         "subject": pat,
     }
 
 
 def test_a_staff_token_cannot_answer(client, case_id):
-    response = client.post("/v1/portal/answers", json=LEGAL_NAME, headers=staff())
+    response = client.post(answers_url(case_id), json=LEGAL_NAME, headers=staff())
 
     assert response.status_code == 401
 
@@ -518,13 +521,13 @@ def test_a_staff_token_cannot_answer(client, case_id):
 def test_every_answer_request_is_on_the_access_log_as_the_client(
     client, stores, case_id, pat
 ):
-    answer_id = answer(client, pat, LEGAL_NAME).json()["id"]
+    answer_id = answer(client, case_id, pat, LEGAL_NAME).json()["id"]
     client.put(
-        f"/v1/portal/answers/{answer_id}",
+        f"{answers_url(case_id)}/{answer_id}",
         json={"value": {"given": "Pat", "surname": "Example"}},
         headers=portal(pat),
     )
-    client.get("/v1/portal/answers", headers=portal(pat))
+    client.get(answers_url(case_id), headers=portal(pat))
 
     portal_rows = [
         (event.action, event.principal)
@@ -562,7 +565,7 @@ def test_a_staff_save_cannot_mint_client_answered_provenance(client, case_id):
 
 
 def test_a_staff_save_keeps_an_accepted_answer_it_did_not_touch(client, case_id, pat):
-    answer_id = answer(client, pat, VEHICLE).json()["id"]
+    answer_id = answer(client, case_id, pat, VEHICLE).json()["id"]
     record = review(client, case_id, answer_id).json()["record"]
     body = {
         key: value

@@ -1717,12 +1717,12 @@
       },
       "CandidateOrigin": {
         "properties": {
-          "channel": {
-            "title": "Channel",
+          "appClientId": {
+            "title": "Appclientid",
             "type": "string"
           },
-          "clientId": {
-            "title": "Clientid",
+          "channel": {
+            "title": "Channel",
             "type": "string"
           },
           "subject": {
@@ -1732,7 +1732,7 @@
         },
         "required": [
           "channel",
-          "clientId",
+          "appClientId",
           "subject"
         ],
         "title": "CandidateOrigin",
@@ -2064,7 +2064,7 @@
         "type": "object"
       },
       "CasePublicStatus": {
-        "description": "The bound case's chapter and stage \u2014 and nothing else.",
+        "description": "A case's chapter and stage \u2014 and nothing else of it.",
         "properties": {
           "chapter": {
             "title": "Chapter",
@@ -3577,6 +3577,31 @@
           "id"
         ],
         "title": "ClientOtherName",
+        "type": "object"
+      },
+      "ClientPortal": {
+        "description": "A client and their portal access \u2014 null before the first invitation.",
+        "properties": {
+          "clientId": {
+            "title": "Clientid",
+            "type": "string"
+          },
+          "portal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalAccess"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "clientId",
+          "portal"
+        ],
+        "title": "ClientPortal",
         "type": "object"
       },
       "ClientStatusChange": {
@@ -11225,50 +11250,6 @@
         "title": "InsiderPayment",
         "type": "object"
       },
-      "Invitation": {
-        "additionalProperties": true,
-        "description": "`{email, displayName, roles?}`. Unknown keys are kept, not ignored:\n`insolvia_core.clients.parse_invitation` refuses them, because a caller\nsending `caseId` or `subject` believes it controls something it does not.",
-        "properties": {
-          "displayName": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Displayname"
-          },
-          "email": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Email"
-          },
-          "roles": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Roles"
-          }
-        },
-        "title": "Invitation",
-        "type": "object"
-      },
       "Job": {
         "description": "`core.jobs.job_json`. `documentId`, `options`, `failure` and `result`\nappear only when set, so \"no result yet\" differs from an empty one.",
         "properties": {
@@ -16269,15 +16250,11 @@
         "title": "PoolClaim",
         "type": "object"
       },
-      "PortalClient": {
-        "description": "What a firm user sees of a client on their case \u2014 never shown to the\nclient themselves.",
+      "PortalAccess": {
+        "description": "A client's portal login as the firm sees it\n(`insolvia_core.portal_access.access_json`) \u2014 never shown to the client.",
         "properties": {
           "createdAt": {
             "title": "Createdat",
-            "type": "string"
-          },
-          "displayName": {
-            "title": "Displayname",
             "type": "string"
           },
           "email": {
@@ -16287,13 +16264,6 @@
           "invitedBy": {
             "title": "Invitedby",
             "type": "string"
-          },
-          "roles": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Roles",
-            "type": "array"
           },
           "status": {
             "title": "Status",
@@ -16311,12 +16281,92 @@
         "required": [
           "subject",
           "email",
-          "displayName",
-          "roles",
           "status",
           "invitedBy",
           "createdAt",
           "updatedAt"
+        ],
+        "title": "PortalAccess",
+        "type": "object"
+      },
+      "PortalCase": {
+        "description": "One of the client's cases: its id, the debtor roles the client\nanswers for on it, and its public status.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CasePublicStatus"
+          }
+        },
+        "required": [
+          "id",
+          "roles",
+          "status"
+        ],
+        "title": "PortalCase",
+        "type": "object"
+      },
+      "PortalCases": {
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/PortalCase"
+            },
+            "title": "Cases",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cases"
+        ],
+        "title": "PortalCases",
+        "type": "object"
+      },
+      "PortalClient": {
+        "description": "One debtor on the case, with their client's access and this case's\nfacts for them.",
+        "properties": {
+          "clientId": {
+            "title": "Clientid",
+            "type": "string"
+          },
+          "filingRole": {
+            "title": "Filingrole",
+            "type": "string"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "portal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalAccess"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sharedLogin": {
+            "title": "Sharedlogin",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "filingRole",
+          "clientId",
+          "portal",
+          "hidden",
+          "sharedLogin"
         ],
         "title": "PortalClient",
         "type": "object"
@@ -16559,22 +16609,12 @@
       },
       "PortalMe": {
         "properties": {
-          "case": {
-            "$ref": "#/components/schemas/CasePublicStatus"
-          },
           "displayName": {
             "title": "Displayname",
             "type": "string"
           },
           "firm": {
             "$ref": "#/components/schemas/PortalFirm"
-          },
-          "roles": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Roles",
-            "type": "array"
           },
           "subject": {
             "title": "Subject",
@@ -16584,9 +16624,7 @@
         "required": [
           "subject",
           "displayName",
-          "roles",
-          "firm",
-          "case"
+          "firm"
         ],
         "title": "PortalMe",
         "type": "object"
@@ -16637,6 +16675,42 @@
           "questions"
         ],
         "title": "PortalSection",
+        "type": "object"
+      },
+      "PortalVisibility": {
+        "description": "`{\"hidden\": true|false}` \u2014 strictly a boolean; absent is the route's\nfield error.",
+        "properties": {
+          "hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden"
+          }
+        },
+        "title": "PortalVisibility",
+        "type": "object"
+      },
+      "PortalVisibilityState": {
+        "properties": {
+          "clientId": {
+            "title": "Clientid",
+            "type": "string"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "clientId",
+          "hidden"
+        ],
+        "title": "PortalVisibilityState",
         "type": "object"
       },
       "PresumptionExemptions": {
@@ -18229,6 +18303,42 @@
           }
         },
         "title": "Setoff",
+        "type": "object"
+      },
+      "SharedLogin": {
+        "properties": {
+          "clientId": {
+            "title": "Clientid",
+            "type": "string"
+          },
+          "sharedLogin": {
+            "title": "Sharedlogin",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "clientId",
+          "sharedLogin"
+        ],
+        "title": "SharedLogin",
+        "type": "object"
+      },
+      "SharedLoginChoice": {
+        "description": "`{\"clientId\": \u2026}` \u2014 whose login answers for both debtors.",
+        "properties": {
+          "clientId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clientid"
+          }
+        },
+        "title": "SharedLoginChoice",
         "type": "object"
       },
       "SignatureBlock": {
@@ -32516,7 +32626,7 @@
     },
     "/v1/cases/{case_id}/portal/clients": {
       "get": {
-        "description": "Everyone ever invited to this case's portal, revoked included \u2014\noldest first. Recorded as a `case.read`.",
+        "description": "The case's debtors, each with their client's portal status, hidden\nflag and shared login. Recorded as a `case.read`.",
         "operationId": "list_portal_clients_v1_cases__case_id__portal_clients_get",
         "parameters": [
           {
@@ -32592,10 +32702,10 @@
         ]
       }
     },
-    "/v1/cases/{case_id}/portal/clients/{subject}": {
-      "delete": {
-        "description": "Withdraw a client's access. The binding flips to `revoked` and its\nroles are released; the client's next request answers 403 with a\n`denied` row, bounded by their 1-hour access token. The Cognito account\nsurvives \u2014 this service holds no AdminDeleteUser \u2014 and the revoked row\nis kept as the record that access was once granted.",
-        "operationId": "revoke_portal_client_v1_cases__case_id__portal_clients__subject__delete",
+    "/v1/cases/{case_id}/portal/clients/{client_id}": {
+      "put": {
+        "description": "Hide this case from a client's portal, or show it again:\n`{\"hidden\": true|false}`. The client must be a debtor on the case.",
+        "operationId": "set_portal_visibility_v1_cases__case_id__portal_clients__client_id__put",
         "parameters": [
           {
             "in": "path",
@@ -32608,20 +32718,30 @@
           },
           {
             "in": "path",
-            "name": "subject",
+            "name": "client_id",
             "required": true,
             "schema": {
-              "title": "Subject",
+              "title": "Client Id",
               "type": "string"
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalVisibility"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PortalClient"
+                  "$ref": "#/components/schemas/PortalVisibilityState"
                 }
               }
             },
@@ -32673,16 +32793,16 @@
             "cognito": []
           }
         ],
-        "summary": "Revoke Portal Client",
+        "summary": "Set Portal Visibility",
         "tags": [
           "portal invitations"
         ]
       }
     },
-    "/v1/cases/{case_id}/portal/clients/{subject}/resend": {
-      "post": {
-        "description": "Re-send an invitation that has not been used yet.\n\nCognito re-sends its password mail (`MessageAction=RESEND`, a fresh\ntemporary password) \u2014 unless the account has already chosen a password,\nwhich is the refiled-case shape: then only our context mail goes, and it\nsays to use the existing password. A client who has already used the\nportal (`active`) has nothing to be re-invited to: 409.",
-        "operationId": "resend_portal_invitation_v1_cases__case_id__portal_clients__subject__resend_post",
+    "/v1/cases/{case_id}/portal/shared-login": {
+      "delete": {
+        "description": "End the case's shared login. 404 when there is none.",
+        "operationId": "unshare_portal_login_v1_cases__case_id__portal_shared_login_delete",
         "parameters": [
           {
             "in": "path",
@@ -32690,15 +32810,6 @@
             "required": true,
             "schema": {
               "title": "Case Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "subject",
-            "required": true,
-            "schema": {
-              "title": "Subject",
               "type": "string"
             }
           }
@@ -32746,16 +32857,6 @@
               }
             },
             "description": "not found, or not the caller's to see"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "the resource's state does not admit the request"
           }
         },
         "security": [
@@ -32763,16 +32864,14 @@
             "cognito": []
           }
         ],
-        "summary": "Resend Portal Invitation",
+        "summary": "Unshare Portal Login",
         "tags": [
           "portal invitations"
         ]
-      }
-    },
-    "/v1/cases/{case_id}/portal/invitation": {
-      "post": {
-        "description": "Invite a debtor: `{email, displayName, roles?}` \u2014 `roles` defaults to\n`[\"debtor_1\"]`; `[\"debtor_1\", \"debtor_2\"]` is the firm's explicit choice\nof one login for both spouses, and the access-log row records it.",
-        "operationId": "invite_portal_client_v1_cases__case_id__portal_invitation_post",
+      },
+      "put": {
+        "description": "One debtor's login answers for both on a joint case:\n`{\"clientId\": \u2026}`. 409 unless that client is a filing debtor with live\naccess and the other debtor's client has none of their own.",
+        "operationId": "share_portal_login_v1_cases__case_id__portal_shared_login_put",
         "parameters": [
           {
             "in": "path",
@@ -32788,18 +32887,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Invitation"
+                "$ref": "#/components/schemas/SharedLoginChoice"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "201": {
+          "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PortalClient"
+                  "$ref": "#/components/schemas/SharedLogin"
                 }
               }
             },
@@ -32861,7 +32960,7 @@
             "cognito": []
           }
         ],
-        "summary": "Invite Portal Client",
+        "summary": "Share Portal Login",
         "tags": [
           "portal invitations"
         ]
@@ -35827,7 +35926,7 @@
     },
     "/v1/firm/clients/{client_id}/merge": {
       "post": {
-        "description": "Fold another client INTO this one \u2014 `{\"merged_client_id\": \"<id>\"}`\n(ADR 0022's PR 7). The client in the URL survives and keeps its id; the\nmerged one's cases are re-pointed here (their debtors' `client_id` and\n`by-client` entries, one conditional write per case \u2014 the copied\nidentity untouched) and it is archived with `merged_into`, never\ndeleted. `insolvia_core.client_merge` owns the rules and the claim that\nkeeps two merges into and out of one client from stranding a case.\n\nAnswers `{\"client\": <survivor>, \"merged\": <merged, archived>}` \u2014 and no\ncount of the cases moved, which would include cases the caller may not\nsee (a count is the enumeration ADR 0009's 404 hides).\n\n`clients >= add_edit`, like every other client write. It moves EVERY\ncase of the merged client, including ones the caller is not linked to:\na case left behind would name an archived client, and refusing because\nof a case the caller cannot see would reveal it. Nothing of those cases\nis returned.\n\n- survivor unknown or another firm's: 404 (the anti-oracle answer);\n- `merged_client_id` unknown, or the same id: 400 keyed to that field;\n- either client merged, archived, in another merge, or both of them\n  debtors on one case: 409 \u2014 the request is fine, the clients' state\n  does not admit it.\n\nLogged as `client.merge` under BOTH clients' ids \u2014 a refused one as\n`denied` under whichever could not be reached.",
+        "description": "Fold another client INTO this one \u2014 `{\"merged_client_id\": \"<id>\"}`\n(ADR 0022's PR 7). The client in the URL survives and keeps its id; the\nmerged one's cases are re-pointed here (their debtors' `client_id` and\n`by-client` entries, one conditional write per case \u2014 the copied\nidentity untouched) and it is archived with `merged_into`, never\ndeleted. `insolvia_core.client_merge` owns the rules and the claim that\nkeeps two merges into and out of one client from stranding a case.\n\nAnswers `{\"client\": <survivor>, \"merged\": <merged, archived>}` \u2014 and no\ncount of the cases moved, which would include cases the caller may not\nsee (a count is the enumeration ADR 0009's 404 hides).\n\n`clients >= add_edit`, like every other client write. It moves EVERY\ncase of the merged client, including ones the caller is not linked to:\na case left behind would name an archived client, and refusing because\nof a case the caller cannot see would reveal it. Nothing of those cases\nis returned.\n\n- survivor unknown or another firm's: 404 (the anti-oracle answer);\n- `merged_client_id` unknown, or the same id: 400 keyed to that field;\n- either client merged, archived, in another merge, both of them\n  debtors on one case, or both holding live portal logins: 409 \u2014 the\n  request is fine, the clients' state does not admit it.\n\nLogged as `client.merge` under BOTH clients' ids \u2014 a refused one as\n`denied` under whichever could not be reached.",
         "operationId": "merge_client_v1_firm_clients__client_id__merge_post",
         "parameters": [
           {
@@ -35920,6 +36019,270 @@
         "summary": "Merge Client",
         "tags": [
           "clients"
+        ]
+      }
+    },
+    "/v1/firm/clients/{client_id}/portal/invitation": {
+      "post": {
+        "description": "Invite a client to the portal. No body: the address is the client\nrecord's. 400 for a client with no email or no case; 409 for live\naccess, an archived client, or an address whose login is not this\nclient's to use.",
+        "operationId": "invite_portal_client_v1_firm_clients__client_id__portal_invitation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientPortal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Invite Portal Client",
+        "tags": [
+          "portal invitations"
+        ]
+      }
+    },
+    "/v1/firm/clients/{client_id}/portal/resend": {
+      "post": {
+        "description": "Re-send an invitation that has not been used yet (409 otherwise).\n\nCognito re-sends its password mail (`MessageAction=RESEND`) unless the\naccount has already chosen a password \u2014 a login reused from an earlier\ninvitation \u2014 and then only our context mail goes.",
+        "operationId": "resend_portal_invitation_v1_firm_clients__client_id__portal_resend_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientPortal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Resend Portal Invitation",
+        "tags": [
+          "portal invitations"
+        ]
+      }
+    },
+    "/v1/firm/clients/{client_id}/portal/revoke": {
+      "post": {
+        "description": "Withdraw a client's access. The row flips to `revoked` and is kept;\nthe client's next request answers 403, bounded by their 1-hour access\ntoken. The Cognito account survives \u2014 this service holds no\nAdminDeleteUser. Revoking twice is a 409.",
+        "operationId": "revoke_portal_client_v1_firm_clients__client_id__portal_revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientPortal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "the resource's state does not admit the request"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Revoke Portal Client",
+        "tags": [
+          "portal invitations"
         ]
       }
     },
@@ -36023,7 +36386,7 @@
     },
     "/v1/firm/clients/{client_id}/status": {
       "put": {
-        "description": "Archive a client (`{\"status\": \"archived\"}`), or bring one back\n(`\"active\"`). A status write, never a delete \u2014 ADR 0022. Logged as a\n`client.update`: archiving is an edit to the record, not a new verb.",
+        "description": "Archive a client (`{\"status\": \"archived\"}`), or bring one back\n(`\"active\"`). A status write, never a delete \u2014 ADR 0022. Logged as a\n`client.update`: archiving is an edit to the record, not a new verb.\nArchiving also revokes the client's portal access (plus `portal.revoke`);\nunarchiving does not restore it.",
         "operationId": "set_client_status_v1_firm_clients__client_id__status_put",
         "parameters": [
           {
@@ -38270,16 +38633,16 @@
         ]
       }
     },
-    "/v1/portal/answers": {
+    "/v1/portal/cases": {
       "get": {
-        "description": "This client's own answers, every status \u2014 the questionnaire's resume\nstate (ADR 0023: reviewed rows are immutable and a change is a new\ncandidate, so there is no second draft store). Only `origin.subject ==\nself`, and only in sections the firm still shows: nobody else's\ncandidates, and nothing about them, not even a count.",
-        "operationId": "list_answers_v1_portal_answers_get",
+        "description": "The cases this client reaches, each with its public status \u2014 every\ncase a debtor of theirs is on, through the same check every case route\npasses. A hidden case is simply absent. Each listed case is a\n`portal.read` row.",
+        "operationId": "portal_cases_v1_portal_cases_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Answers"
+                  "$ref": "#/components/schemas/PortalCases"
                 }
               }
             },
@@ -38311,6 +38674,162 @@
             "cognito": []
           }
         ],
+        "summary": "Portal Cases",
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/v1/portal/cases/{case_id}": {
+      "get": {
+        "description": "One case the client reaches \u2014 404 for any other.",
+        "operationId": "portal_case_v1_portal_cases__case_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalCase"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Portal Case",
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/v1/portal/cases/{case_id}/answers": {
+      "get": {
+        "description": "This client's own answers, every status \u2014 the questionnaire's resume\nstate (ADR 0023: reviewed rows are immutable and a change is a new\ncandidate, so there is no second draft store). Only `origin.subject ==\nself`, and only in sections the firm still shows: nobody else's\ncandidates, and nothing about them, not even a count.",
+        "operationId": "list_answers_v1_portal_cases__case_id__answers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answers"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
         "summary": "List Answers",
         "tags": [
           "portal"
@@ -38318,7 +38837,18 @@
       },
       "post": {
         "description": "Answer one question: `{questionId, filingRole?, value}` \u2192 201 with\nthe pending answer. The origin is the verified token's \u2014 channel\n`client`, the portal app client, the subject \u2014 never anything the body\nsays. 409 when a one-answer question already has a pending answer\nfrom this client (change that one), or the pending bound is reached.",
-        "operationId": "create_answer_route_v1_portal_answers_post",
+        "operationId": "create_answer_route_v1_portal_cases__case_id__answers_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -38402,10 +38932,10 @@
         ]
       }
     },
-    "/v1/portal/answers/{answer_id}": {
+    "/v1/portal/cases/{case_id}/answers/{answer_id}": {
       "delete": {
         "description": "Withdraw a PENDING answer \u2014 the proposer's retraction\n(`candidates.withdraw`), retained like every other terminal state.\n409 once reviewed; 404 for anything not this client's own.",
-        "operationId": "withdraw_answer_v1_portal_answers__answer_id__delete",
+        "operationId": "withdraw_answer_v1_portal_cases__case_id__answers__answer_id__delete",
         "parameters": [
           {
             "in": "path",
@@ -38413,6 +38943,15 @@
             "required": true,
             "schema": {
               "title": "Answer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
               "type": "string"
             }
           }
@@ -38491,7 +39030,7 @@
       },
       "put": {
         "description": "Change a PENDING answer's value: `{value}`. Edit-while-pending (ADR\n0023 \u00a7 Writes) \u2014 once staff have acted on it, 409, and a change is a\nnew answer. Someone else's candidate, or one in a section the firm has\nsince switched off, is a 404. The CAS on `pending` means an edit that\nraces a reviewer loses rather than rewriting what they just accepted.",
-        "operationId": "update_answer_v1_portal_answers__answer_id__put",
+        "operationId": "update_answer_v1_portal_cases__case_id__answers__answer_id__put",
         "parameters": [
           {
             "in": "path",
@@ -38499,6 +39038,15 @@
             "required": true,
             "schema": {
               "title": "Answer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
               "type": "string"
             }
           }
@@ -38586,10 +39134,21 @@
         ]
       }
     },
-    "/v1/portal/document-requests": {
+    "/v1/portal/cases/{case_id}/document-requests": {
       "get": {
         "description": "The documents the firm asked this client for, each with its status and\nthe client's own uploads against it, and the same progress staff see.\nEvery request on the case, waived ones included \u2014 \"no longer needed\" is\nsomething the client should be told rather than left to infer.",
-        "operationId": "portal_document_requests_route_v1_portal_document_requests_get",
+        "operationId": "portal_document_requests_route_v1_portal_cases__case_id__document_requests_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -38600,6 +39159,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
           },
           "401": {
             "content": {
@@ -38620,6 +39189,16 @@
               }
             },
             "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
           }
         },
         "security": [
@@ -38633,10 +39212,21 @@
         ]
       }
     },
-    "/v1/portal/documents": {
+    "/v1/portal/cases/{case_id}/documents": {
       "post": {
         "description": "Authorise one upload against one of the case's requests:\n`{requestId, fileName, contentType, byteSize}`. The kind is the\nrequest's. Answers like the staff route \u2014 the record, `pending`, and the\n`upload` block \u2014 in the client's projection.",
-        "operationId": "portal_create_document_route_v1_portal_documents_post",
+        "operationId": "portal_create_document_route_v1_portal_cases__case_id__documents_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -38687,6 +39277,16 @@
               }
             },
             "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
           }
         },
         "security": [
@@ -38700,10 +39300,10 @@
         ]
       }
     },
-    "/v1/portal/documents/{document_id}/complete": {
+    "/v1/portal/cases/{case_id}/documents/{document_id}/complete": {
       "post": {
         "description": "The client says the PUT finished: the staff route's three steps\n(HeadObject, clear the tag, write `stored`), then the request it answers\nis received. Idempotent throughout.",
-        "operationId": "portal_complete_document_route_v1_portal_documents__document_id__complete_post",
+        "operationId": "portal_complete_document_route_v1_portal_cases__case_id__documents__document_id__complete_post",
         "parameters": [
           {
             "in": "path",
@@ -38711,6 +39311,15 @@
             "required": true,
             "schema": {
               "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
               "type": "string"
             }
           }
@@ -38788,9 +39397,87 @@
         ]
       }
     },
+    "/v1/portal/cases/{case_id}/questionnaire": {
+      "get": {
+        "description": "The questionnaire's sections as this client's firm configured them \u2014\nthe enabled ones only, each with the instructions in force (ADR 0023\nPR 3). A section the firm switched off is simply absent: the answer\nsays nothing about what is hidden, not even that something is.\n\nRead from the client's FIRM, never from anything in the request \u2014 the\nfirm id on the ClientAccessor came from the access row. Recorded as\n`portal.read` against the case.",
+        "operationId": "portal_questionnaire_v1_portal_cases__case_id__questionnaire_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalQuestionnaire"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Portal Questionnaire",
+        "tags": [
+          "portal"
+        ]
+      }
+    },
     "/v1/portal/me": {
       "get": {
-        "description": "The portal's \"is my session good, and whose portal is this?\" probe.\n\nWho the portal says you are \u2014 the fixed read policy's smallest piece.\nThe name is the one the FIRM gave at invitation (the binding's), not\nanything the token carries; the firm block is its name alone; the case\nblock is the public status \u2014 chapter and stage \u2014 and deliberately no case\nid: see the module docstring.\n\nRecorded as `portal.read` against the binding's case, with the client as\nprincipal \u2014 every portal request is on the access log (ADR 0023 \u00a7 Audit).",
+        "description": "The portal's \"is my session good, and whose portal is this?\" probe:\nthe firm's name and the client's name \u2014 the CLIENT RECORD's current\nname, never anything the token carries. Recorded as `portal.read` under\nthe client \u2014 every portal request is on the access log (ADR 0023 \u00a7\nAudit).",
         "operationId": "portal_me_v1_portal_me_get",
         "responses": {
           "200": {
@@ -38830,53 +39517,6 @@
           }
         ],
         "summary": "Portal Me",
-        "tags": [
-          "portal"
-        ]
-      }
-    },
-    "/v1/portal/questionnaire": {
-      "get": {
-        "description": "The questionnaire's sections as this client's firm configured them \u2014\nthe enabled ones only, each with the instructions in force (ADR 0023\nPR 3). A section the firm switched off is simply absent: the answer\nsays nothing about what is hidden, not even that something is.\n\nRead from the binding's FIRM, never from anything in the request \u2014 the\nfirm id on the ClientAccessor came from the binding row. Recorded as\n`portal.read` against the binding's case, like `/v1/portal/me`.",
-        "operationId": "portal_questionnaire_v1_portal_questionnaire_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PortalQuestionnaire"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "no valid access token"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "signed in, and not permitted"
-          }
-        },
-        "security": [
-          {
-            "cognito": []
-          }
-        ],
-        "summary": "Portal Questionnaire",
         "tags": [
           "portal"
         ]

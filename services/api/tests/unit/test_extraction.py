@@ -367,7 +367,7 @@ def test_a_credit_report_yields_creditor_and_claim_candidates():
     # Origin: the extraction channel, attributed to the model that produced
     # the batch and the preparer whose accept caused the run.
     assert bank.origin.channel == "extraction"
-    assert bank.origin.client_id == "scripted-extractor"
+    assert bank.origin.app_client_id == "scripted-extractor"
     assert bank.origin.subject == ALICE
     assert bank.status == "pending"
 

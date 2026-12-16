@@ -13,7 +13,7 @@ from insolvia_core.candidates import (
 
 from tests.unit.backends import BACKENDS, postgres_url_with_cases
 
-ORIGIN = CandidateOrigin(channel="mcp", client_id="client-1", subject="subject-1")
+ORIGIN = CandidateOrigin(channel="mcp", app_client_id="client-1", subject="subject-1")
 
 
 def _candidate(case_id: str = "case-1"):

@@ -29,9 +29,13 @@ jest.mock('@/config/environment', () => ({
 const PORTAL_ME = {
   subject: '00000000-0000-4000-8000-0000000000a1',
   displayName: 'Pat Example',
-  roles: ['debtor_1'],
   firm: { name: 'Example & Partners' },
-  case: { chapter: 7, stage: 'intake' },
+};
+
+// `GET /v1/portal/cases` (#501): the portal opens the first one.
+const PORTAL_CASE_ID = '00000000-0000-4000-8000-0000000000c5';
+const PORTAL_CASES = {
+  cases: [{ id: PORTAL_CASE_ID, roles: ['debtor_1'], status: { chapter: 7, stage: 'intake' } }],
 };
 
 // Shaped as core/questions.py::portal_sections_json answers, trimmed.
@@ -104,10 +108,11 @@ function portalFetch(seen: Seen[]) {
     const body = init?.body === undefined ? undefined : (JSON.parse(init.body) as unknown);
     seen.push({ url, method, body });
     if (url.endsWith('/v1/portal/me')) return Promise.resolve(jsonResponse(200, PORTAL_ME));
-    if (url.endsWith('/v1/portal/questionnaire')) {
+    if (url.endsWith('/v1/portal/cases')) return Promise.resolve(jsonResponse(200, PORTAL_CASES));
+    if (url.endsWith(`/v1/portal/cases/${PORTAL_CASE_ID}/questionnaire`)) {
       return Promise.resolve(jsonResponse(200, QUESTIONNAIRE));
     }
-    if (url.endsWith('/v1/portal/answers') && method === 'POST') {
+    if (url.endsWith(`/v1/portal/cases/${PORTAL_CASE_ID}/answers`) && method === 'POST') {
       const created = {
         ...ANSWERED_PHONE,
         id: '00000000-0000-4000-8000-0000000a45e1',
@@ -118,7 +123,7 @@ function portalFetch(seen: Seen[]) {
       answers = [...answers, created];
       return Promise.resolve(jsonResponse(201, created));
     }
-    if (url.endsWith('/v1/portal/answers')) {
+    if (url.endsWith(`/v1/portal/cases/${PORTAL_CASE_ID}/answers`)) {
       return Promise.resolve(jsonResponse(200, { answers }));
     }
     return Promise.reject(new Error(`unexpected request to ${url}`));
@@ -177,7 +182,9 @@ describe('the portal questionnaire', () => {
     await userEvent.press(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('Waiting for review')).toBeTruthy();
-    const post = seen.find((r) => r.method === 'POST' && r.url.endsWith('/v1/portal/answers'));
+    const post = seen.find(
+      (r) => r.method === 'POST' && r.url.endsWith(`/v1/portal/cases/${PORTAL_CASE_ID}/answers`),
+    );
     expect(post?.body).toEqual({
       questionId: 'personal_information.legal_name',
       value: { given: 'Patricia', surname: 'Example' },

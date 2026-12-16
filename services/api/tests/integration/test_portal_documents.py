@@ -8,8 +8,8 @@ presigned PUT into the real case-documents bucket with no encryption header
 (the bucket default is the case key, #392), the API role's HeadObject and
 tag clear on a client's object, and the request row in the real case table.
 
-Scratch discipline. The upload has to land on the case the SEEDED CLIENT is
-bound to — the fixture case — because that binding is the only way a portal
+Scratch discipline. The upload has to land on a case the SEEDED CLIENT
+sees — a fixture case — because their portal access is the only way a portal
 token reaches a case. So the test adds ONE ad-hoc request there (never the
 whole checklist), and in a finally deletes the client's document and the
 request. What remains per run: the access-log rows (append-only by design)
@@ -30,7 +30,7 @@ import pytest
 
 from tests.integration.cognito_srp import SignInError, sign_in
 from tests.integration.conftest import Api, _required
-from tests.integration.test_portal import _fixture_case_id, _seeded_client
+from tests.integration.test_portal import _seeded_client
 
 BODY = b"%PDF-1.4\n% insolvia integration tier: a client's upload against a request\n"
 CONTENT_TYPE = "application/pdf"
@@ -53,7 +53,7 @@ def _send(
 def seeded_client(fixture: dict[str, Any]) -> dict[str, Any]:
     found = _seeded_client(fixture)
     if found is None:
-        pytest.skip("the seed fixture binds no portal client to a case")
+        pytest.skip("the seed fixture gives no client portal access")
     return found
 
 
@@ -74,7 +74,7 @@ def as_client(base_url: str, seeded_client: dict[str, Any]) -> Api:
 def test_a_client_upload_satisfies_its_request_and_the_case_counts_it(
     admin: Api, as_client: Api, seeded_client: dict[str, Any]
 ):
-    case_id = _fixture_case_id(admin, str(seeded_client["email"]))
+    case_id = str(as_client.get("/v1/portal/cases")["cases"][0]["id"])
     title = f"Integration probe {uuid.uuid4()}"
     request = admin.post(
         f"/v1/cases/{case_id}/document-requests",
@@ -86,7 +86,7 @@ def test_a_client_upload_satisfies_its_request_and_the_case_counts_it(
         before = admin.get(f"/v1/cases/{case_id}/document-requests")["progress"]
 
         # The client sees the request — and no case id anywhere in the answer.
-        listed = as_client.get("/v1/portal/document-requests")
+        listed = as_client.get(f"/v1/portal/cases/{case_id}/document-requests")
         assert case_id not in str(listed)
         seen = next(r for r in listed["requests"] if r["id"] == request["id"])
         assert (seen["title"], seen["status"], seen["uploads"]) == (
@@ -97,7 +97,7 @@ def test_a_client_upload_satisfies_its_request_and_the_case_counts_it(
 
         # Authorise → PUT the bytes with exactly the signed headers → complete.
         created = as_client.post(
-            "/v1/portal/documents",
+            f"/v1/portal/cases/{case_id}/documents",
             {
                 "requestId": request["id"],
                 "fileName": "integration-client-probe.pdf",
@@ -116,7 +116,7 @@ def test_a_client_upload_satisfies_its_request_and_the_case_counts_it(
             f"the presigned PUT was refused ({status}): {reply[:300]!r}"
         )
         completed = as_client.post(
-            f"/v1/portal/documents/{document_id}/complete", expect=200
+            f"/v1/portal/cases/{case_id}/documents/{document_id}/complete", expect=200
         )["document"]
         assert completed["status"] == "stored"
         assert completed["byteSize"] == len(BODY)
@@ -131,7 +131,7 @@ def test_a_client_upload_satisfies_its_request_and_the_case_counts_it(
         assert after["progress"]["outstanding"] == before["outstanding"] - 1
         assert after["progress"]["total"] == before["total"]
 
-        client_view = as_client.get("/v1/portal/document-requests")
+        client_view = as_client.get(f"/v1/portal/cases/{case_id}/document-requests")
         answered = next(r for r in client_view["requests"] if r["id"] == request["id"])
         assert answered["status"] == "received"
         assert [u["id"] for u in answered["uploads"]] == [document_id]
@@ -190,5 +190,5 @@ def test_the_firms_checklist_applies_to_a_case_once(
 
 
 def test_the_portal_document_routes_refuse_a_staff_token(admin: Api):
-    admin.get("/v1/portal/document-requests", expect=401)
-    admin.post("/v1/portal/documents", {}, expect=401)
+    admin.get("/v1/portal/cases/any/document-requests", expect=401)
+    admin.post("/v1/portal/cases/any/documents", {}, expect=401)

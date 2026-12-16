@@ -5,8 +5,8 @@ Two kinds of file, one loader
 
 | File | Says | Loaded by |
 |---|---|---|
-| `dev.json` | Who exists on a developer's machine — the dev account's firm — and which fixture case it holds, with the portal client bound to it ([ADR 0023](../docs/adr/0023-client-portal-identity-and-isolation.md)) | `scripts/dev-aws-seed.sh`, by hand, after `dev-aws-setup.sh` |
-| `staging.json` | Who exists in staging — three people across two firms, so cross-tenant isolation is testable — which fixture case they hold, and the portal client bound to it | `.github/actions/seed-staging`, on every staging deploy, before the API's integration tier and the browser suite |
+| `dev.json` | Who exists on a developer's machine — the dev account's firm — and which fixture cases it holds, with the portal client's access to them ([ADR 0023](../docs/adr/0023-client-portal-identity-and-isolation.md)) | `scripts/dev-aws-seed.sh`, by hand, after `dev-aws-setup.sh` |
+| `staging.json` | Who exists in staging — three people across two firms, so cross-tenant isolation is testable — which fixture cases they hold, and the portal client's access to them | `.github/actions/seed-staging`, on every staging deploy, before the API's integration tier and the browser suite |
 | `fixtures/<version>/cases.json` | What each fixture case contains: chapter, court and division (a reference into the court registry, `insolvia_core.courts`), debtors, collection items, documents — in the API's own request-body shapes, with `{"$ref": "claims/<handle>"}` wherever one record names another (a fixture publishes no ids) | the loader, when an environment fixture names one of its cases |
 | `fixtures/<version>/manifest.json` | Every sample document's size and sha256 | the loader, to verify a copy landed as published |
 | `fixtures/<version>/objects/` | The sample documents themselves — small, synthetic, committed | `scripts/dev-fixture.sh publish`, which copies them into the shared fixture bucket the loader reads from (created by insolvia-services' `infra/envs/shared`) |
@@ -39,7 +39,9 @@ not loadable any more. Their rows are the pre-client data
 `services/admin` `entrypoints/purge_pre_client.py` deletes —
 `scripts/dev-aws-seed.sh` runs it before every load, and a second run
 deletes nothing. (A fixture case's `clients` in `seeds/<env>.json` are
-something else: portal logins, ADR 0023.)
+portal logins, ADR 0023: each names one of these firm clients by `client`,
+and may hide the case from them or give them a joint case's shared login —
+#501; `services/admin` `entrypoints/seed.py`, "Clients", owns the shape.)
 
 **Nothing here is real.** Every address ends in `.test` (RFC 2606 — it can never
 be a mailbox); every name, employer and figure is invented; every document

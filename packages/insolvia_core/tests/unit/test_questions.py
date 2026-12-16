@@ -48,7 +48,7 @@ CLIENT_SUB = "00000000-0000-4000-8000-0000000c11e1"
 OTHER_SUB = "00000000-0000-4000-8000-0000000c11e2"
 PORTAL_APP = "portal-app-client-id"
 
-ORIGIN = CandidateOrigin(channel="client", client_id=PORTAL_APP, subject=CLIENT_SUB)
+ORIGIN = CandidateOrigin(channel="client", app_client_id=PORTAL_APP, subject=CLIENT_SUB)
 ALL_ON = resolve(None)
 
 
@@ -293,7 +293,7 @@ def test_another_persons_pending_answer_does_not_block_mine():
     theirs = stored(
         LEGAL_NAME,
         origin=CandidateOrigin(
-            channel="client", client_id=PORTAL_APP, subject=OTHER_SUB
+            channel="client", app_client_id=PORTAL_APP, subject=OTHER_SUB
         ),
     )
     assert stored(LEGAL_NAME, existing=[theirs]).status == PENDING
@@ -351,12 +351,12 @@ def test_someone_elses_candidate_is_not_found_rather_than_forbidden():
     mcp = create_candidate(
         ProposalDraft(entity_type="assets", payload={}, external_ref=None, note=None),
         case_id=CASE_ID,
-        origin=CandidateOrigin(channel="mcp", client_id="x", subject=CLIENT_SUB),
+        origin=CandidateOrigin(channel="mcp", app_client_id="x", subject=CLIENT_SUB),
     )
     theirs = stored(
         VEHICLE,
         origin=CandidateOrigin(
-            channel="client", client_id=PORTAL_APP, subject=OTHER_SUB
+            channel="client", app_client_id=PORTAL_APP, subject=OTHER_SUB
         ),
     )
     for candidate in (mcp, theirs, None):
@@ -383,7 +383,7 @@ def test_a_non_client_candidate_has_no_question():
     mcp = create_candidate(
         ProposalDraft(entity_type="assets", payload={}, external_ref=None, note=None),
         case_id=CASE_ID,
-        origin=CandidateOrigin(channel="mcp", client_id="x", subject=CLIENT_SUB),
+        origin=CandidateOrigin(channel="mcp", app_client_id="x", subject=CLIENT_SUB),
         locator={"kind": "question", "question_id": "property.vehicle"},
     )
     assert answer_ref(mcp) is None

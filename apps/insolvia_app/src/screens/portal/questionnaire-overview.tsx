@@ -15,7 +15,7 @@ type State =
 
 /**
  * The questionnaire's sections as the client's firm configured them (ADR
- * 0023 PR 3), read from `GET /v1/portal/questionnaire`: each section's title
+ * 0023 PR 3), read from `GET /v1/portal/cases/{caseId}/questionnaire`: each section's title
  * and the firm's instructions for it, in order. A section the firm switched
  * off never arrives, so this screen has nothing to hide and says nothing
  * about it.
@@ -25,7 +25,7 @@ type State =
  * `/v1/portal/me`, so a questionnaire that will not load costs this card and
  * not the landing screen.
  */
-export function QuestionnaireOverview({ firmName }: { firmName: string }) {
+export function QuestionnaireOverview({ firmName, caseId }: { firmName: string; caseId: string }) {
   const theme = useTheme();
   const router = useRouter();
   const { call } = usePortalApi();
@@ -35,7 +35,7 @@ export function QuestionnaireOverview({ firmName }: { firmName: string }) {
     let live = true;
     void (async () => {
       try {
-        const result = await call((client) => client.getPortalQuestionnaire());
+        const result = await call((client) => client.getPortalQuestionnaire(caseId));
         if (live && result.ok) setState({ kind: 'ready', questionnaire: result.value });
       } catch {
         if (live) setState({ kind: 'error' });
@@ -44,7 +44,7 @@ export function QuestionnaireOverview({ firmName }: { firmName: string }) {
     return () => {
       live = false;
     };
-  }, [call]);
+  }, [call, caseId]);
 
   const muted = { color: theme.colors.muted, fontFamily: theme.typography.body };
   const ink = { color: theme.colors.ink, fontFamily: theme.typography.body };

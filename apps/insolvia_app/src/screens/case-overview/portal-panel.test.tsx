@@ -1,4 +1,4 @@
-import { screen, userEvent, waitFor } from '@testing-library/react-native';
+import { screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import type { AuthConfig } from '@/config/environment';
@@ -14,9 +14,9 @@ import {
 import type { FakeBrowser } from '@/session/testing';
 
 /**
- * The firm's "Client portal" panel on the case overview (ADR 0023 PR 2),
- * through the real router: gated on `client_portal`, and — on a joint case —
- * offering each debtor or one login for both.
+ * The firm's "Client portal" panel on the case overview (ADR 0023), through
+ * the real router: gated on `client_portal`, and read-only since #501 —
+ * each debtor's client login and this case's facts, with no invite form.
  */
 
 let mockAuthConfig: AuthConfig | null = null;
@@ -77,17 +77,28 @@ function debtor(role: 'debtor_1' | 'debtor_2', given: string, email?: string) {
   };
 }
 
-/** `core/clients.binding_json`'s shape. */
-function binding(status: 'invited' | 'active' | 'revoked', roles = ['debtor_1']) {
+/** One row of `GET /v1/cases/{caseId}/portal/clients` (#501). */
+function row(
+  role: 'debtor_1' | 'debtor_2',
+  status: 'invited' | 'active' | 'revoked' | null,
+  facts: { hidden?: boolean; sharedLogin?: boolean } = {},
+) {
   return {
-    subject: PAT,
-    email: 'pat@example.test',
-    displayName: 'Pat Example',
-    roles,
-    status,
-    invitedBy: '00000000-0000-4000-8000-00000000a11c',
-    createdAt: '2026-09-28T10:00:00.000000Z',
-    updatedAt: '2026-09-28T10:00:00.000000Z',
+    filingRole: role,
+    clientId: `00000000-0000-4000-8000-0000000000${role === 'debtor_1' ? 'd1' : 'd2'}`,
+    portal:
+      status === null
+        ? null
+        : {
+            subject: PAT,
+            email: 'pat@example.test',
+            status,
+            invitedBy: '00000000-0000-4000-8000-00000000a11c',
+            createdAt: '2026-09-28T10:00:00.000000Z',
+            updatedAt: '2026-09-28T10:00:00.000000Z',
+          },
+    hidden: facts.hidden ?? false,
+    sharedLogin: facts.sharedLogin ?? false,
   };
 }
 
@@ -99,20 +110,14 @@ describe('the client portal panel', () => {
     readonly clientPortal?: string;
     readonly debtors?: readonly unknown[];
     readonly clients?: readonly unknown[];
-    readonly invite?: () => Response;
   }
 
-  function open({ clientPortal, debtors = [], clients = [], invite }: Setup) {
+  function open({ clientPortal, debtors = [], clients = [] }: Setup) {
     const route = routeFetch({
       '/oauth2/token': tokenEndpointResponse,
       '/v1/me': () => jsonResponse(200, me(clientPortal)),
       '/v1/firm/directory': () => jsonResponse(200, { people: [] }),
-      [`/v1/cases/${CASE_ID}/portal/clients/${PAT}/resend`]: () =>
-        new Response(null, { status: 204 }),
-      [`/v1/cases/${CASE_ID}/portal/clients/${PAT}`]: () => jsonResponse(200, binding('revoked')),
       [`/v1/cases/${CASE_ID}/portal/clients`]: () => jsonResponse(200, { clients }),
-      [`/v1/cases/${CASE_ID}/portal/invitation`]:
-        invite ?? (() => jsonResponse(201, binding('invited'))),
       [`/v1/cases/${CASE_ID}/debtors`]: () => jsonResponse(200, { debtors }),
       [`/v1/cases/${CASE_ID}/documents`]: () => jsonResponse(200, { documents: [] }),
       [`/v1/cases/${CASE_ID}/creditors`]: () => jsonResponse(200, { creditors: [] }),
@@ -158,125 +163,33 @@ describe('the client portal panel', () => {
     expect(requests(fetchMock, '/portal/')).toEqual([]);
   });
 
-  it('lists invited clients read-only at view_only', async () => {
-    open({ clientPortal: 'view_only', clients: [binding('active')] });
+  it("lists each debtor with their client login and this case's facts", async () => {
+    open({
+      clientPortal: 'add_edit',
+      debtors: [debtor('debtor_1', 'Pat'), debtor('debtor_2', 'Sam')],
+      clients: [
+        row('debtor_1', 'active', { sharedLogin: true }),
+        row('debtor_2', null, { hidden: true }),
+      ],
+    });
 
     expect(await screen.findByText('Pat Example')).toBeTruthy();
     expect(screen.getByText('Active')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Revoke portal access/ })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Invite a client' })).toBeNull();
+    expect(screen.getByText('pat@example.test · shared login for both debtors')).toBeTruthy();
+    expect(screen.getByText('Sam Example')).toBeTruthy();
+    expect(screen.getByText('Not invited')).toBeTruthy();
+    expect(screen.getByText('No portal login · case hidden from them')).toBeTruthy();
   });
 
-  it('invites the single debtor of a one-debtor case without asking whom for', async () => {
-    const fetchMock = open({
-      clientPortal: 'add_edit',
-      debtors: [debtor('debtor_1', 'Pat', 'pat@example.test')],
-    });
-
-    await screen.findByRole('heading', { name: 'Invite a client' });
-    expect(screen.queryByRole('radiogroup')).toBeNull();
-    // Prefilled from the debtor record.
-    expect(screen.getByDisplayValue('Pat Example')).toBeTruthy();
-    await userEvent.press(screen.getByRole('button', { name: 'Send invitation' }));
-
-    expect(await screen.findByText(/Invited Pat Example/)).toBeTruthy();
-    const [sent] = requests(fetchMock, '/portal/invitation');
-    expect(sent?.method).toBe('POST');
-    expect(JSON.parse(String(sent?.body))).toEqual({
-      email: 'pat@example.test',
-      displayName: 'Pat Example',
-    });
-  });
-
-  it('on a joint case offers each debtor, or one login for both', async () => {
-    const fetchMock = open({
-      clientPortal: 'add_edit',
-      debtors: [debtor('debtor_1', 'Pat'), debtor('debtor_2', 'Sam', 'sam@example.test')],
-    });
-
-    await screen.findByRole('heading', { name: 'Invite a client' });
-    expect(screen.getByRole('radio', { name: 'Pat Example' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Sam Example' })).toBeTruthy();
-    await userEvent.press(screen.getByRole('radio', { name: 'Both debtors, one login' }));
-    await userEvent.type(screen.getByLabelText('Email address'), 'pat@example.test');
-    await userEvent.press(screen.getByRole('button', { name: 'Send invitation' }));
-
-    await screen.findByText(/Invited Pat Example/);
-    const [sent] = requests(fetchMock, '/portal/invitation');
-    expect(JSON.parse(String(sent?.body))).toEqual({
-      email: 'pat@example.test',
-      displayName: 'Pat Example',
-      roles: ['debtor_1', 'debtor_2'],
-    });
-  });
-
-  it('prefills the second debtor when the login is for them', async () => {
-    const fetchMock = open({
-      clientPortal: 'add_edit',
-      debtors: [debtor('debtor_1', 'Pat'), debtor('debtor_2', 'Sam', 'sam@example.test')],
-    });
-
-    await userEvent.press(await screen.findByRole('radio', { name: 'Sam Example' }));
-    await userEvent.press(screen.getByRole('button', { name: 'Send invitation' }));
-
-    await screen.findByText(/Invited/);
-    const [sent] = requests(fetchMock, '/portal/invitation');
-    expect(JSON.parse(String(sent?.body))).toEqual({
-      email: 'sam@example.test',
-      displayName: 'Sam Example',
-      roles: ['debtor_2'],
-    });
-  });
-
-  it("shows the server's own sentence for a conflict", async () => {
+  it('offers no invite form, and says where portal access now lives', async () => {
     open({
       clientPortal: 'add_edit',
-      debtors: [debtor('debtor_1', 'Pat', 'pat@example.test')],
-      invite: () =>
-        jsonResponse(409, {
-          error: 'Conflict',
-          message:
-            "that email address already has an Insolvia account that is not one of your firm's clients",
-        }),
+      debtors: [debtor('debtor_1', 'Pat')],
+      clients: [row('debtor_1', 'invited')],
     });
 
-    await userEvent.press(await screen.findByRole('button', { name: 'Send invitation' }));
-
-    const message = await screen.findByText(
-      "That email address already has an Insolvia account that is not one of your firm's clients.",
-    );
-    expect(message.props['aria-live']).toBe('assertive');
-  });
-
-  it('re-sends an unused invitation', async () => {
-    const fetchMock = open({ clientPortal: 'add_edit', clients: [binding('invited')] });
-
-    await userEvent.press(
-      await screen.findByRole('button', { name: 'Re-send invitation to Pat Example' }),
-    );
-
-    expect(await screen.findByText('Invitation re-sent to pat@example.test.')).toBeTruthy();
-    expect(requests(fetchMock, '/resend')).toEqual([{ method: 'POST', body: undefined }]);
-  });
-
-  it('revokes only after an explicit confirmation', async () => {
-    const fetchMock = open({ clientPortal: 'add_edit', clients: [binding('active')] });
-
-    await userEvent.press(
-      await screen.findByRole('button', { name: 'Revoke portal access for Pat Example' }),
-    );
-    expect(await screen.findByText('Revoke portal access for Pat Example?')).toBeTruthy();
-    expect(
-      requests(fetchMock, `/portal/clients/${PAT}`).filter((r) => r.method === 'DELETE'),
-    ).toEqual([]);
-
-    await userEvent.press(screen.getByRole('button', { name: 'Revoke access' }));
-
-    await waitFor(() => {
-      expect(
-        requests(fetchMock, `/portal/clients/${PAT}`).filter((r) => r.method === 'DELETE'),
-      ).toHaveLength(1);
-    });
-    expect(await screen.findByText('Pat Example no longer has portal access.')).toBeTruthy();
+    expect(await screen.findByText(/move to the client's page/)).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Invite a client' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Revoke|Re-send|Send invitation/ })).toBeNull();
   });
 });

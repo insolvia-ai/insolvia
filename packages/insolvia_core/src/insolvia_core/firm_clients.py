@@ -12,11 +12,9 @@ index it feeds) is `debtors.py`'s.
 
 ## Why the module is `firm_clients`, not `clients`
 
-`insolvia_core.clients` already exists and means something else: the client
-PORTAL's binding (ADR 0023) — which Cognito subject may answer for which
-filing roles on which case. That module owns the portal's vocabulary
-(`ClientBinding`, `CLIENT_ROLES`, `client.invite`), and both it and the portal
-routes import it by name. This record is the firm's directory entry for a
+A bare `clients` module once held the client PORTAL's binding (ADR 0023),
+now `portal_access` — a client's portal login, keyed to this record (#501).
+This record is the firm's directory entry for a
 person, whether or not they ever get a login, so it is named for where it
 lives — the firm — and its types say `FirmClient`, never a bare `Client`
 that a reader would have to disambiguate by import path.
@@ -28,15 +26,9 @@ that a reader would have to disambiguate by import path.
 The firm table, beside the library creditors (`library_creditors.SK_PREFIX`
 is the precedent), no GSI: a client is only ever listed within its own firm.
 
-ADR 0022 wrote `SK CLIENT#<id>`, and that key is TAKEN in this partition: the
-portal binding's authoritative row is `SK CLIENT#<subject>`
-(`clients.binding_item`), and `ClientBindingStore.find_by_email` queries
-`begins_with(SK, "CLIENT#")` over the firm partition. A client record under
-the same prefix would be returned by that query and fail to parse as a
-binding — a 500 on the invitation route for every firm with a client in it.
-`FIRMCLIENT#` does not begin with `CLIENT#`, so the two listings cannot
-return each other's rows by construction, the same argument `clients.py`
-makes for `CLIENT#` versus `USER#` on the by-subject index.
+ADR 0022 wrote `SK CLIENT#<id>`; under DynamoDB that key was taken by the
+portal binding's row, so the record became `FIRMCLIENT#`. Since ADR 0030 each
+is its own Postgres table and the prefix is only the record's history.
 
 ## What is not on the wire, and why
 

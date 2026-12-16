@@ -3,21 +3,23 @@ a CLIENT reaches: the documents their firm asked for, and the upload that
 answers one.
 
 The portal's rules, all of them (`routes/portal.py`'s docstring): every
-route takes `Client` and nothing else; no route names a case —
-the case is the binding's; and the case is reached only through the
-binding's projection (`CaseStore.public_status`), never `CaseStore.get`.
+route takes `Client` and nothing else; every route is under
+`/v1/portal/cases/{case_id}/` and takes `PortalCaseDep`, the per-request case
+check (#501); and the case is reached only through the client's projection
+(`CaseStore.public_status`), never `CaseStore.get`.
 The disjointness walk in tests/unit/test_portal_routes.py covers these
 rules without a change; tests/unit/test_portal_documents.py pins the
 source-level half for this module.
 
-ONE UPLOAD SEAM, NOT TWO (ADR 0023 decision 6). `POST /v1/portal/documents`
-is `create_document` with the client's subject as uploader, channel
-`client`, the request's kind, the same presigned PUT (`documents.upload_block`
-— same bucket, same `cases/<case_id>/<document_id>` key, same reaper tag, no
-encryption header) and the same `complete` step, which is where the request
-is satisfied (`documents.satisfy_request`). Then `_trigger_extraction`, which
-returns at once for a client's upload: extraction waits for a firm user to
-ask, until ADR 0019's ZDR item closes.
+ONE UPLOAD SEAM, NOT TWO (ADR 0023 decision 6). `POST
+/v1/portal/cases/{case_id}/documents` is `create_document` with the client's
+subject as uploader, channel `client`, the request's kind, the same
+presigned PUT (`documents.upload_block` — same bucket, same
+`cases/<case_id>/<document_id>` key, same reaper tag, no encryption header)
+and the same `complete` step, which is where the request is satisfied
+(`documents.satisfy_request`). Then `_trigger_extraction`, which returns at
+once for a client's upload: extraction waits for a firm user to ask, until
+ADR 0019's ZDR item closes.
 
 WHAT A CLIENT SEES of a document: their own uploads' metadata, against the
 request each answers. Never a staff upload, never a download URL — not even
@@ -35,7 +37,6 @@ import logging
 
 from fastapi import APIRouter, Depends
 from insolvia_core.access import ClientAccessor
-from insolvia_core.access_log import record_access
 from insolvia_core.document_requests import (
     portal_request_json,
     progress,
@@ -49,12 +50,7 @@ from insolvia_core.documents import (
     parse_document_upload,
     portal_document_json,
 )
-from insolvia_core.errors import (
-    ConflictError,
-    FieldValidationError,
-    ForbiddenError,
-    NotFoundError,
-)
+from insolvia_core.errors import ConflictError, FieldValidationError, NotFoundError
 from insolvia_core.ports import (
     AccessLog,
     CaseStore,
@@ -63,7 +59,12 @@ from insolvia_core.ports import (
     DocumentStore,
 )
 
-from insolvia_api.api.client_auth import Client
+from insolvia_api.api.client_auth import (
+    Client,
+    PortalCase,
+    PortalCaseDep,
+    record_portal,
+)
 from insolvia_api.api.dependencies import ApiDependencies, Deps
 from insolvia_api.api.errors import responses
 from insolvia_api.api.routes.documents import (
@@ -106,29 +107,14 @@ def _stores(
     )
 
 
-def _bound_case(deps: ApiDependencies, client: ClientAccessor, action: str) -> str:
-    """The binding's case, if it still exists, with the request on the
-    access log — the portal's one way to a case. A live binding whose case
-    is gone is the same 403 `routes/portal.py` answers."""
-    case_store, _, _, _, access_log = _stores(deps)
-    access_log.record(
-        record_access(case_id=client.case_id, principal=client.subject, action=action)
-    )
-    if case_store.public_status(client) is None:
-        raise ForbiddenError(
-            "you do not have access to a case through the client portal"
-        )
-    return client.case_id
-
-
 def _own_upload_or_404(
-    deps: ApiDependencies, client: ClientAccessor, document_id: str
+    deps: ApiDependencies, client: ClientAccessor, case: PortalCase, document_id: str
 ) -> Document:
     """One of THIS client's uploads on their case. A staff upload, another
     client's (the other spouse's on a joint case), or a document of another
     case all answer the same 404 as one that never existed."""
     _, document_store, _, _, _ = _stores(deps)
-    document = document_store.get(client.case_id, document_id)
+    document = document_store.get(case.case_id, document_id)
     if (
         document is None
         or document.channel != CHANNEL_CLIENT
@@ -138,16 +124,17 @@ def _own_upload_or_404(
     return document
 
 
-@router.get("/v1/portal/document-requests")
+@router.get("/v1/portal/cases/{case_id}/document-requests", responses=responses(404))
 def portal_document_requests_route(
-    client: Client, deps: Deps
+    client: Client, case: PortalCaseDep, deps: Deps
 ) -> wire.PortalDocumentRequests:
     """The documents the firm asked this client for, each with its status and
     the client's own uploads against it, and the same progress staff see.
     Every request on the case, waived ones included — "no longer needed" is
     something the client should be told rather than left to infer."""
-    case_id = _bound_case(deps, client, "portal.read")
     _, document_store, _, request_store, _ = _stores(deps)
+    record_portal(deps, client, case, "portal.read")
+    case_id = case.case_id
     requests = request_store.list_for_case(case_id)
     own = [
         document
@@ -169,12 +156,16 @@ def portal_document_requests_route(
 
 
 @router.post(
-    "/v1/portal/documents",
+    "/v1/portal/cases/{case_id}/documents",
     status_code=201,
     dependencies=[Depends(max_body(MAX_REQUEST_BYTES))],
+    responses=responses(404),
 )
 def portal_create_document_route(
-    body: wire.PortalDocumentUploadRequest, client: Client, deps: Deps
+    body: wire.PortalDocumentUploadRequest,
+    client: Client,
+    case: PortalCaseDep,
+    deps: Deps,
 ) -> wire.PortalDocumentUploadTicket:
     """Authorise one upload against one of the case's requests:
     `{requestId, fileName, contentType, byteSize}`. The kind is the
@@ -182,14 +173,14 @@ def portal_create_document_route(
     `upload` block — in the client's projection."""
     _, document_store, _, _, _ = _stores(deps)
 
-    # Body before the case, routes/documents.py's order and reason.
     sent = body.model_dump(by_alias=True, exclude_unset=True)
     request_id = sent.get("requestId")
     if not isinstance(request_id, str) or not request_id:
         raise FieldValidationError(
             {"requestId": "Choose the document this upload is for."}
         )
-    case_id = _bound_case(deps, client, "document.create")
+    record_portal(deps, client, case, "document.create")
+    case_id = case.case_id
     answered = open_request_or_400(deps, case_id, request_id)
     draft = parse_document_upload(sent, kind=answered.kind)
 
@@ -213,18 +204,19 @@ def portal_create_document_route(
 
 
 @router.post(
-    "/v1/portal/documents/{document_id}/complete", responses=responses(404, 409)
+    "/v1/portal/cases/{case_id}/documents/{document_id}/complete",
+    responses=responses(404, 409),
 )
 def portal_complete_document_route(
-    document_id: str, client: Client, deps: Deps
+    document_id: str, client: Client, case: PortalCaseDep, deps: Deps
 ) -> wire.PortalConfirmedDocument:
     """The client says the PUT finished: the staff route's three steps
     (HeadObject, clear the tag, write `stored`), then the request it answers
     is received. Idempotent throughout."""
     _, document_store, blobs, _, _ = _stores(deps)
 
-    _bound_case(deps, client, "document.create")
-    document = _own_upload_or_404(deps, client, document_id)
+    record_portal(deps, client, case, "document.create")
+    document = _own_upload_or_404(deps, client, case, document_id)
 
     stored = blobs.stat(document.storage_ref)
     if stored is None:

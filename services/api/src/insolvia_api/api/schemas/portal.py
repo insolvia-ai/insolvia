@@ -1,5 +1,6 @@
-"""`/v1/portal/*` — what a CLIENT reads and writes (ADR 0023). No shape here
-names a case: the case is the binding's."""
+"""`/v1/portal/*` — what a CLIENT reads and writes (ADR 0023). A client
+reaches cases through their client record (#501): `PortalCases` lists them,
+and every case route is under `/v1/portal/cases/{case_id}/`."""
 
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ class PortalFirm(WireModel):
 
 
 class CasePublicStatus(WireModel):
-    """The bound case's chapter and stage — and nothing else."""
+    """A case's chapter and stage — and nothing else of it."""
 
     chapter: int
     stage: str
@@ -21,11 +22,22 @@ class CasePublicStatus(WireModel):
 
 class PortalMe(WireModel):
     subject: str
-    # The name the FIRM gave at invitation, never the token's.
+    # The client record's current name, never the token's.
     display_name: str
-    roles: list[str]
     firm: PortalFirm
-    case: CasePublicStatus
+
+
+class PortalCase(WireModel):
+    """One of the client's cases: its id, the debtor roles the client
+    answers for on it, and its public status."""
+
+    id: str
+    roles: list[str]
+    status: CasePublicStatus
+
+
+class PortalCases(WireModel):
+    cases: list[PortalCase]
 
 
 class AnswerInput(WireModel):

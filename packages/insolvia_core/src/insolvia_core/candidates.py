@@ -63,7 +63,7 @@ STATUSES: Final = (PENDING, ACCEPTED, CORRECTED, REJECTED, WITHDRAWN)
 # extraction_review feature was listed before the feature shipped.
 #
 # `client` (ADR 0023) is a debtor answering the portal questionnaire: origin
-# `{channel: "client", client_id: <the portal app client>, subject}`, taken
+# `{channel: "client", app_client_id: <the portal app client>, subject}`, taken
 # from the verified portal token like every other origin. Listed now, written
 # from #363 — acceptance then mints provenance `source: client`.
 ORIGIN_CHANNELS: Final = ("mcp", "extraction", "client")
@@ -90,7 +90,9 @@ class CandidateOrigin:
     argument: a harness cannot claim to be another client or another user."""
 
     channel: str
-    client_id: str
+    # The OAuth APP client (the portal, an MCP harness, the extractor) —
+    # never a firm client, hence not `client_id`.
+    app_client_id: str
     subject: str
 
 
@@ -348,7 +350,7 @@ def candidate_item(candidate: Candidate) -> dict[str, object]:
         "status": candidate.status,
         "origin": {
             "channel": candidate.origin.channel,
-            "clientId": candidate.origin.client_id,
+            "appClientId": candidate.origin.app_client_id,
             "subject": candidate.origin.subject,
         },
         "createdAt": candidate.created_at,
@@ -410,7 +412,7 @@ def candidate_from_item(item: Mapping[str, object]) -> Candidate:
             status=str(item["status"]),
             origin=CandidateOrigin(
                 channel=str(origin.get("channel", "")),
-                client_id=str(origin.get("clientId", "")),
+                app_client_id=str(origin.get("appClientId", "")),
                 subject=str(origin.get("subject", "")),
             ),
             created_at=str(item["createdAt"]),
@@ -450,7 +452,7 @@ def candidate_json(candidate: Candidate) -> dict[str, object]:
         "payload": prune_body(candidate.payload),
         "origin": {
             "channel": candidate.origin.channel,
-            "clientId": candidate.origin.client_id,
+            "appClientId": candidate.origin.app_client_id,
             "subject": candidate.origin.subject,
         },
         "createdAt": candidate.created_at,

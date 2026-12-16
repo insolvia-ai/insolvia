@@ -258,7 +258,7 @@ describe("a case's document requests", () => {
 });
 
 describe('the portal', () => {
-  test('GETs /v1/portal/document-requests with the client’s own uploads', async () => {
+  test('GETs /v1/portal/cases/{caseId}/document-requests with the client’s own uploads', async () => {
     const body = {
       requests: [
         {
@@ -274,9 +274,9 @@ describe('the portal', () => {
     };
     const stub = stubFetch(() => jsonResponse(body, 200));
 
-    const requests = await clientFor(stub).getPortalDocumentRequests();
+    const requests = await clientFor(stub).getPortalDocumentRequests(CASE_ID);
 
-    expect(only(stub).url).toBe(`${BASE_URL}/v1/portal/document-requests`);
+    expect(only(stub).url).toBe(`${BASE_URL}/v1/portal/cases/${CASE_ID}/document-requests`);
     expect(requests).toEqual(body);
   });
 
@@ -294,7 +294,7 @@ describe('the portal', () => {
       );
     });
 
-    const done = await clientFor(stub).uploadPortalDocument({
+    const done = await clientFor(stub).uploadPortalDocument(CASE_ID, {
       requestId: REQUEST_ID,
       file: new Blob(['%PDF-not-really']),
       fileName: 'statement.pdf',
@@ -302,7 +302,10 @@ describe('the portal', () => {
     });
 
     const [create, put, complete] = stub.requests();
-    expect([create?.method, create?.url]).toEqual(['POST', `${BASE_URL}/v1/portal/documents`]);
+    expect([create?.method, create?.url]).toEqual([
+      'POST',
+      `${BASE_URL}/v1/portal/cases/${CASE_ID}/documents`,
+    ]);
     expect(JSON.parse(create?.body ?? '')).toEqual({
       requestId: REQUEST_ID,
       fileName: 'statement.pdf',
@@ -314,7 +317,7 @@ describe('the portal', () => {
     expect(put?.headers.get('x-amz-tagging')).toBe('upload=unconfirmed');
     expect([complete?.method, complete?.url]).toEqual([
       'POST',
-      `${BASE_URL}/v1/portal/documents/${DOCUMENT_ID}/complete`,
+      `${BASE_URL}/v1/portal/cases/${CASE_ID}/documents/${DOCUMENT_ID}/complete`,
     ]);
     expect(done).toEqual(PORTAL_UPLOAD);
   });

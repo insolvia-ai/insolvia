@@ -391,8 +391,8 @@ def questionnaire_json(config: QuestionnaireConfig | None) -> dict[str, object]:
 def portal_questionnaire_json(
     config: QuestionnaireConfig | None,
 ) -> dict[str, object]:
-    """The client's view (`/v1/portal/questionnaire`): the enabled sections
-    only, each as the client reads it — a title and the instructions in
+    """The client's view (`/v1/portal/cases/{case_id}/questionnaire`): the
+    enabled sections only, each as the client reads it — a title and the instructions in
     force. Nothing about what is switched off (not even that something is),
     nothing staff-facing (`covers`), and nothing about who saved it."""
     return {

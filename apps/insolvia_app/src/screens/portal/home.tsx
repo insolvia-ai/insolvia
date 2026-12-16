@@ -1,4 +1,4 @@
-import type { CaseStatus, PortalMe } from '@insolvia-ai/api-client';
+import type { CaseStatus, PortalCase, PortalMe } from '@insolvia-ai/api-client';
 import { ApiException } from '@insolvia-ai/api-client';
 import { Button, Card } from '@insolvia-ai/design-system';
 import { useEffect, useState } from 'react';
@@ -12,11 +12,12 @@ import { usePortalSession } from '@/session';
 import { fontSizes, spacing, useTheme } from '@/theme';
 
 import { DocumentsNeeded } from './documents-needed';
+import { firstPortalCase } from './portal-case';
 import { QuestionnaireOverview } from './questionnaire-overview';
 
 type State =
   | { readonly kind: 'loading' }
-  | { readonly kind: 'ready'; readonly me: PortalMe }
+  | { readonly kind: 'ready'; readonly me: PortalMe; readonly portalCase: PortalCase }
   | { readonly kind: 'refused' }
   | { readonly kind: 'error' };
 
@@ -60,8 +61,9 @@ const STAGES = {
  * where their case stands — its chapter and stage — **and nothing else.**
  *
  * That restraint is the ADR's read policy, not a placeholder. The answer
- * comes from `GET /v1/portal/me`, whose case block is a server-side
- * projection of exactly two attributes read through the client's binding; a
+ * comes from `GET /v1/portal/me` and the case's public status in
+ * `GET /v1/portal/cases`, a server-side projection of exactly two
+ * attributes read through the client's access (#501); a
  * richer screen would need a richer projection, reviewed as one. The
  * questionnaire's sections, as the firm configured them, are their own read
  * (`QuestionnaireOverview`, #362); its questions and the document checklist
@@ -69,7 +71,8 @@ const STAGES = {
  *
  * A **403** is its own state and not an error: it means the person signed in
  * fine and has no live access to a case — revoked, or never invited — and the
- * one useful instruction is the ADR's: talk to your law firm.
+ * one useful instruction is the ADR's: talk to your law firm. So is a client
+ * whose every case the firm has hidden.
  */
 export function PortalHome() {
   const theme = useTheme();
@@ -81,8 +84,13 @@ export function PortalHome() {
     let live = true;
     void (async () => {
       try {
-        const result = await call((client) => client.getPortalMe());
-        if (live && result.ok) setState({ kind: 'ready', me: result.value });
+        const result = await call(async (client) => ({
+          me: await client.getPortalMe(),
+          portalCase: await firstPortalCase(client),
+        }));
+        if (!live || !result.ok) return;
+        const { me, portalCase } = result.value;
+        setState(portalCase === null ? { kind: 'refused' } : { kind: 'ready', me, portalCase });
       } catch (cause) {
         if (!live) return;
         setState(
@@ -136,8 +144,8 @@ export function PortalHome() {
     );
   }
 
-  const { me } = state;
-  const stage = STAGES[me.case.stage];
+  const { me, portalCase } = state;
+  const stage = STAGES[portalCase.status.stage];
   const muted = { color: theme.colors.muted, fontFamily: theme.typography.body };
   const ink = { color: theme.colors.ink, fontFamily: theme.typography.body };
 
@@ -154,15 +162,15 @@ export function PortalHome() {
         </Heading>
         <View style={styles.facts}>
           <Fact label="Law firm" value={me.firm.name} />
-          <Fact label="Chapter" value={`Chapter ${String(me.case.chapter)}`} />
+          <Fact label="Chapter" value={`Chapter ${String(portalCase.status.chapter)}`} />
           <Fact label="Stage" value={stage.label} />
         </View>
         <Text style={[styles.detail, ink]}>{stage.detail}</Text>
       </Card.Root>
 
-      <QuestionnaireOverview firmName={me.firm.name} />
+      <QuestionnaireOverview firmName={me.firm.name} caseId={portalCase.id} />
 
-      <DocumentsNeeded firmName={me.firm.name} />
+      <DocumentsNeeded firmName={me.firm.name} caseId={portalCase.id} />
 
       <Text style={[styles.note, muted]}>
         Questions about your case? Contact {me.firm.name} directly — they can see everything you

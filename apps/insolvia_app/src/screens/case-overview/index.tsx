@@ -113,7 +113,6 @@ export function CaseOverview() {
   // every call it makes.
   const portalLevel = membership?.permissions.client_portal;
   const mayViewPortal = portalLevel !== undefined && permits(portalLevel, 'view_only');
-  const mayEditPortal = portalLevel !== undefined && permits(portalLevel, 'add_edit');
 
   const [counts, setCounts] = useState<Counts>(NOTHING);
   const [colleagues, setColleagues] = useState<readonly FirmColleague[]>([]);
@@ -331,7 +330,7 @@ export function CaseOverview() {
           {/* ── Client portal (ADR 0023 / #361) ─────────────────────────── */}
           {mayViewPortal ? (
             <Section title="Client portal" meta="who can sign in to see this case">
-              <PortalPanel caseId={caseId} debtors={debtors} canEdit={mayEditPortal} />
+              <PortalPanel caseId={caseId} debtors={debtors} />
             </Section>
           ) : null}
         </View>

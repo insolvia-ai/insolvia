@@ -401,7 +401,7 @@ def test_propose_stores_pending_candidates_with_the_token_origin(tools) -> None:
     )
     assert [row["status"] for row in result["candidates"]] == ["pending", "pending"]
     stored = tools.candidate_store.list_for_case(case.id)
-    assert {candidate.origin.client_id for candidate in stored} == {"mcp-client-1"}
+    assert {candidate.origin.app_client_id for candidate in stored} == {"mcp-client-1"}
     assert {candidate.origin.subject for candidate in stored} == {SUBJECT}
 
 

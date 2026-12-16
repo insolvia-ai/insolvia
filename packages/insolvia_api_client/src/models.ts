@@ -409,8 +409,9 @@ export type FirmClientDraft = In<typeof V.vFirmClientSave>;
 export type FirmClientCase = Out<typeof V.vClientCase>;
 
 // ---------------------------------------------------------------------------
-// The client portal (ADR 0023) — mirrors insolvia_core/clients.py
-// (`binding_json`, `CLIENT_ROLES`, `STATUSES`) and the API's
+// The client portal (ADR 0023) — mirrors insolvia_core/portal_access.py
+// (`access_json`, `CLIENT_ROLES`, `STATUSES`; keyed to the client record
+// since #501) and the API's
 // api/routes/portal_invitations.py (the FIRM side, staff tokens) and
 // api/routes/portal.py (the CLIENT side, portal tokens).
 // ---------------------------------------------------------------------------
@@ -427,27 +428,38 @@ export type ClientRole = (typeof CLIENT_ROLES)[number];
  */
 export type PortalClientStatus = (typeof PORTAL_CLIENT_STATUSES)[number];
 
-/** A client bound to a case, as a FIRM USER sees them. */
+/** A firm client's portal login, as a FIRM USER sees it (#501). */
+export type PortalAccess = Out<typeof V.vPortalAccess>;
+
+/**
+ * A firm client and their portal login, `null` when never invited — what
+ * invite, resend and revoke on `/v1/firm/clients/{clientId}/portal/…` answer.
+ */
+export type ClientPortal = Out<typeof V.vClientPortal>;
+
+/**
+ * One debtor of a case, as the case's portal panel shows them: the client
+ * record they name, its login, and the per-case facts (hidden, shared login).
+ */
 export type PortalClient = Out<typeof V.vPortalClient>;
 
 /**
- * `POST /v1/cases/{caseId}/portal/invitation`. `roles` defaults to
- * `['debtor_1']` server-side; `['debtor_1', 'debtor_2']` is the firm's
- * explicit choice of one login for both spouses.
- */
-export type InvitePortalClientRequest = In<typeof V.vInvitation>;
-
-/**
- * `GET /v1/portal/me` — who the portal says the signed-in CLIENT is. Called
- * with a portal session's token, never a staff one. Deliberately carries no
- * case id: no portal URL names a case.
+ * `GET /v1/portal/me` — who the portal says the signed-in CLIENT is: the
+ * client record's name and the firm. Called with a portal session's token,
+ * never a staff one. The cases are {@link PortalCase}s.
  */
 export type PortalMe = Out<typeof V.vPortalMe>;
 
 /**
+ * One of the signed-in client's cases (`GET /v1/portal/cases`): its id, the
+ * debtor roles the client answers for on it, and its public status. Every
+ * other portal call is scoped to one of these ids.
+ */
+export type PortalCase = Out<typeof V.vPortalCase>;
+
+/**
  * What a client may read of their case (ADR 0023 decision 4): its chapter
- * and its stage. `stage` is the case's lifecycle status, read server-side
- * through a projection that takes the client's binding.
+ * and its stage, read server-side through a projection.
  */
 export type PortalCaseStatus = Out<typeof V.vCasePublicStatus>;
 
@@ -496,7 +508,7 @@ export type PortalQuestion = Out<typeof V.vQuestion>;
 export type PortalAnswerValue = Readonly<Record<string, unknown>>;
 
 /**
- * A client's own answer, as `/v1/portal/answers` returns it — the value
+ * A client's own answer, as `/v1/portal/cases/{caseId}/answers` returns it — the value
  * they gave and where it stands. An answer is a candidate in the firm's
  * review queue: `pending` until a person at the firm accepts (`accepted` /
  * `corrected`) or rejects it, or the client withdraws it. Only `pending`
@@ -505,13 +517,13 @@ export type PortalAnswerValue = Readonly<Record<string, unknown>>;
 export type PortalAnswer = Out<typeof V.vAnswer>;
 
 /**
- * `POST /v1/portal/answers`. `filingRole` may be left out by a client who
+ * `POST /v1/portal/cases/{caseId}/answers`. `filingRole` may be left out by a client who
  * holds one role; a client holding both must say which.
  */
 export type CreatePortalAnswerRequest = In<typeof V.vAnswerSubmission>;
 
 /**
- * `GET /v1/portal/questionnaire` — the sections this client's firm shows
+ * `GET /v1/portal/cases/{caseId}/questionnaire` — the sections this client's firm shows
  * them, enabled ones only. Nothing says what is switched off.
  */
 export type PortalQuestionnaire = Out<typeof V.vPortalQuestionnaire>;
@@ -1392,16 +1404,16 @@ export type PortalUpload = Out<typeof V.vPortalDocument>;
 /** One request as the CLIENT reads it, with their own uploads against it. */
 export type PortalDocumentRequest = Out<typeof V.vPortalDocumentRequest>;
 
-/** `GET /v1/portal/document-requests`. */
+/** `GET /v1/portal/cases/{caseId}/document-requests`. */
 export type PortalDocumentRequests = Out<typeof V.vPortalDocumentRequests>;
 
 /**
- * `POST /v1/portal/documents` — no `kind`: the server files the upload
+ * `POST /v1/portal/cases/{caseId}/documents` — no `kind`: the server files the upload
  * under its request's kind.
  */
 export type CreatePortalDocumentRequest = In<typeof V.vPortalDocumentUploadRequest>;
 
-/** The `POST /v1/portal/documents` 201 response. */
+/** The `POST /v1/portal/cases/{caseId}/documents` 201 response. */
 export type CreatePortalDocumentResult = Out<typeof V.vPortalDocumentUploadTicket>;
 
 /** Everything {@link InsolviaApiClient.uploadPortalDocument} needs. */

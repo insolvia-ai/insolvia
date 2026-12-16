@@ -126,10 +126,7 @@ def main(
     for case_id in report.deleted if args.apply else report.planned:
         print(f"  {verb} case {case_id}")
     if args.apply:
-        print(
-            f"  {report.items_deleted} item(s) and {report.bindings_deleted} "
-            "portal binding row(s) deleted"
-        )
+        print(f"  {report.items_deleted} item(s) deleted")
         for case_id in report.stopped:
             print(f"  stopped at case {case_id}: a debtor names a client now")
     if args.check and report.planned:

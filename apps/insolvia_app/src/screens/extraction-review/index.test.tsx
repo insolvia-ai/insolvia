@@ -65,7 +65,7 @@ function candidate(overrides: Record<string, unknown> = {}) {
     entityType: 'creditors',
     status: 'pending',
     payload: { name: 'First Example Bank', address: { city: 'Exampleville' } },
-    origin: { channel: 'extraction', clientId: 'claude-opus-5', subject: ALICE },
+    origin: { channel: 'extraction', appClientId: 'claude-opus-5', subject: ALICE },
     createdAt: '2026-09-04T10:00:00.000000Z',
     updatedAt: '2026-09-04T10:00:00.000000Z',
     documentId: DOC_ID,
@@ -199,7 +199,7 @@ describe('the extraction review screen', () => {
             candidate({
               entityType: 'debtors',
               payload: { name: { given: 'Patricia', surname: 'Example' } },
-              origin: { channel: 'client', clientId: 'exampleportalclient', subject: ALICE },
+              origin: { channel: 'client', appClientId: 'exampleportalclient', subject: ALICE },
               documentId: undefined,
               confidence: undefined,
               locator: {

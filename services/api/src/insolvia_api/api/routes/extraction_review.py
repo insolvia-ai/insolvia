@@ -35,6 +35,7 @@ from insolvia_core.debtors import debtor_json, replace_debtor
 from insolvia_core.errors import ConflictError, NotFoundError
 from insolvia_core.expenses import HOUSEHOLD
 from insolvia_core.firms import ADD_EDIT, EXTRACTION_REVIEW, VIEW_ONLY
+from insolvia_core.portal_access import client_display_name
 from insolvia_core.ports import (
     AccessLog,
     CandidateStore,
@@ -116,25 +117,33 @@ def _reachable_case_or_404(
         raise NotFoundError("case not found")
 
 
-def _client_names(deps: ApiDependencies, case_id: str) -> dict[str, str]:
-    """subject → the display name the FIRM gave at invitation, for every
-    binding the case has ever had (revoked ones too: an answer outlives
-    its author's access). From the binding, never a token — ADR 0023 §
-    Writes: a client cannot rename themselves in the review queue."""
-    store = deps.client_binding_store
-    if store is None:
+def _client_names(deps: ApiDependencies, case_id: str, firm_id: str) -> dict[str, str]:
+    """subject → the CLIENT RECORD's current name, for each debtor client on
+    the case whose portal login answered (revoked logins too: an answer
+    outlives its author's access). From the record, never a token — ADR 0023
+    § Writes: a client cannot rename themselves in the review queue."""
+    if (
+        deps.portal_access_store is None
+        or deps.debtor_store is None
+        or deps.firm_store is None
+    ):
         return {}
-    return {
-        binding.subject: binding.display_name
-        for binding in store.list_for_case(case_id)
-    }
+    names: dict[str, str] = {}
+    for debtor in deps.debtor_store.list_for_case(case_id):
+        if debtor.client_id is None:
+            continue
+        access = deps.portal_access_store.get(firm_id, debtor.client_id)
+        record = deps.firm_store.get_client(firm_id, debtor.client_id)
+        if access is not None and record is not None:
+            names[access.subject] = client_display_name(record)
+    return names
 
 
 def _queue_row(candidate: Candidate, names: Mapping[str, str]) -> wire.Candidate:
     """One queue row: the candidate, and — for a client's portal answer —
     the question it answers (section, text, the debtor it is for) and who
     the firm says gave it. ADR 0023 § Writes: "From the client", the
-    display name from the binding, and the section and question answered."""
+    display name from the client record, and the section and question answered."""
     row = _candidate(candidate)
     ref = answer_ref(candidate)
     if ref is None:
@@ -170,7 +179,7 @@ def list_candidates_route(
         if wanted is None or candidate.status == wanted
     ]
     names = (
-        _client_names(deps, case_id)
+        _client_names(deps, case_id, accessor.firm_id)
         if any(candidate.origin.channel == "client" for candidate in listed)
         else {}
     )

@@ -19,12 +19,12 @@ from insolvia_core.cases import (
     listing_cursor_tag,
     listing_sort_key,
 )
-from insolvia_core.clients import (
+from insolvia_core.debtors import Debtor
+from insolvia_core.errors import ClientUnavailableError, ConflictError
+from insolvia_core.portal_access import (
     CasePublicStatus,
     public_status_from_case_item,
 )
-from insolvia_core.debtors import Debtor
-from insolvia_core.errors import ClientUnavailableError, ConflictError
 
 
 class MemoryCaseStore:
@@ -125,10 +125,12 @@ class MemoryCaseStore:
         # path — never a route.
         return self.cases.get(case_id)
 
-    def public_status(self, client: ClientAccessor) -> CasePublicStatus | None:
+    def public_status(
+        self, client: ClientAccessor, case_id: str
+    ) -> CasePublicStatus | None:
         # Through the stored item shape, as the Postgres adapter reads it, so
         # the firm check and the parse are the one function both share.
-        case = self.cases.get(client.case_id)
+        case = self.cases.get(case_id)
         if case is None:
             return None
         return public_status_from_case_item(case_item(case), firm_id=client.firm_id)
