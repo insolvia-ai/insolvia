@@ -213,7 +213,7 @@ export function Plan({ caseId }: PlanProps) {
     });
 
   const saveButton = (
-    <Button size="lg" disabled={saving || !loaded} onPress={() => void persist()}>
+    <Button size="sm" disabled={saving || !loaded} onPress={() => void persist()}>
       Save and recalculate
     </Button>
   );
@@ -334,7 +334,7 @@ export function Plan({ caseId }: PlanProps) {
               }
             />
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               onPress={() =>
                 setBody((current) =>
@@ -351,7 +351,7 @@ export function Plan({ caseId }: PlanProps) {
           </View>
         ))}
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           onPress={() =>
             setBody((current) => ({
@@ -408,7 +408,7 @@ export function Plan({ caseId }: PlanProps) {
               }
             />
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               onPress={() =>
                 setBody((current) =>
@@ -425,7 +425,7 @@ export function Plan({ caseId }: PlanProps) {
           </View>
         ))}
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           onPress={() =>
             setBody((current) => ({
@@ -910,7 +910,7 @@ function ScenarioPanel({
       />
       <View style={styles.actions}>
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           disabled={blankToAbsent(payment) === undefined}
           onPress={() => void compare()}
@@ -963,7 +963,7 @@ function ScenarioPanel({
             </Table.Body>
           </Table.Root>
           <View style={styles.actions}>
-            <Button size="lg" intent="secondary" onPress={() => onAdopt(alternative)}>
+            <Button size="sm" intent="secondary" onPress={() => onAdopt(alternative)}>
               Use this alternative
             </Button>
           </View>
@@ -979,7 +979,7 @@ const styles = StyleSheet.create({
   banner: {
     alignItems: 'flex-end',
     borderRadius: 8,
-    borderWidth: 1,
+    borderWidth: 0.5,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.lg,

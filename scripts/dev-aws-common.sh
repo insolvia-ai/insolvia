@@ -272,7 +272,11 @@ upsert_env() {
     { print }
     END { if (!found) print key "=" value }
   ' "$file" > "$temp"
-  mv "$temp" "$file"
+  # Write THROUGH the path, not over it: in a worktree it is a symlink to the
+  # primary checkout's file (dev-env-files.sh), and `mv` would replace the
+  # link with a worktree-only copy. Also keeps the file's 0600 mode.
+  cat "$temp" > "$file"
+  rm -f "$temp"
 }
 
 remove_env() {
@@ -280,5 +284,13 @@ remove_env() {
   [[ -f "$file" ]] || return 0
   temp="$(mktemp)"
   awk -v key="$key" '$0 !~ "^" key "=" { print }' "$file" > "$temp"
-  mv "$temp" "$file"
+  cat "$temp" > "$file"   # through the symlink — see upsert_env
+  rm -f "$temp"
+}
+
+# In a worktree, make the env files symlinks into the primary checkout so
+# every write above lands where the next worktree will link from, and hand
+# the primary any file only this worktree has. A no-op in the primary.
+share_env_files() {
+  DEV_ENV_FILES_QUIET=1 "$REPO_ROOT/scripts/dev-env-files.sh" --link
 }

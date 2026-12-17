@@ -585,7 +585,7 @@ export function FilingPacket({ caseId }: { readonly caseId: string }) {
 
       <View style={styles.actions}>
         <Button
-          size="lg"
+          size="sm"
           onPress={assemble}
           disabled={assembly.phase === 'running'}
           aria-label={`Assemble the Chapter ${chapter} filing packet for this case`}
@@ -638,7 +638,7 @@ export function FilingPacket({ caseId }: { readonly caseId: string }) {
                   </Text>
                   <View style={styles.actions}>
                     <Button
-                      size="lg"
+                      size="sm"
                       intent="secondary"
                       disabled={busyId === entry.id}
                       onPress={() => {
@@ -672,7 +672,7 @@ export function FilingPacket({ caseId }: { readonly caseId: string }) {
       </Text>
       <View style={styles.actions}>
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           onPress={() => {
             void runReview();

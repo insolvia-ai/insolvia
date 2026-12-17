@@ -180,20 +180,20 @@ export function RecentCasesCard() {
 
 const styles = StyleSheet.create({
   body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
-  card: { borderWidth: 1, padding: spacing.lg },
+  card: { borderWidth: 0.5, padding: spacing.lg },
   head: {
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     marginBottom: spacing.md,
     paddingBottom: spacing.md,
   },
   list: { gap: spacing.sm },
   row: {
     alignItems: 'center',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     flexDirection: 'row',
     gap: spacing.md,
     justifyContent: 'space-between',
-    minHeight: 44,
+    minHeight: 36,
     paddingVertical: spacing.sm,
   },
   rowBody: { flex: 1, gap: 2, minWidth: 0 },

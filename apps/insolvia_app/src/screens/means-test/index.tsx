@@ -364,7 +364,7 @@ export function MeansTest({ caseId }: MeansTestProps) {
   // because the page is long; the status is announced ONCE, beside the top
   // one, so a screen reader does not hear every save twice.
   const saveButton = (
-    <Button size="lg" disabled={saving || !inputsLoaded} onPress={() => void persist()}>
+    <Button size="sm" disabled={saving || !inputsLoaded} onPress={() => void persist()}>
       Save and recompute
     </Button>
   );
@@ -581,7 +581,7 @@ export function MeansTest({ caseId }: MeansTestProps) {
               />
             </Field.Root>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               onPress={() =>
                 setBody((current) => {
@@ -598,7 +598,7 @@ export function MeansTest({ caseId }: MeansTestProps) {
           </View>
         ))}
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           onPress={() =>
             setBody((current) => ({
@@ -700,7 +700,7 @@ export function MeansTest({ caseId }: MeansTestProps) {
                 />
               </Field.Root>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 onPress={() =>
                   setBody((current) => {
@@ -719,7 +719,7 @@ export function MeansTest({ caseId }: MeansTestProps) {
             </View>
           ))}
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             onPress={() =>
               setBody((current) => ({
@@ -1108,7 +1108,7 @@ const styles = StyleSheet.create({
   banner: {
     alignItems: 'flex-end',
     borderRadius: 8,
-    borderWidth: 1,
+    borderWidth: 0.5,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.lg,
@@ -1122,7 +1122,7 @@ const styles = StyleSheet.create({
   grid: { gap: spacing.sm },
   gridRow: {},
   intro: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
-  link: { fontSize: fontSizes.label, minHeight: 44, paddingVertical: spacing.sm },
+  link: { fontSize: fontSizes.label, minHeight: 36, paddingVertical: spacing.sm },
   note: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
   row: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
   section: { gap: spacing.sm, marginTop: spacing.md },

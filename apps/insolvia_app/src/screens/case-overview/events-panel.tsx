@@ -283,7 +283,7 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
                     <View style={styles.rowActions}>
                       {event.generated ? (
                         <Button
-                          size="lg"
+                          size="sm"
                           intent="secondary"
                           aria-label={`${event.dismissed ? 'Restore' : 'Dismiss'} ${event.title}`}
                           onPress={() => void dismiss(event)}
@@ -293,7 +293,7 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
                       ) : (
                         <>
                           <Button
-                            size="lg"
+                            size="sm"
                             intent="secondary"
                             aria-label={`Edit ${event.title}`}
                             onPress={() => {
@@ -305,7 +305,7 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
                             Edit
                           </Button>
                           <Button
-                            size="lg"
+                            size="sm"
                             intent="secondary"
                             aria-label={`Remove ${event.title}`}
                             onPress={() => void remove(event)}
@@ -323,7 +323,7 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
           {mayChange ? (
             <View style={styles.rowActions}>
               <Button
-                size="lg"
+                size="sm"
                 onPress={() => {
                   setErrors({});
                   setStatus('');
@@ -346,15 +346,15 @@ const styles = StyleSheet.create({
   dismissed: { textDecorationLine: 'line-through' },
   help: { fontSize: fontSizes.label, minHeight: fontSizes.label * 1.5 },
   list: { gap: spacing.sm },
-  row: { borderTopWidth: 1, gap: spacing.sm, paddingTop: spacing.sm },
+  row: { borderTopWidth: 0.5, gap: spacing.sm, paddingTop: spacing.sm },
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   rowBody: { gap: 2 },
   rowMeta: { fontSize: fontSizes.caption, lineHeight: fontSizes.caption * 1.5 },
   rowTitle: { fontSize: fontSizes.label, fontWeight: '600', lineHeight: fontSizes.label * 1.5 },
-  section: { borderWidth: 1, padding: spacing.lg },
+  section: { borderWidth: 0.5, padding: spacing.lg },
   sectionHead: {
     alignItems: 'baseline',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,

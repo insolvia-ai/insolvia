@@ -1,14 +1,13 @@
 import { StyleSheet, Text } from 'react-native';
 
-import { chromeColors, fontSizes, useTheme } from '@/theme';
+import { fontSizes, useChromeColors, useTheme } from '@/theme';
 
 export interface WordmarkProps {
   /** Font size in dp. Defaults to the app header's size. */
   size?: number;
   /**
-   * Drawn on the app's chrome, which is dark in both schemes: takes its ink
-   * and its accent from `chromeColors` rather than from the active scheme,
-   * so it does not vanish into the header in light mode.
+   * Drawn on the app's chrome: takes its ink and accent from
+   * `useChromeColors()`, the palette the sidenav is painted from.
    */
   onChrome?: boolean;
   /**
@@ -21,16 +20,15 @@ export interface WordmarkProps {
 }
 
 /**
- * The Insolvia wordmark: "Insolvia" in brand ink with a brass accent dot.
+ * The Insolvia wordmark: "Insolvia" in brand ink with an indigo accent dot.
  *
  * Themed, so it responds to light/dark and to any brand-color change. The
  * nested `Text` is what tints the dot.
  *
- * THE ONE PLACE THE SERIF APPEARS. `typography.wordmark` is Cormorant
- * Garamond, the face brand/wordmark.svg is cut from; every heading in the app
- * is set in the same sans as the text around it. That is a brand decision —
- * brand/fonts.json owns the reasoning — and this component is its only reader,
- * so a heading that wants the serif has to reach past the role that says so.
+ * `typography.wordmark` is Inter, the UI face and the face brand/wordmark.svg
+ * is cut from — one voice for the mark and the interface, as brand/fonts.json
+ * records. The role stays separate so the mark can diverge without touching
+ * a heading.
  *
  * Not a heading: the wordmark is the site identity, and marking it up as one
  * would put it in the document outline ahead of every page's real `<h1>`.
@@ -41,8 +39,9 @@ export function Wordmark({
   compact = false,
 }: WordmarkProps) {
   const theme = useTheme();
-  const ink = onChrome ? chromeColors.ink : theme.colors.brand;
-  const accent = onChrome ? chromeColors.accent : theme.colors.accent;
+  const chrome = useChromeColors();
+  const ink = onChrome ? chrome.brand : theme.colors.brand;
+  const accent = onChrome ? chrome.accent : theme.colors.accent;
 
   return (
     <Text
@@ -57,9 +56,9 @@ export function Wordmark({
 
 const styles = StyleSheet.create({
   base: {
-    // 700, and only 700: Cormorant is drawn for large sizes and thins out fast
-    // below it — see brand/fonts.json. It is the one 700 the app loads.
-    fontWeight: '700',
-    letterSpacing: -0.5,
+    // 600 with slight negative tracking, the weight the marks are cut at
+    // (scripts/render-brand-marks.py), so the live mark and the SVG agree.
+    fontWeight: '600',
+    letterSpacing: -0.3,
   },
 });

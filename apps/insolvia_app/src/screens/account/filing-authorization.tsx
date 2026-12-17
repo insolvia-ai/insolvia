@@ -232,7 +232,7 @@ function FilingAuthorization({
               </Text>
             </View>
             <View style={styles.actions}>
-              <Button size="lg" onPress={() => void sign()} disabled={busy || !agreed}>
+              <Button size="sm" onPress={() => void sign()} disabled={busy || !agreed}>
                 {busy ? 'Signing…' : 'Sign authorization'}
               </Button>
             </View>
@@ -245,7 +245,7 @@ function FilingAuthorization({
             </Text>
             <View style={styles.actions}>
               <Button
-                size="lg"
+                size="sm"
                 onPress={() => void signIn('/account', { reauthenticate: true })}
                 disabled={busy}
               >
@@ -259,7 +259,7 @@ function FilingAuthorization({
       {signature !== null ? (
         <View style={styles.actions}>
           <Button
-            size="lg"
+            size="sm"
             intent="danger"
             disabled={busy}
             onPress={() => setConfirmWithdraw(true)}
@@ -299,7 +299,7 @@ function FilingAuthorization({
           </AlertDialog.Description>
           <View style={styles.actions}>
             <Button
-              size="lg"
+              size="sm"
               intent="danger"
               disabled={busy}
               onPress={() => {

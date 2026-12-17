@@ -175,7 +175,7 @@ export function DebtorFields({ body, onChange, errors }: DebtorFieldsProps) {
               errors={errors}
             />
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               onPress={() =>
                 onChange({
@@ -191,7 +191,7 @@ export function DebtorFields({ body, onChange, errors }: DebtorFieldsProps) {
           </View>
         ))}
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           onPress={() =>
             // The id is minted HERE, not by the server — see row-id.ts. Without
@@ -267,7 +267,7 @@ export function DebtorFields({ body, onChange, errors }: DebtorFieldsProps) {
         </Field.Root>
         {body.tax_id?.last_four ? (
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             onPress={() => onChange({ ...body, tax_id: undefined })}
           >

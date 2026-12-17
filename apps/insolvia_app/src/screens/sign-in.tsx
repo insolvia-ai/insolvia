@@ -85,11 +85,11 @@ export function SignIn() {
       </Text>
 
       {/*
-        size="lg" (48dp) for the 44dp WCAG 2.5.5 floor. No decorative glyph and
+        size="sm" (32dp), Linear's compact button, above the 24dp WCAG 2.5.8 floor. No decorative glyph and
         no aria-label: the visible text IS the accessible name, and "Sign in" is
         the name the end-to-end suite matches on.
       */}
-      <Button size="lg" onPress={() => void signIn(requestedReturnTo)} style={styles.action}>
+      <Button size="sm" onPress={() => void signIn(requestedReturnTo)} style={styles.action}>
         Sign in
       </Button>
 

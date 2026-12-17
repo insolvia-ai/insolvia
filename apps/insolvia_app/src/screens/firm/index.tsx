@@ -13,7 +13,7 @@ import type {
   PermissionLevel,
   UpdateFirmUserRequest,
 } from '@insolvia-ai/api-client';
-import { Button, Field, Input, RadioGroup, Select } from '@insolvia-ai/design-system';
+import { Button, Input, RadioGroup, Select } from '@insolvia-ai/design-system';
 import { Link } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -21,6 +21,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { AppShell } from '@/components/app-shell';
 import { Heading } from '@/components/heading';
+import { SettingsActions, SettingsField, SettingsGroup } from '@/components/settings';
 import { CourtPicker } from '@/components/court-picker';
 import { fontSizes, spacing, useTheme } from '@/theme';
 
@@ -320,20 +321,21 @@ function FirmDetails({
         </Text>
       ) : editable ? (
         <>
-          <Field.Root name="name" invalid={Boolean(fieldErrors.name)}>
-            <Field.Label>Firm name</Field.Label>
-            <Input value={name} onValueChange={setName} autoCorrect={false} />
-            <Field.Description>
-              Shown to everyone in your firm, and on this page’s title. Firm since{' '}
-              {state.record.createdAt.slice(0, 10)}.
-            </Field.Description>
-            {fieldErrors.name ? <Field.Error match>{fieldErrors.name}</Field.Error> : null}
-          </Field.Root>
-          <View style={styles.actions}>
-            <Button size="lg" onPress={() => void save()} disabled={saving}>
-              {saving ? 'Saving…' : 'Save firm name'}
-            </Button>
-          </View>
+          <SettingsGroup>
+            <SettingsField
+              name="name"
+              label="Firm name"
+              hint={`Shown to everyone in your firm. Firm since ${state.record.createdAt.slice(0, 10)}.`}
+              error={fieldErrors.name}
+            >
+              <Input value={name} onValueChange={setName} autoCorrect={false} />
+            </SettingsField>
+            <SettingsActions>
+              <Button size="sm" onPress={() => void save()} disabled={saving}>
+                {saving ? 'Saving…' : 'Save firm name'}
+              </Button>
+            </SettingsActions>
+          </SettingsGroup>
           <CaseDefaults
             record={state.record}
             onSaved={(record) => setState({ kind: 'ready', record })}
@@ -472,90 +474,90 @@ function CaseDefaults({
       <Text style={[styles.body, muted]}>
         What a new case starts with. The preparer can change any of these on the case itself.
       </Text>
-      {courts.kind === 'ready' ? (
-        <CourtPicker
-          registry={courts.registry}
-          court={court}
-          division={division}
-          onCourtChange={(next) => {
-            setCourt(next);
-            setDivision(null);
-          }}
-          onDivisionChange={setDivision}
-          errors={fieldErrors}
-          courtLabel="Default court"
-          divisionLabel="Default division"
-          courtField="defaultCourt"
-          divisionField="defaultDivision"
-        />
-      ) : (
-        <Text aria-live="polite" style={[styles.body, muted]}>
-          {courts.kind === 'loading'
-            ? 'Loading the court registry…'
-            : 'The court registry is unavailable, so the default court cannot be set right now.'}
-        </Text>
-      )}
-      <Field.Root name="defaultChapter" invalid={Boolean(error('defaultChapter'))}>
-        <Field.Label>Default chapter</Field.Label>
-        <Select
-          options={CHAPTER_OPTIONS}
-          value={chapter}
-          onValueChange={setChapter}
-          placeholder="No default"
-        />
-        {error('defaultChapter') ? (
-          <Field.Error match>{error('defaultChapter')}</Field.Error>
-        ) : null}
-      </Field.Root>
-      <Field.Root name="letterhead.name" invalid={Boolean(error('letterhead.name'))}>
-        <Field.Label>Letterhead name</Field.Label>
-        <Input value={letterhead.name ?? ''} onValueChange={(v) => setPart('name', v)} />
-        <Field.Description>
-          The firm name as it prints on filings and letters, when it differs from the name above.
-        </Field.Description>
-        {error('letterhead.name') ? (
-          <Field.Error match>{error('letterhead.name')}</Field.Error>
-        ) : null}
-      </Field.Root>
-      {LETTERHEAD_ADDRESS.map(([part, label]) => (
-        <Field.Root
-          key={part}
-          name={`letterhead.address.${part}`}
-          invalid={Boolean(error(`letterhead.address.${part}`))}
+      <SettingsGroup>
+        {/* Court and division pick together, so they stack as one row. */}
+        <View style={styles.courtRow}>
+          {courts.kind === 'ready' ? (
+            <CourtPicker
+              registry={courts.registry}
+              court={court}
+              division={division}
+              onCourtChange={(next) => {
+                setCourt(next);
+                setDivision(null);
+              }}
+              onDivisionChange={setDivision}
+              errors={fieldErrors}
+              courtLabel="Default court"
+              divisionLabel="Default division"
+              courtField="defaultCourt"
+              divisionField="defaultDivision"
+            />
+          ) : (
+            <Text aria-live="polite" style={[styles.body, muted]}>
+              {courts.kind === 'loading'
+                ? 'Loading the court registry…'
+                : 'The court registry is unavailable, so the default court cannot be set right now.'}
+            </Text>
+          )}
+        </View>
+        <SettingsField
+          name="defaultChapter"
+          label="Default chapter"
+          error={error('defaultChapter')}
         >
-          <Field.Label>{`Letterhead address — ${label}`}</Field.Label>
-          <Input
-            value={letterhead.address?.[part] ?? ''}
-            onValueChange={(v) => setAddress(part, v)}
+          <Select
+            options={CHAPTER_OPTIONS}
+            value={chapter}
+            onValueChange={setChapter}
+            placeholder="No default"
           />
-          {error(`letterhead.address.${part}`) ? (
-            <Field.Error match>{error(`letterhead.address.${part}`)}</Field.Error>
-          ) : null}
-        </Field.Root>
-      ))}
-      <Field.Root name="letterhead.phone" invalid={Boolean(error('letterhead.phone'))}>
-        <Field.Label>Letterhead phone</Field.Label>
-        <Input value={letterhead.phone ?? ''} onValueChange={(v) => setPart('phone', v)} />
-        {error('letterhead.phone') ? (
-          <Field.Error match>{error('letterhead.phone')}</Field.Error>
-        ) : null}
-      </Field.Root>
-      <Field.Root name="letterhead.email" invalid={Boolean(error('letterhead.email'))}>
-        <Field.Label>Letterhead email</Field.Label>
-        <Input
-          value={letterhead.email ?? ''}
-          onValueChange={(v) => setPart('email', v)}
-          type="email"
-        />
-        {error('letterhead.email') ? (
-          <Field.Error match>{error('letterhead.email')}</Field.Error>
-        ) : null}
-      </Field.Root>
-      <View style={styles.actions}>
-        <Button size="lg" onPress={() => void save()} disabled={saving}>
-          {saving ? 'Saving…' : 'Save case defaults'}
-        </Button>
-      </View>
+        </SettingsField>
+        <SettingsField
+          name="letterhead.name"
+          label="Letterhead name"
+          hint="As it prints on filings and letters, when it differs from the firm name."
+          error={error('letterhead.name')}
+        >
+          <Input value={letterhead.name ?? ''} onValueChange={(v) => setPart('name', v)} />
+        </SettingsField>
+        {LETTERHEAD_ADDRESS.map(([part, label]) => (
+          <SettingsField
+            key={part}
+            name={`letterhead.address.${part}`}
+            label={`Letterhead address — ${label}`}
+            error={error(`letterhead.address.${part}`)}
+          >
+            <Input
+              value={letterhead.address?.[part] ?? ''}
+              onValueChange={(v) => setAddress(part, v)}
+            />
+          </SettingsField>
+        ))}
+        <SettingsField
+          name="letterhead.phone"
+          label="Letterhead phone"
+          error={error('letterhead.phone')}
+        >
+          <Input value={letterhead.phone ?? ''} onValueChange={(v) => setPart('phone', v)} />
+        </SettingsField>
+        <SettingsField
+          name="letterhead.email"
+          label="Letterhead email"
+          error={error('letterhead.email')}
+        >
+          <Input
+            value={letterhead.email ?? ''}
+            onValueChange={(v) => setPart('email', v)}
+            type="email"
+          />
+        </SettingsField>
+        <SettingsActions>
+          <Button size="sm" onPress={() => void save()} disabled={saving}>
+            {saving ? 'Saving…' : 'Save case defaults'}
+          </Button>
+        </SettingsActions>
+      </SettingsGroup>
     </View>
   );
 }
@@ -609,30 +611,24 @@ function AddColleague({
     <View style={styles.form}>
       <Heading level={2}>Add a colleague</Heading>
 
-      <Field.Root name="firstName" invalid={Boolean(fieldErrors.firstName)}>
-        <Field.Label>First name</Field.Label>
-        <Input value={firstName} onValueChange={setFirstName} autoCorrect={false} />
-        {fieldErrors.firstName ? <Field.Error match>{fieldErrors.firstName}</Field.Error> : null}
-      </Field.Root>
-
-      <Field.Root name="lastName" invalid={Boolean(fieldErrors.lastName)}>
-        <Field.Label>Last name</Field.Label>
-        <Input value={lastName} onValueChange={setLastName} autoCorrect={false} />
-        {fieldErrors.lastName ? <Field.Error match>{fieldErrors.lastName}</Field.Error> : null}
-      </Field.Root>
-
-      <Field.Root name="email" invalid={Boolean(fieldErrors.email)}>
-        <Field.Label>Work email</Field.Label>
-        {/* `type="email"` is the cross-platform spelling: the native leaf
-            derives the email keyboard and `autoCapitalize="none"` from it, the
-            web leaf emits `type="email"` plus the matching `inputMode`. Stating
-            the three RN props by hand would only bind the native half. */}
-        <Input value={email} onValueChange={setEmail} type="email" autoCorrect={false} />
-        <Field.Description>
-          They will get an email with a temporary password. This address is also their sign-in name.
-        </Field.Description>
-        {fieldErrors.email ? <Field.Error match>{fieldErrors.email}</Field.Error> : null}
-      </Field.Root>
+      <SettingsGroup>
+        <SettingsField name="firstName" label="First name" error={fieldErrors.firstName}>
+          <Input value={firstName} onValueChange={setFirstName} autoCorrect={false} />
+        </SettingsField>
+        <SettingsField name="lastName" label="Last name" error={fieldErrors.lastName}>
+          <Input value={lastName} onValueChange={setLastName} autoCorrect={false} />
+        </SettingsField>
+        <SettingsField
+          name="email"
+          label="Work email"
+          hint="Their sign-in name. They get an email with a temporary password."
+          error={fieldErrors.email}
+        >
+          {/* `type="email"` is the cross-platform spelling: the native leaf
+              derives the email keyboard and `autoCapitalize="none"` from it. */}
+          <Input value={email} onValueChange={setEmail} type="email" autoCorrect={false} />
+        </SettingsField>
+      </SettingsGroup>
 
       {/*
         A radio group rather than a Select: three options, all worth seeing at
@@ -672,7 +668,7 @@ function AddColleague({
       ) : null}
 
       <View style={styles.actions}>
-        <Button size="lg" onPress={submit} disabled={submitting}>
+        <Button size="sm" onPress={submit} disabled={submitting}>
           {submitting ? 'Adding…' : 'Add colleague'}
         </Button>
       </View>
@@ -765,7 +761,7 @@ function Colleague({
 
           <View style={styles.actions}>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               disabled={busy}
               onPress={() => void change({ isAdmin: !user.isAdmin })}
@@ -773,7 +769,7 @@ function Colleague({
               {user.isAdmin ? 'Remove administrator' : 'Make administrator'}
             </Button>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               disabled={busy}
               onPress={() => void change({ accessAllCases: !user.accessAllCases })}
@@ -781,7 +777,7 @@ function Colleague({
               {user.accessAllCases ? 'Restrict to linked cases' : 'Give access to every case'}
             </Button>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               disabled={busy}
               onPress={() =>
@@ -798,15 +794,17 @@ function Colleague({
 }
 
 const styles = StyleSheet.create({
+  courtRow: { gap: spacing.sm, padding: spacing.md },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
     marginTop: spacing.xs,
   },
+  // Explanations under headings, at Linear's hint size.
   body: {
-    fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    fontSize: fontSizes.label,
+    lineHeight: 20,
   },
   error: {
     fontSize: fontSizes.label,

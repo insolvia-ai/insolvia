@@ -144,7 +144,7 @@ export function MergeDialog({
         ) : null}
         <View style={styles.actions}>
           <Button
-            size="lg"
+            size="sm"
             intent="danger"
             disabled={busy || candidates.kind !== 'ready' || candidates.clients.length === 0}
             onPress={() => void merge()}

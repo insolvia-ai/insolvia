@@ -284,13 +284,10 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
             repository's tabs sit on the repository, not in the site's
             sidebar, and this is the same shape: context line, then the strip,
             then whichever section is open. */}
-        <View
-          style={[
-            styles.head,
-            { backgroundColor: theme.colors.card, borderBottomColor: theme.colors.line },
-          ]}
-        >
-          <View style={styles.context}>
+        {/* LINEAR'S TOPNAV: a 44dp breadcrumb bar on a hairline — "All
+            cases › Name" — then the sections as a row of pill tabs. */}
+        <View>
+          <View style={[styles.context, { borderBottomColor: theme.colors.line }]}>
             {/* A `link` and not a `Sidebar.Item` now that it has left the rail;
                 the same role, so the tests and the flows that press "All
                 cases" by name still find it. */}
@@ -300,20 +297,30 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
               onPress={() => {
                 router.push('/cases');
               }}
-              style={styles.back}
+              style={({ hovered }) => [
+                styles.back,
+                { borderRadius: theme.radii.sm },
+                hovered ? { backgroundColor: theme.colors.surfaceAlt } : null,
+              ]}
             >
               <Text
                 style={[
                   styles.backText,
-                  { color: theme.colors.muted, fontFamily: theme.typography.body },
+                  { color: theme.colors.ink, fontFamily: theme.typography.body },
                 ]}
               >
-                ← All cases
+                All cases
               </Text>
             </Pressable>
+            <Text aria-hidden style={[styles.crumbSeparator, { color: theme.colors.muted }]}>
+              ›
+            </Text>
             <Text
               numberOfLines={1}
-              style={[styles.title, { color: theme.colors.ink, fontFamily: theme.typography.body }]}
+              style={[
+                styles.title,
+                { color: theme.colors.brand, fontFamily: theme.typography.body },
+              ]}
             >
               {title}
             </Text>
@@ -376,16 +383,20 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
                         : `/cases/${caseId}/${section.segment}`,
                     );
                   }}
-                  style={[
+                  style={({ hovered }) => [
                     styles.section,
-                    { borderBottomColor: active ? theme.colors.primary : 'transparent' },
+                    active
+                      ? { backgroundColor: theme.colors.surfaceAlt }
+                      : hovered
+                        ? { backgroundColor: theme.colors.card }
+                        : null,
                   ]}
                 >
                   <Text
                     style={[
                       styles.sectionLabel,
                       {
-                        color: active ? theme.colors.ink : theme.colors.muted,
+                        color: active ? theme.colors.brand : theme.colors.muted,
                         fontFamily: theme.typography.body,
                       },
                     ]}
@@ -406,40 +417,46 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
 
 const styles = StyleSheet.create({
   back: {
-    // A 44dp target that does not look like a button: the text rides in a
-    // tall line box, the way the footer's links do.
+    // A 24dp target (WCAG 2.5.8) that reads as a breadcrumb, not a button,
+    // until it is hovered.
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: 24,
+    paddingHorizontal: spacing.xs,
   },
   backText: {
     fontSize: fontSizes.label,
+    fontWeight: '500',
   },
   context: {
     alignItems: 'center',
+    // Linear's top bar: 44dp, a 0.5px hairline under it.
+    borderBottomWidth: 0.5,
     flexDirection: 'row',
-    gap: spacing.md,
-    paddingHorizontal: spacing.xl,
-  },
-  head: {
-    borderBottomWidth: 1,
-  },
-  section: {
-    alignItems: 'center',
-    // The package's Tab, in the same numbers, so this strip and the intake
-    // screen's tabs read as one family — minus the tab role, which these are
-    // not.
-    borderBottomWidth: 2,
-    justifyContent: 'center',
+    gap: spacing.sm,
     minHeight: 44,
     paddingHorizontal: spacing.md,
   },
-  sectionLabel: {
+  crumbSeparator: {
     fontSize: fontSizes.label,
-    fontWeight: '600',
+  },
+  section: {
+    alignItems: 'center',
+    // Linear's view tabs ("Active · Backlog · All issues"): a 24dp pill, the
+    // current one filled, the rest bare until hovered.
+    borderRadius: 999,
+    justifyContent: 'center',
+    minHeight: 24,
+    paddingHorizontal: 10,
+  },
+  sectionLabel: {
+    fontSize: fontSizes.caption,
+    fontWeight: '500',
   },
   sections: {
     flexDirection: 'row',
-    paddingHorizontal: spacing.lg,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
   },
   status: {
     flexDirection: 'row',
@@ -450,7 +467,7 @@ const styles = StyleSheet.create({
   title: {
     flexShrink: 1,
     fontSize: fontSizes.label,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   content: {
     flex: 1,

@@ -437,7 +437,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
                 <View style={styles.actions}>
                   {candidate.documentId !== undefined && mayReadDocuments ? (
                     <Button
-                      size="lg"
+                      size="sm"
                       intent="secondary"
                       onPress={() => {
                         void openSource(candidate);
@@ -450,7 +450,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
                   {mayReview && !editing ? (
                     <>
                       <Button
-                        size="lg"
+                        size="sm"
                         disabled={busy}
                         onPress={() => {
                           void review(candidate, 'accept');
@@ -460,7 +460,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
                         {busy ? 'Saving…' : 'Accept'}
                       </Button>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         disabled={busy}
                         onPress={() => {
@@ -472,7 +472,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
                         Correct
                       </Button>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         disabled={busy}
                         onPress={() => {
@@ -487,7 +487,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
                   {mayReview && editing ? (
                     <>
                       <Button
-                        size="lg"
+                        size="sm"
                         disabled={busy}
                         onPress={() => {
                           void review(candidate, 'accept', applyDrafts(candidate.payload, drafts));
@@ -497,7 +497,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
                         {busy ? 'Saving…' : 'Accept with corrections'}
                       </Button>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         disabled={busy}
                         onPress={() => {
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: spacing.xs,
-    borderWidth: 1,
+    borderWidth: 0.5,
     gap: spacing.xs / 2,
     padding: spacing.sm,
   },

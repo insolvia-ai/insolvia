@@ -389,7 +389,7 @@ export function AssetsEditor({ caseId, initialForm, onOpenCollection }: AssetsEd
                 </Text>
                 <View style={styles.rowActions}>
                   <Button
-                    size="lg"
+                    size="sm"
                     intent="secondary"
                     aria-label={`Edit asset ${index + 1}`}
                     onPress={() => {
@@ -402,7 +402,7 @@ export function AssetsEditor({ caseId, initialForm, onOpenCollection }: AssetsEd
                     Edit
                   </Button>
                   <Button
-                    size="lg"
+                    size="sm"
                     intent="secondary"
                     aria-label={`Remove asset ${index + 1}`}
                     onPress={() => void remove(row.id)}
@@ -414,7 +414,7 @@ export function AssetsEditor({ caseId, initialForm, onOpenCollection }: AssetsEd
             ))
           )}
           <Button
-            size="lg"
+            size="sm"
             onPress={() => {
               setErrors({});
               setIdentifierMessage(null);
@@ -706,10 +706,10 @@ function AssetForm({
       <AssetExemptionsPanel caseId={caseId} assetId={assetId} />
 
       <View style={styles.rowActions}>
-        <Button size="lg" disabled={saving} onPress={onSave}>
+        <Button size="sm" disabled={saving} onPress={onSave}>
           {assetId === null ? 'Save asset' : 'Save changes'}
         </Button>
-        <Button size="lg" intent="secondary" onPress={onCancel}>
+        <Button size="sm" intent="secondary" onPress={onCancel}>
           Cancel
         </Button>
       </View>
@@ -988,7 +988,7 @@ const styles = StyleSheet.create({
   rail: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   railFigure: { gap: 2, minWidth: 120 },
   railValue: { fontSize: fontSizes.body },
-  row: { borderBottomWidth: 1, gap: spacing.sm, paddingBottom: spacing.sm },
+  row: { borderBottomWidth: 0.5, gap: spacing.sm, paddingBottom: spacing.sm },
   rowActions: { flexDirection: 'row', gap: spacing.sm },
   rowSummary: { fontSize: fontSizes.body },
 });

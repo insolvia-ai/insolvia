@@ -99,11 +99,11 @@ export function AddClient({ membership }: { membership: FirmMembership }) {
       <View style={styles.actions}>
         {mayOpenCase ? (
           <>
-            <Button size="lg" disabled={saving} onPress={() => void save('case')}>
+            <Button size="sm" disabled={saving} onPress={() => void save('case')}>
               Save and start a case
             </Button>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               disabled={saving}
               onPress={() => void save('record')}
@@ -112,7 +112,7 @@ export function AddClient({ membership }: { membership: FirmMembership }) {
             </Button>
           </>
         ) : (
-          <Button size="lg" disabled={saving} onPress={() => void save('record')}>
+          <Button size="sm" disabled={saving} onPress={() => void save('record')}>
             Save client
           </Button>
         )}
@@ -144,6 +144,6 @@ export function AddClient({ membership }: { membership: FirmMembership }) {
 const styles = StyleSheet.create({
   actions: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
-  cancel: { fontSize: fontSizes.label, fontWeight: '600', lineHeight: 44 },
+  cancel: { fontSize: fontSizes.label, fontWeight: '600', lineHeight: 36 },
   status: { fontSize: fontSizes.label },
 });

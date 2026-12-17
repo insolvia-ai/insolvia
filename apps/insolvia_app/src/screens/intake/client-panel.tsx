@@ -164,7 +164,7 @@ export function LinkedClient({
           </View>
           <View style={styles.actions}>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               disabled={busy || filed}
               onPress={() => setConfirming('recopy')}
@@ -172,7 +172,7 @@ export function LinkedClient({
               Re-copy from client
             </Button>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               disabled={busy}
               onPress={() => setConfirming('update')}
@@ -214,7 +214,7 @@ export function LinkedClient({
                 'with the client record’s. What was typed here is lost.'}
           </AlertDialog.Description>
           <View style={styles.dialogActions}>
-            <Button size="lg" onPress={() => void run(confirming ?? 'recopy')}>
+            <Button size="sm" onPress={() => void run(confirming ?? 'recopy')}>
               {confirming === 'update' ? 'Update client' : 'Re-copy'}
             </Button>
             <AlertDialog.Close>Cancel</AlertDialog.Close>
@@ -379,7 +379,7 @@ export function LinkClient({ caseId, role, taken, required, onLinked }: LinkClie
         </>
       ) : null}
       <View style={styles.actions}>
-        <Button size="lg" disabled={busy} onPress={() => void link()}>
+        <Button size="sm" disabled={busy} onPress={() => void link()}>
           {choice === NEW_CLIENT ? 'Add and link client' : 'Link client'}
         </Button>
       </View>
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
   label: { fontWeight: '600' },
   line: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
   panel: {
-    borderWidth: 1,
+    borderWidth: 0.5,
     gap: spacing.sm,
     marginBottom: spacing.lg,
     padding: spacing.md,

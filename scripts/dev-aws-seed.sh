@@ -101,6 +101,12 @@ FIXTURE="$REPO_ROOT/seeds/dev.json"
 VENV_PYTHON="$API_DIR/.venv/bin/python"
 [[ -x "$VENV_PYTHON" ]] ||
   die "No API venv at $VENV_PYTHON. Run ./services/api/scripts/dev-setup.sh first."
+# The venv holds a COPY of packages/insolvia_core (requirements.txt installs
+# it by path, not editable), so in a long-lived worktree it lags the source
+# and the loader dies on an import the current core has. Refresh it; seconds.
+"$VENV_PYTHON" -m pip install -q --no-deps --force-reinstall "$REPO_ROOT/packages/insolvia_core" ||
+  die "Could not refresh insolvia_core in $VENV_PYTHON."
+share_env_files
 
 # The seeded names carry this machine's short id: the loader guards its
 # target with them and derives the seeded ids from them. Not AWS resources.
@@ -357,4 +363,5 @@ fi
   die "The local stack is not up (Postgres :5432, S3 :9000). Start ./scripts/dev-up.sh, then re-run."
 log "Loading $(basename "$FIXTURE") into the local Postgres and S3 server"
 seed
+share_env_files
 ok "Done. Sign in at http://localhost:3000 as ${ACCOUNT_EMAILS[0]}."

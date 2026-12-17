@@ -228,7 +228,7 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
                     <View style={styles.rowActions}>
                       {request.status === 'waived' ? (
                         <Button
-                          size="lg"
+                          size="sm"
                           intent="secondary"
                           disabled={busy}
                           aria-label={`Request ${request.title} again`}
@@ -238,7 +238,7 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
                         </Button>
                       ) : (
                         <Button
-                          size="lg"
+                          size="sm"
                           intent="secondary"
                           disabled={busy}
                           aria-label={`Mark ${request.title} not needed`}
@@ -249,7 +249,7 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
                       )}
                       {request.status === 'received' ? (
                         <Button
-                          size="lg"
+                          size="sm"
                           intent="secondary"
                           disabled={busy}
                           aria-label={`Ask for ${request.title} again`}
@@ -259,7 +259,7 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
                         </Button>
                       ) : null}
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         disabled={busy}
                         aria-label={`Withdraw ${request.title}`}
@@ -276,11 +276,11 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
 
           {mayChange && draft === null ? (
             <View style={styles.actions}>
-              <Button size="lg" disabled={busy} onPress={applyChecklist}>
+              <Button size="sm" disabled={busy} onPress={applyChecklist}>
                 Request the checklist
               </Button>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 disabled={busy}
                 onPress={() => {
@@ -324,10 +324,10 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
                 {errors.description ? <Field.Error match>{errors.description}</Field.Error> : null}
               </Field.Root>
               <View style={styles.actions}>
-                <Button size="lg" disabled={busy} onPress={() => void add()}>
+                <Button size="sm" disabled={busy} onPress={() => void add()}>
                   Request it
                 </Button>
-                <Button size="lg" intent="secondary" disabled={busy} onPress={() => setDraft(null)}>
+                <Button size="sm" intent="secondary" disabled={busy} onPress={() => setDraft(null)}>
                   Cancel
                 </Button>
               </View>

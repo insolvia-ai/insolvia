@@ -197,7 +197,7 @@ export function FilingCredentials({
             ) : null}
           </Field.Root>
           <View style={styles.actions}>
-            <Button size="lg" onPress={() => void enrol()} disabled={busy}>
+            <Button size="sm" onPress={() => void enrol()} disabled={busy}>
               {busy ? 'Saving…' : 'Save filing login'}
             </Button>
           </View>

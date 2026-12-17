@@ -203,18 +203,18 @@ export function CalendarScreen({ membership }: { membership: FirmMembership }) {
 
         <View style={styles.nav}>
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             aria-label="Previous"
             onPress={() => setAnchor(step(view, anchor, -1))}
           >
             ‹
           </Button>
-          <Button size="lg" intent="secondary" onPress={() => setAnchor(today())}>
+          <Button size="sm" intent="secondary" onPress={() => setAnchor(today())}>
             Today
           </Button>
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             aria-label="Next"
             onPress={() => setAnchor(step(view, anchor, 1))}
@@ -299,7 +299,7 @@ export function CalendarScreen({ membership }: { membership: FirmMembership }) {
       {mayChange ? (
         adding === null ? (
           <View style={styles.addRow}>
-            <Button size="lg" onPress={() => setAdding({ ...EMPTY_EVENT, startDate: anchor })}>
+            <Button size="sm" onPress={() => setAdding({ ...EMPTY_EVENT, startDate: anchor })}>
               Add office event
             </Button>
           </View>
@@ -487,13 +487,13 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   controlsStacked: { alignItems: 'stretch', flexDirection: 'column' },
-  dayBlock: { borderTopWidth: 1, gap: spacing.xs, paddingVertical: spacing.sm },
+  dayBlock: { borderTopWidth: 0.5, gap: spacing.xs, paddingVertical: spacing.sm },
   dayLabel: { fontSize: fontSizes.label, fontWeight: '600' },
   eventMeta: { fontSize: fontSizes.caption },
   eventRow: {
     borderLeftWidth: 2,
     gap: 2,
-    minHeight: 44,
+    minHeight: 36,
     paddingLeft: spacing.sm,
     paddingVertical: spacing.xs,
   },

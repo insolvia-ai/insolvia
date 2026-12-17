@@ -175,7 +175,7 @@ export function DocumentsNeeded({ firmName, caseId }: { firmName: string; caseId
                 ) : null}
                 {request.status !== 'waived' ? (
                   <Button
-                    size="lg"
+                    size="sm"
                     intent={request.status === 'received' ? 'secondary' : 'primary'}
                     disabled={busyId !== null}
                     aria-label={`Upload ${request.title}`}
@@ -234,6 +234,8 @@ const styles = StyleSheet.create({
     lineHeight: fontSizes.caption * 1.5,
   },
   card: {
+    // Linear's card edge: a 0.5px hairline over the package's 1px.
+    borderWidth: 0.5,
     gap: spacing.md,
     padding: spacing.lg,
   },

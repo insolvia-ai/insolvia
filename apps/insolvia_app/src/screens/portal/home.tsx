@@ -126,7 +126,7 @@ export function PortalHome() {
           'portal. If you expected one, please contact your law firm.'
         }
         actions={
-          <Button size="lg" intent="secondary" onPress={signOut} style={styles.action}>
+          <Button size="sm" intent="secondary" onPress={signOut} style={styles.action}>
             Sign out
           </Button>
         }
@@ -205,6 +205,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   card: {
+    // Linear's card edge: a 0.5px hairline over the package's 1px.
+    borderWidth: 0.5,
     gap: spacing.md,
     padding: spacing.lg,
   },

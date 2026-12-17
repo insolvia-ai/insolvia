@@ -294,7 +294,7 @@ export function FormsHub({ caseId }: { readonly caseId: string }) {
 
                 <View style={styles.actions}>
                   <Button
-                    size="lg"
+                    size="sm"
                     intent="secondary"
                     disabled={busySeries === form.series}
                     onPress={() => {
@@ -306,7 +306,7 @@ export function FormsHub({ caseId }: { readonly caseId: string }) {
                   </Button>
                   {segment !== undefined ? (
                     <Button
-                      size="lg"
+                      size="sm"
                       onPress={() => {
                         openScreen(form);
                       }}
@@ -316,7 +316,7 @@ export function FormsHub({ caseId }: { readonly caseId: string }) {
                     </Button>
                   ) : null}
                   <Button
-                    size="lg"
+                    size="sm"
                     intent="secondary"
                     onPress={() => {
                       toggleNotes(form.series);

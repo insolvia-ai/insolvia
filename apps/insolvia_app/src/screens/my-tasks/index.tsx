@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   list: { gap: spacing.md, marginTop: spacing.sm },
   row: {
     alignItems: 'flex-start',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     flexDirection: 'row',
     gap: spacing.sm,
     paddingBottom: spacing.sm,

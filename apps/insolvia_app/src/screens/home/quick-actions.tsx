@@ -88,16 +88,16 @@ export function QuickActions({ membership }: { membership: FirmMembership }) {
   return (
     <View style={styles.row}>
       {mayAddClient ? (
-        <Button size="lg" intent="secondary" onPress={() => router.push('/clients/new')}>
+        <Button size="sm" intent="secondary" onPress={() => router.push('/clients/new')}>
           Add client
         </Button>
       ) : null}
-      <Button size="lg" onPress={() => router.push('/cases/new')} disabled={!mayOpenCase}>
+      <Button size="sm" onPress={() => router.push('/cases/new')} disabled={!mayOpenCase}>
         New case
       </Button>
       {mayAddTask ? (
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           onPress={() => {
             void ensureCasesLoaded();
@@ -109,7 +109,7 @@ export function QuickActions({ membership }: { membership: FirmMembership }) {
       ) : null}
       {mayAddNote ? (
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           onPress={() => {
             void ensureCasesLoaded();
@@ -120,7 +120,7 @@ export function QuickActions({ membership }: { membership: FirmMembership }) {
         </Button>
       ) : null}
       {mayAddEvent ? (
-        <Button size="lg" intent="secondary" onPress={() => setOpen('event')}>
+        <Button size="sm" intent="secondary" onPress={() => setOpen('event')}>
           Add event
         </Button>
       ) : null}
@@ -243,7 +243,7 @@ function AddTaskDialog({
 
           <View style={styles.actions}>
             <Button
-              size="lg"
+              size="sm"
               disabled={saving || subject.trim() === ''}
               onPress={() => void save()}
             >
@@ -331,7 +331,7 @@ function AddNoteDialog({
           </Field.Root>
 
           <View style={styles.actions}>
-            <Button size="lg" disabled={saving || text.trim() === ''} onPress={() => void save()}>
+            <Button size="sm" disabled={saving || text.trim() === ''} onPress={() => void save()}>
               Add note
             </Button>
             <Dialog.Close>Cancel</Dialog.Close>

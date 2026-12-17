@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { chromeColors, fontSizes, useTheme } from '@/theme';
+import { fontSizes, useTheme } from '@/theme';
 
 export interface TileProps {
   /** One character; anything longer is cut to its first. */
@@ -10,10 +10,10 @@ export interface TileProps {
 }
 
 /**
- * A letter on a small ivory square — an IDENTITY mark: the app's own "I" at
+ * A letter on a small indigo square — an IDENTITY mark: the app's own "I" at
  * the head of the collapsed rail, the signed-in person's initial on the
- * account row. It is the favicon's tile inverted for a dark ground, with the
- * letter set in the wordmark's serif, the way `brand/icon.svg` sets the "I".
+ * account row. Linear's workspace badge: `primary` ground, `primaryText`
+ * letter, the control's small corner.
  *
  * For identities only. A row's icon is an `Icon` — a line glyph — and a
  * letter in a square was tried there first: a column of monograms read as a
@@ -30,7 +30,7 @@ export function Tile({ children, size = 24 }: TileProps) {
       style={[
         styles.tile,
         {
-          backgroundColor: chromeColors.ink,
+          backgroundColor: theme.colors.primary,
           borderRadius: theme.radii.sm,
           height: size,
           width: size,
@@ -41,11 +41,11 @@ export function Tile({ children, size = 24 }: TileProps) {
         style={[
           styles.letter,
           {
-            color: chromeColors.bg,
+            color: theme.colors.primaryText,
             fontFamily: theme.typography.wordmark,
-            // Two thirds of the square, which is where the serif's caps sit
-            // with a little air above and below at every size this is used at.
-            fontSize: Math.round(size * 0.66),
+            // Just over half the square: a sans cap is taller for its size
+            // than a serif's, and wants the air around it.
+            fontSize: Math.round(size * 0.55),
             lineHeight: size,
           },
         ]}
@@ -58,9 +58,8 @@ export function Tile({ children, size = 24 }: TileProps) {
 
 const styles = StyleSheet.create({
   letter: {
-    // 700, the wordmark's weight and the one weight of Cormorant the app
-    // loads — see brand/fonts.json.
-    fontWeight: '700',
+    // The wordmark's weight — see brand/fonts.json.
+    fontWeight: '600',
     // The scale's caption step is the floor; the size prop overrides above.
     fontSize: fontSizes.caption,
   },

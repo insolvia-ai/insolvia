@@ -269,7 +269,7 @@ export function SignerSection({ caseId }: { caseId: string }) {
                   onValueChange={setPrefillFrom}
                 />
               </Field.Root>
-              <Button size="lg" intent="secondary" onPress={useFirmDefault}>
+              <Button size="sm" intent="secondary" onPress={useFirmDefault}>
                 Use firm default
               </Button>
             </View>
@@ -388,7 +388,7 @@ export function SignerSection({ caseId }: { caseId: string }) {
             ) : null}
           </Field.Root>
 
-          <Button size="lg" disabled={saving} onPress={() => void persist()}>
+          <Button size="sm" disabled={saving} onPress={() => void persist()}>
             {records[role] === undefined ? 'Save signer' : 'Save changes'}
           </Button>
         </View>

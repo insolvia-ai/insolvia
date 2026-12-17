@@ -375,7 +375,7 @@ export function ClientRecord({
         <View style={styles.actions}>
           {mayOpenCase && !archived ? (
             <Button
-              size="lg"
+              size="sm"
               onPress={() => router.push(`/cases/new?client=${encodeURIComponent(client.id)}`)}
             >
               Start a case for this client
@@ -384,7 +384,7 @@ export function ClientRecord({
           {mayEdit && !merged ? (
             <>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 disabled={busy}
                 onPress={() => {
@@ -396,7 +396,7 @@ export function ClientRecord({
                 Edit details
               </Button>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 disabled={busy}
                 onPress={() =>
@@ -407,7 +407,7 @@ export function ClientRecord({
               </Button>
               {archived ? null : (
                 <Button
-                  size="lg"
+                  size="sm"
                   intent="secondary"
                   disabled={busy}
                   onPress={() => {
@@ -467,11 +467,11 @@ export function ClientRecord({
         <>
           <ClientForm value={editing} onChange={setEditing} errors={errors} headingLevel={3} />
           <View style={styles.actions}>
-            <Button size="lg" disabled={busy} onPress={() => void save(editing)}>
+            <Button size="sm" disabled={busy} onPress={() => void save(editing)}>
               Save changes
             </Button>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               onPress={() => {
                 setErrors({});
@@ -554,7 +554,7 @@ export function ClientRecord({
             and everything in them, are unchanged. You can restore them at any time.
           </AlertDialog.Description>
           <View style={styles.dialogActions}>
-            <Button size="lg" onPress={() => void setClientStatus('archived')}>
+            <Button size="sm" onPress={() => void setClientStatus('archived')}>
               Archive
             </Button>
             <AlertDialog.Close>Cancel</AlertDialog.Close>
@@ -575,14 +575,14 @@ const styles = StyleSheet.create({
   caseMeta: { flexGrow: 1, fontSize: fontSizes.label },
   caseRow: {
     alignItems: 'center',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     columnGap: spacing.md,
     flexDirection: 'row',
     flexWrap: 'wrap',
   },
   cases: { gap: spacing.xs },
   detail: {
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     columnGap: spacing.md,
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -595,8 +595,8 @@ const styles = StyleSheet.create({
   link: {
     fontSize: fontSizes.label,
     fontWeight: '600',
-    // 44dp, the WCAG 2.5.5 target size — a text link is no exception.
-    lineHeight: 44,
+    // 36dp, Linear's row height and above the WCAG 2.5.8 24dp target floor — a text link is no exception.
+    lineHeight: 36,
   },
   status: { fontSize: fontSizes.label },
   titleRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },

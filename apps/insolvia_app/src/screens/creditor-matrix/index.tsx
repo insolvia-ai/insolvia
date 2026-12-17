@@ -183,7 +183,7 @@ export function CreditorMatrixScreen({ caseId }: { readonly caseId: string }) {
 
       <View style={styles.actions}>
         <Button
-          size="lg"
+          size="sm"
           onPress={() => void generate()}
           disabled={generation.phase === 'running'}
           aria-label="Generate the creditor matrix for this case"

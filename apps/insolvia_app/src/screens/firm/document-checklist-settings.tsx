@@ -221,7 +221,7 @@ export function DocumentChecklistSettings({
                       ) : null}
                     </Field.Root>
                     <Button
-                      size="lg"
+                      size="sm"
                       intent="secondary"
                       disabled={busy}
                       aria-label={`Remove ${entry.title || 'this document'} from the checklist`}
@@ -249,7 +249,7 @@ export function DocumentChecklistSettings({
           {editable ? (
             <View style={styles.actions}>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 disabled={busy}
                 onPress={() =>
@@ -261,11 +261,11 @@ export function DocumentChecklistSettings({
               >
                 Add a document
               </Button>
-              <Button size="lg" onPress={() => void save()} disabled={busy}>
+              <Button size="sm" onPress={() => void save()} disabled={busy}>
                 {busy ? 'Saving…' : 'Save checklist'}
               </Button>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 disabled={busy || state.checklist.isDefault}
                 onPress={() => setConfirmReset(true)}
@@ -295,7 +295,7 @@ export function DocumentChecklistSettings({
           </AlertDialog.Description>
           <View style={styles.actions}>
             <Button
-              size="lg"
+              size="sm"
               intent="danger"
               disabled={busy}
               onPress={() => {
@@ -320,9 +320,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.xs,
   },
+  // Explanations under headings, at Linear's hint size.
   body: {
-    fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    fontSize: fontSizes.label,
+    lineHeight: 20,
   },
   caption: {
     fontSize: fontSizes.caption,

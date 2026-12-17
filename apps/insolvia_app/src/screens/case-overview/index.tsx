@@ -289,7 +289,7 @@ export function CaseOverview() {
               <View style={styles.actions}>
                 {waiting ? (
                   <Button
-                    size="lg"
+                    size="sm"
                     onPress={() => {
                       router.push(`/cases/${caseId}/extraction-review`);
                     }}
@@ -298,7 +298,7 @@ export function CaseOverview() {
                   </Button>
                 ) : null}
                 <Button
-                  size="lg"
+                  size="sm"
                   intent="secondary"
                   onPress={() => {
                     router.push(`/cases/${caseId}/packet`);
@@ -594,8 +594,8 @@ const styles = StyleSheet.create({
   alert: {
     fontSize: fontSizes.label,
     fontWeight: '600',
-    // 44dp, the WCAG 2.5.5 target size this app enforces on anything pressable.
-    lineHeight: 44,
+    // 36dp, Linear's row height and above the WCAG 2.5.8 24dp target floor this app enforces on anything pressable.
+    lineHeight: 36,
   },
   aside: {
     gap: spacing.lg,
@@ -634,7 +634,7 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
   },
   figure: {
-    borderTopWidth: 1,
+    borderTopWidth: 0.5,
     flexDirection: 'row',
     gap: spacing.md,
     justifyContent: 'space-between',
@@ -677,12 +677,12 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   section: {
-    borderWidth: 1,
+    borderWidth: 0.5,
     padding: spacing.lg,
   },
   sectionHead: {
     alignItems: 'baseline',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     flexDirection: 'row',
     // Wraps rather than crushing the meta against the title in the 300px
     // aside; on the wide main column both still sit on one line.

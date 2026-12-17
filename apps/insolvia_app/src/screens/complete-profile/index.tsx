@@ -98,7 +98,7 @@ export function CompleteProfile({ membership }: { membership: FirmMembership }) 
         </Field.Root>
 
         <View style={styles.actions}>
-          <Button size="lg" onPress={submit} disabled={saving}>
+          <Button size="sm" onPress={submit} disabled={saving}>
             {saving ? 'Saving…' : 'Continue'}
           </Button>
         </View>

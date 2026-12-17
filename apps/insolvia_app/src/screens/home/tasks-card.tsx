@@ -190,17 +190,17 @@ export function TasksCard({ membership }: { membership: FirmMembership }) {
 
 const styles = StyleSheet.create({
   body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
-  card: { borderWidth: 1, padding: spacing.lg },
+  card: { borderWidth: 0.5, padding: spacing.lg },
   expand: {
     fontSize: fontSizes.label,
     fontWeight: '600',
     marginTop: spacing.sm,
-    // 44dp, the WCAG 2.5.5 target size this app enforces.
-    lineHeight: 44,
+    // 36dp, Linear's row height and above the WCAG 2.5.8 24dp target floor this app enforces.
+    lineHeight: 36,
   },
   head: {
     alignItems: 'center',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   list: { gap: spacing.md },
   row: {
     alignItems: 'flex-start',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     flexDirection: 'row',
     gap: spacing.sm,
     paddingBottom: spacing.sm,

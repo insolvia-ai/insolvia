@@ -15,45 +15,18 @@
  */
 
 @theme {
-  --color-accent: #8a6524;
-  --color-bg: #fafaf9;
-  --color-brand: #0f0e0d;
-  --color-card: #ffffff;
-  --color-danger: #8c4a3f;
-  --color-ink: #0f0e0d;
-  --color-line: #e4e2de;
-  --color-muted: #706d66;
-  --color-primary: #1a1917;
-  --color-primary-text: #fafaf9;
-  --color-success: #3f6b52;
-  --color-surface-alt: #f1f0ed;
-  --color-warning: #8a6524;
-
-  --font-heading: 'Open Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-body: 'Open Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono:
     'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
     'Courier New', monospace;
-  --font-wordmark: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-wordmark: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --radius-none: 0px;
-  --radius-xs: 3px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
 }
 
 [data-theme='dark'] {
-  --color-accent: #c6a059;
-  --color-bg: #100f0e;
-  --color-brand: #f5f4f2;
-  --color-card: #1a1917;
-  --color-danger: #c88c80;
-  --color-ink: #f5f4f2;
-  --color-line: #2e2c29;
-  --color-muted: #9a968f;
-  --color-primary: #f5f4f2;
-  --color-primary-text: #100f0e;
-  --color-success: #7fa98d;
-  --color-surface-alt: #242220;
-  --color-warning: #c6a059;
 }

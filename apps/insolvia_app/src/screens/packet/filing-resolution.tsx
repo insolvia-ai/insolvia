@@ -310,7 +310,7 @@ function ResolutionForm({
       ) : null}
       <View style={styles.actions}>
         <Button
-          size="lg"
+          size="sm"
           intent={chosen === 'filed' ? 'primary' : 'danger'}
           disabled={
             busy || !checked || (chosen === 'filed' && (caseNumber.trim() === '' || filedAt === ''))

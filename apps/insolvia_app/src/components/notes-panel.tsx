@@ -167,13 +167,13 @@ export function NotesPanel({ caseId, notes, formSeries, onChanged }: NotesPanelP
                     </Field.Root>
                     <View style={styles.rowActions}>
                       <Button
-                        size="lg"
+                        size="sm"
                         onPress={() => void handleSaveEdit(note)}
                         disabled={busyId === note.id}
                       >
                         Save
                       </Button>
-                      <Button size="lg" intent="secondary" onPress={() => setEditingId(null)}>
+                      <Button size="sm" intent="secondary" onPress={() => setEditingId(null)}>
                         Cancel
                       </Button>
                     </View>
@@ -198,7 +198,7 @@ export function NotesPanel({ caseId, notes, formSeries, onChanged }: NotesPanelP
                       {mayEdit(note) ? (
                         <View style={styles.rowActions}>
                           <Button
-                            size="lg"
+                            size="sm"
                             intent="secondary"
                             aria-label="Edit note"
                             onPress={() => startEdit(note)}
@@ -207,7 +207,7 @@ export function NotesPanel({ caseId, notes, formSeries, onChanged }: NotesPanelP
                             Edit
                           </Button>
                           <Button
-                            size="lg"
+                            size="sm"
                             intent="secondary"
                             aria-label="Delete note"
                             onPress={() => void handleDelete(note.id)}
@@ -233,7 +233,7 @@ export function NotesPanel({ caseId, notes, formSeries, onChanged }: NotesPanelP
             <Textarea value={draft} onValueChange={setDraft} />
           </Field.Root>
           <Button
-            size="lg"
+            size="sm"
             onPress={() => void handleAdd()}
             disabled={adding || draft.trim() === ''}
           >
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   row: {
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     gap: spacing.xs,
     paddingBottom: spacing.md,
   },

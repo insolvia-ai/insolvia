@@ -1,11 +1,11 @@
-import { Button, ThemeProvider } from '@insolvia-ai/design-system';
+import { Button } from '@insolvia-ai/design-system';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Wordmark } from '@/components/wordmark';
 import { appEnvironment, buildStamp, environmentInfo } from '@/config/environment';
 import { usePortalSession } from '@/session';
-import { CHROME_THEME, chromeColors, contentMaxWidth, fontSizes, spacing, useTheme } from '@/theme';
+import { contentMaxWidth, fontSizes, spacing, useChromeColors, useTheme } from '@/theme';
 
 export interface PortalShellProps {
   children: ReactNode;
@@ -26,8 +26,9 @@ export interface PortalShellProps {
  * A TOP BAND, NOT A RAIL, because there is nothing to navigate between yet:
  * one landing screen in this PR, a questionnaire and a document checklist in
  * the next three. A rail for one destination is chrome describing nothing.
- * The band is chrome in the app's sense (`@/theme`'s `chromeColors`: dark in
- * both schemes), so a firm user and their client see the same product, and it
+ * The band is chrome in the app's sense — the scheme's `canvas`, with the
+ * content in the same inset panel `AppShell` uses — so a firm user and their
+ * client see the same product, and it
  * stays OUTSIDE the scroller as `AppShell`'s rail does — the way out never
  * scrolls away.
  *
@@ -37,19 +38,17 @@ export interface PortalShellProps {
  */
 export function PortalShell({ children }: PortalShellProps) {
   const theme = useTheme();
+  const chrome = useChromeColors();
   const { status, user, signOut } = usePortalSession();
   const env = environmentInfo(appEnvironment);
 
   return (
-    <View style={[styles.page, { backgroundColor: theme.colors.bg }]}>
+    <View style={[styles.page, { backgroundColor: chrome.bg }]}>
       <View role="banner" style={styles.band}>
         <View style={styles.identity}>
           <Wordmark onChrome />
           <Text
-            style={[
-              styles.caption,
-              { color: chromeColors.muted, fontFamily: theme.typography.body },
-            ]}
+            style={[styles.caption, { color: chrome.muted, fontFamily: theme.typography.body }]}
           >
             Client portal
           </Text>
@@ -59,41 +58,44 @@ export function PortalShell({ children }: PortalShellProps) {
             {user?.email == null ? null : (
               <Text
                 numberOfLines={1}
-                style={[
-                  styles.email,
-                  { color: chromeColors.muted, fontFamily: theme.typography.body },
-                ]}
+                style={[styles.email, { color: chrome.muted, fontFamily: theme.typography.body }]}
               >
                 {user.email}
               </Text>
             )}
-            {/* On the band, so under the chrome theme: without it a secondary
-                button paints near-black ink on the near-black band in light
-                mode — the rail's reason for the same nesting. */}
-            <ThemeProvider theme={CHROME_THEME}>
-              <Button size="lg" intent="secondary" onPress={signOut}>
-                Sign out
-              </Button>
-            </ThemeProvider>
+            <Button size="sm" intent="secondary" onPress={signOut}>
+              Sign out
+            </Button>
           </View>
         ) : null}
       </View>
 
-      <ScrollView style={styles.scrollerFrame} contentContainerStyle={styles.scroller}>
+      <ScrollView
+        style={[
+          styles.scrollerFrame,
+          {
+            backgroundColor: theme.colors.bg,
+            borderColor: theme.colors.line,
+            borderRadius: theme.radii.lg,
+            boxShadow: `0px 0.5px 1px 1px rgba(0, 0, 0, ${theme.scheme === 'dark' ? 0.3 : 0.04})`,
+          },
+        ]}
+        contentContainerStyle={styles.scroller}
+      >
         <View role="main" style={[styles.main, { maxWidth: contentMaxWidth }]}>
           {children}
         </View>
-        <View role="contentinfo" style={styles.footer}>
-          <Text
-            style={[
-              styles.footerText,
-              { color: chromeColors.muted, fontFamily: theme.typography.body },
-            ]}
-          >
-            © 2026 Insolvia · {env.label} · {env.host} · {buildStamp}
-          </Text>
-        </View>
       </ScrollView>
+      {/* The status strip on the canvas under the panel, as in AppShell —
+          never inside the scrolling page. */}
+      <View role="contentinfo" style={styles.footer}>
+        <Text
+          numberOfLines={1}
+          style={[styles.footerText, { color: chrome.muted, fontFamily: theme.typography.body }]}
+        >
+          © 2026 Insolvia · {env.label} · {env.host} · {buildStamp}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -108,12 +110,12 @@ const styles = StyleSheet.create({
   },
   band: {
     alignItems: 'center',
-    backgroundColor: chromeColors.bg,
     flexDirection: 'row',
     flexWrap: 'wrap',
     // The signed-in row holds a 48dp button; holding the same height signed
     // out keeps the page from jumping 22px down when sign-in completes.
-    minHeight: 64,
+    // Linear's top bar height.
+    minHeight: 44,
     gap: spacing.md,
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
@@ -127,10 +129,11 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.label,
   },
   footer: {
-    backgroundColor: chromeColors.bg,
-    paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    minHeight: 32,
+    paddingHorizontal: spacing.md,
   },
   footerText: {
     fontSize: fontSizes.caption,
@@ -156,7 +159,11 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   scrollerFrame: {
+    // The inset panel, as in AppShell: 8dp off the window below the band.
+    borderWidth: 0.5,
     flex: 1,
+    marginHorizontal: spacing.sm,
     minWidth: 0,
+    overflow: 'hidden',
   },
 });

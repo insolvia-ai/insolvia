@@ -34,9 +34,9 @@ export function NotFound({ location }: NotFoundProps) {
       <Text style={[styles.body, { color: theme.colors.muted, fontFamily: theme.typography.body }]}>
         Nothing lives at {location}.
       </Text>
-      {/* size="lg": the package's md is 40dp, under the 44dp target-size floor. */}
+      {/* size="sm": Linear's compact button, 32dp, above the 24dp WCAG 2.5.8 floor. */}
       <Button
-        size="lg"
+        size="sm"
         onPress={() => {
           router.replace('/');
         }}

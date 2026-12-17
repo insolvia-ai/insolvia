@@ -370,7 +370,7 @@ export function AssetExemptionsPanel({
                 }${claim.knownStatute ? '' : ' — not in the elected scheme'}`}
               </Text>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 disabled={busy}
                 aria-label={`Remove exemption ${index + 1}`}
@@ -482,7 +482,7 @@ export function AssetExemptionsPanel({
 
           <View style={styles.actions}>
             <Button
-              size="lg"
+              size="sm"
               disabled={busy || chosen === undefined}
               onPress={() => {
                 if (chosen !== undefined) void addClaim(chosen);

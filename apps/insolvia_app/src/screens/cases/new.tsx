@@ -395,10 +395,10 @@ export function NewCase({ initialClientId }: { initialClientId?: string | undefi
         )}
 
         <View style={styles.actions}>
-          {/* size="lg" (48dp): the package's md is 40dp, under the 44dp
-              WCAG 2.5.5 target-size floor this app enforces. */}
+          {/* size="sm" (32dp): Linear's compact button, above the
+              WCAG 2.5.8 24dp target-size floor. */}
           <Button
-            size="lg"
+            size="sm"
             onPress={() => void submit()}
             disabled={submitting || courts.kind !== 'ready' || clients.kind !== 'ready'}
           >
@@ -513,8 +513,8 @@ const styles = StyleSheet.create({
   cancel: {
     fontSize: fontSizes.label,
     fontWeight: '600',
-    // 44dp, the WCAG 2.5.5 target size — a text link is no exception.
-    lineHeight: 44,
+    // 36dp, Linear's row height and above the WCAG 2.5.8 24dp target floor — a text link is no exception.
+    lineHeight: 36,
   },
   chapterLabel: {
     fontSize: fontSizes.label,

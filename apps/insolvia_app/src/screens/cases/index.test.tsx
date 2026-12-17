@@ -134,7 +134,7 @@ describe('the cases screen', () => {
     });
     await screen.findByText(/Chapter 7 · Middle District of Florida/);
 
-    await userEvent.setup().press(screen.getByRole('button', { name: 'Archived' }));
+    await userEvent.setup().press(screen.getByRole('tab', { name: 'Archived' }));
 
     expect(await screen.findByText(/No archived cases/)).toBeTruthy();
     expect(

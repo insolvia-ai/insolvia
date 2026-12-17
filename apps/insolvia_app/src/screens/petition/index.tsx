@@ -281,7 +281,7 @@ export function Petition() {
               onManualChange: setManualLiabilities,
             }}
           />
-          <Button size="lg" disabled={saving} onPress={() => void persist()}>
+          <Button size="sm" disabled={saving} onPress={() => void persist()}>
             {petitionId === null ? 'Save petition' : 'Save changes'}
           </Button>
         </>

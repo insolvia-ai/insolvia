@@ -304,7 +304,7 @@ function ApprovalBody({
           <Text style={[styles.body, ink]}>{approvalSummary(approval)}</Text>
           {pending ? (
             <View style={styles.actions}>
-              <Button size="lg" intent="danger" disabled={busy} onPress={() => void cancel()}>
+              <Button size="sm" intent="danger" disabled={busy} onPress={() => void cancel()}>
                 Cancel approval
               </Button>
             </View>
@@ -398,7 +398,7 @@ function ApprovalBody({
               </Text>
             </View>
             <View style={styles.actions}>
-              <Button size="lg" disabled={busy || !agreed} onPress={() => void approve()}>
+              <Button size="sm" disabled={busy || !agreed} onPress={() => void approve()}>
                 {busy ? 'Approving…' : 'Approve filing'}
               </Button>
             </View>
@@ -411,7 +411,7 @@ function ApprovalBody({
             </Text>
             <View style={styles.actions}>
               <Button
-                size="lg"
+                size="sm"
                 disabled={busy}
                 onPress={() => void signIn(`/cases/${caseId}/packet`, { reauthenticate: true })}
               >

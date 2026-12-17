@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'flex-end',
     gap: spacing.lg,
-    borderWidth: 1,
+    borderWidth: 0.5,
     borderRadius: 8,
     padding: spacing.md,
     marginBottom: spacing.lg,

@@ -1,6 +1,6 @@
 import { ApiValidationException, permits } from '@insolvia-ai/api-client';
 import type { Address, FirmMembership, SignatureBlock } from '@insolvia-ai/api-client';
-import { Button, Field, Input } from '@insolvia-ai/design-system';
+import { Button, Input } from '@insolvia-ai/design-system';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { useApi } from '@/api/use-api';
 import { AppShell } from '@/components/app-shell';
 import { Heading } from '@/components/heading';
 import { MePanel } from '@/components/me-panel';
+import { SettingsActions, SettingsField, SettingsGroup, SettingsRow } from '@/components/settings';
 import { useSession } from '@/session';
 
 import { CourtFiling } from './filing-authorization';
@@ -78,34 +79,42 @@ export function Account({ membership }: { membership: FirmMembership }) {
     }
   };
 
-  const muted = { color: theme.colors.muted, fontFamily: theme.typography.body };
-
   return (
-    <AppShell maxContentWidth={520}>
+    // Linear's settings measure: a 640-wide column of grouped rows.
+    <AppShell maxContentWidth={640}>
       <Heading level={1}>Your account</Heading>
 
       <View style={styles.form}>
-        <Field.Root name="firstName" invalid={Boolean(fieldErrors.firstName)}>
-          <Field.Label>First name</Field.Label>
-          <Input value={firstName} onValueChange={setFirstName} autoCorrect={false} />
-          {fieldErrors.firstName ? <Field.Error match>{fieldErrors.firstName}</Field.Error> : null}
-        </Field.Root>
-
-        <Field.Root name="lastName" invalid={Boolean(fieldErrors.lastName)}>
-          <Field.Label>Last name</Field.Label>
-          <Input value={lastName} onValueChange={setLastName} autoCorrect={false} />
-          <Field.Description>
-            How your name reads to colleagues — on the firm’s directory, on cases you open, and
-            anywhere you are assigned.
-          </Field.Description>
-          {fieldErrors.lastName ? <Field.Error match>{fieldErrors.lastName}</Field.Error> : null}
-        </Field.Root>
-
-        <View style={styles.actions}>
-          <Button size="lg" onPress={submit} disabled={saving}>
-            {saving ? 'Saving…' : 'Save name'}
-          </Button>
-        </View>
+        <SettingsGroup>
+          <SettingsField name="firstName" label="First name" error={fieldErrors.firstName}>
+            <Input value={firstName} onValueChange={setFirstName} autoCorrect={false} />
+          </SettingsField>
+          <SettingsField
+            name="lastName"
+            label="Last name"
+            hint="How your name reads to colleagues — on the directory, your cases and assignments."
+            error={fieldErrors.lastName}
+          >
+            <Input value={lastName} onValueChange={setLastName} autoCorrect={false} />
+          </SettingsField>
+          {user?.email === null || user?.email === undefined ? null : (
+            <SettingsRow label="Sign-in email" hint="Your sign-in name; it can’t be changed here.">
+              <Text
+                style={[
+                  styles.value,
+                  { color: theme.colors.ink, fontFamily: theme.typography.body },
+                ]}
+              >
+                {user.email}
+              </Text>
+            </SettingsRow>
+          )}
+          <SettingsActions>
+            <Button size="sm" onPress={submit} disabled={saving}>
+              {saving ? 'Saving…' : 'Save name'}
+            </Button>
+          </SettingsActions>
+        </SettingsGroup>
 
         <SignatureBlockForm
           initial={membership.signatureBlock}
@@ -132,16 +141,6 @@ export function Account({ membership }: { membership: FirmMembership }) {
           </Text>
         )}
       </View>
-
-      <Heading level={2}>Sign-in email</Heading>
-      {user?.email === null || user?.email === undefined ? null : (
-        <Text style={[styles.body, { color: theme.colors.ink, fontFamily: theme.typography.body }]}>
-          {user.email}
-        </Text>
-      )}
-      <Text style={[styles.body, muted]}>
-        Your email address is your sign-in name and can’t be changed from here.
-      </Text>
 
       {permits(membership.permissions.events, 'view_only') ? <CalendarFeed /> : null}
 
@@ -173,7 +172,6 @@ function CalendarFeed() {
   const [feedUrl, setFeedUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const muted = { color: theme.colors.muted, fontFamily: theme.typography.body };
 
   const mint = async () => {
     setBusy(true);
@@ -213,27 +211,35 @@ function CalendarFeed() {
   return (
     <View style={styles.feed}>
       <Heading level={2}>Calendar feed</Heading>
-      <Text style={[styles.body, muted]}>
-        Subscribe your calendar application to a link that carries every event and deadline you can
-        see in Insolvia. The link is shown once; making a new one retires the old.
-      </Text>
-      {feedUrl === null ? null : (
-        <Text
-          selectable
-          accessibilityLabel="Calendar feed link"
-          style={[styles.feedUrl, { color: theme.colors.ink, fontFamily: theme.typography.mono }]}
+      <SettingsGroup>
+        <SettingsRow
+          label="Feed link"
+          hint="Every event and deadline you can see, for your calendar app. Shown once; a new link retires the old."
         >
-          {feedUrl}
-        </Text>
-      )}
-      <View style={styles.actions}>
-        <Button size="lg" onPress={() => void mint()} disabled={busy}>
-          {feedUrl === null ? 'Create feed link' : 'Make a new link'}
-        </Button>
-        <Button size="lg" intent="secondary" onPress={() => void revoke()} disabled={busy}>
-          Revoke feed link
-        </Button>
-      </View>
+          <View style={styles.actions}>
+            <Button size="sm" onPress={() => void mint()} disabled={busy}>
+              {feedUrl === null ? 'Create feed link' : 'Make a new link'}
+            </Button>
+            <Button size="sm" intent="secondary" onPress={() => void revoke()} disabled={busy}>
+              Revoke
+            </Button>
+          </View>
+        </SettingsRow>
+        {feedUrl === null ? null : (
+          <SettingsRow label="Your link" hint="Copy it now — it won’t be shown again.">
+            <Text
+              selectable
+              accessibilityLabel="Calendar feed link"
+              style={[
+                styles.feedUrl,
+                { color: theme.colors.ink, fontFamily: theme.typography.mono },
+              ]}
+            >
+              {feedUrl}
+            </Text>
+          </SettingsRow>
+        )}
+      </SettingsGroup>
       {notice === null ? null : (
         <Text
           aria-live="polite"
@@ -334,51 +340,56 @@ function SignatureBlockForm({
         The lines B101 Part 7 prints for you that do not change from case to case. The petition
         screen’s “Use firm default” copies them onto a case for you to check and save.
       </Text>
-      <Field.Root name="bar_number" invalid={Boolean(error('bar_number'))}>
-        <Field.Label>Bar number</Field.Label>
-        <Input value={block.bar_number ?? ''} onValueChange={(v) => setPart('bar_number', v)} />
-        {error('bar_number') ? <Field.Error match>{error('bar_number')}</Field.Error> : null}
-      </Field.Root>
-      <Field.Root name="bar_state" invalid={Boolean(error('bar_state'))}>
-        <Field.Label>Bar state</Field.Label>
-        <Input
-          value={block.bar_state ?? ''}
-          onValueChange={(v) => setPart('bar_state', v)}
-          autoCapitalize="characters"
-        />
-        <Field.Description>Two letters, like FL.</Field.Description>
-        {error('bar_state') ? <Field.Error match>{error('bar_state')}</Field.Error> : null}
-      </Field.Root>
-      <Field.Root name="firm_name" invalid={Boolean(error('firm_name'))}>
-        <Field.Label>Firm name on filings</Field.Label>
-        <Input value={block.firm_name ?? ''} onValueChange={(v) => setPart('firm_name', v)} />
-        <Field.Description>Leave blank to use the firm’s letterhead.</Field.Description>
-        {error('firm_name') ? <Field.Error match>{error('firm_name')}</Field.Error> : null}
-      </Field.Root>
-      {ADDRESS_PARTS.map(([part, label]) => (
-        <Field.Root key={part} name={part} invalid={Boolean(error(`address.${part}`))}>
-          <Field.Label>{`Address — ${label}`}</Field.Label>
-          <Input value={block.address?.[part] ?? ''} onValueChange={(v) => setAddress(part, v)} />
-          {error(`address.${part}`) ? (
-            <Field.Error match>{error(`address.${part}`)}</Field.Error>
-          ) : null}
-        </Field.Root>
-      ))}
-      <Field.Root name="phone" invalid={Boolean(error('phone'))}>
-        <Field.Label>Phone on filings</Field.Label>
-        <Input value={block.phone ?? ''} onValueChange={(v) => setPart('phone', v)} />
-        {error('phone') ? <Field.Error match>{error('phone')}</Field.Error> : null}
-      </Field.Root>
-      <Field.Root name="email" invalid={Boolean(error('email'))}>
-        <Field.Label>Email on filings</Field.Label>
-        <Input value={block.email ?? ''} onValueChange={(v) => setPart('email', v)} type="email" />
-        {error('email') ? <Field.Error match>{error('email')}</Field.Error> : null}
-      </Field.Root>
-      <View style={styles.actions}>
-        <Button size="lg" onPress={() => void save()} disabled={saving}>
-          {saving ? 'Saving…' : 'Save signature block'}
-        </Button>
-      </View>
+      <SettingsGroup>
+        <SettingsField name="bar_number" label="Bar number" error={error('bar_number')}>
+          <Input value={block.bar_number ?? ''} onValueChange={(v) => setPart('bar_number', v)} />
+        </SettingsField>
+        <SettingsField
+          name="bar_state"
+          label="Bar state"
+          hint="Two letters, like FL."
+          error={error('bar_state')}
+        >
+          <Input
+            value={block.bar_state ?? ''}
+            onValueChange={(v) => setPart('bar_state', v)}
+            autoCapitalize="characters"
+          />
+        </SettingsField>
+        <SettingsField
+          name="firm_name"
+          label="Firm name on filings"
+          hint="Leave blank to use the firm’s letterhead."
+          error={error('firm_name')}
+        >
+          <Input value={block.firm_name ?? ''} onValueChange={(v) => setPart('firm_name', v)} />
+        </SettingsField>
+        {ADDRESS_PARTS.map(([part, label]) => (
+          <SettingsField
+            key={part}
+            name={part}
+            label={`Address — ${label}`}
+            error={error(`address.${part}`)}
+          >
+            <Input value={block.address?.[part] ?? ''} onValueChange={(v) => setAddress(part, v)} />
+          </SettingsField>
+        ))}
+        <SettingsField name="phone" label="Phone on filings" error={error('phone')}>
+          <Input value={block.phone ?? ''} onValueChange={(v) => setPart('phone', v)} />
+        </SettingsField>
+        <SettingsField name="email" label="Email on filings" error={error('email')}>
+          <Input
+            value={block.email ?? ''}
+            onValueChange={(v) => setPart('email', v)}
+            type="email"
+          />
+        </SettingsField>
+        <SettingsActions>
+          <Button size="sm" onPress={() => void save()} disabled={saving}>
+            {saving ? 'Saving…' : 'Save signature block'}
+          </Button>
+        </SettingsActions>
+      </SettingsGroup>
     </View>
   );
 }
@@ -397,9 +408,10 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.caption,
     lineHeight: fontSizes.caption * 1.5,
   },
+  // A section's one-line explanation under its heading, Linear's hint size.
   body: {
-    fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    fontSize: fontSizes.label,
+    lineHeight: 20,
   },
   form: {
     gap: spacing.md,
@@ -408,4 +420,5 @@ const styles = StyleSheet.create({
   notice: {
     fontSize: fontSizes.label,
   },
+  value: { fontSize: fontSizes.label },
 });

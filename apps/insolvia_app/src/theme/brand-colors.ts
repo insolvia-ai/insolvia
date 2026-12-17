@@ -11,42 +11,8 @@
 // surfaces omit them for the opposite reason. See brand/colors.json.
 
 export const brandColors = {
-  light: {
-    accent: '#8A6524',
-    accentHover: '#75551E',
-    bg: '#FAFAF9',
-    brand: '#0F0E0D',
-    card: '#FFFFFF',
-    danger: '#8C4A3F',
-    ink: '#0F0E0D',
-    line: '#E4E2DE',
-    muted: '#706D66',
-    primary: '#1A1917',
-    primaryActive: '#0A0908',
-    primaryHover: '#0F0E0D',
-    primaryText: '#FAFAF9',
-    success: '#3F6B52',
-    surfaceAlt: '#F1F0ED',
-    warning: '#8A6524',
-  },
-  dark: {
-    accent: '#C6A059',
-    accentHover: '#D2B074',
-    bg: '#100F0E',
-    brand: '#F5F4F2',
-    card: '#1A1917',
-    danger: '#C88C80',
-    ink: '#F5F4F2',
-    line: '#2E2C29',
-    muted: '#9A968F',
-    primary: '#F5F4F2',
-    primaryActive: '#DAD7D2',
-    primaryHover: '#FFFFFF',
-    primaryText: '#100F0E',
-    success: '#7FA98D',
-    surfaceAlt: '#242220',
-    warning: '#C6A059',
-  },
+  light: {},
+  dark: {},
 } as const;
 
 /**
@@ -61,10 +27,10 @@ export const brandColors = {
  * `public/fonts`, declared @font-face in `public/index.html`.
  */
 export const brandFonts = {
-  heading: '"Open Sans", ui-sans-serif, system-ui, sans-serif',
-  body: '"Open Sans", ui-sans-serif, system-ui, sans-serif',
+  heading: '"Inter", ui-sans-serif, system-ui, sans-serif',
+  body: '"Inter", ui-sans-serif, system-ui, sans-serif',
   mono: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-  wordmark: '"Cormorant Garamond", Georgia, "Times New Roman", serif',
+  wordmark: '"Inter", ui-sans-serif, system-ui, sans-serif',
 } as const;
 
 /**
@@ -77,8 +43,8 @@ export const brandFonts = {
  */
 export const brandRadii = {
   none: 0,
-  xs: 3,
-  sm: 4,
-  md: 6,
-  lg: 10,
+  xs: 4,
+  sm: 6,
+  md: 8,
+  lg: 12,
 } as const;

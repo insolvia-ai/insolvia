@@ -251,12 +251,12 @@ export function ClaimSecuredPaymentPanel({
         {rowError('cure_total') ? <Field.Error match>{rowError('cure_total')}</Field.Error> : null}
       </Field.Root>
       <View style={styles.actions}>
-        <Button size="lg" intent="secondary" onPress={save}>
+        <Button size="sm" intent="secondary" onPress={save}>
           Save means-test payment
         </Button>
         {existing === undefined ? null : (
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             onPress={() => {
               setBucket(null);

@@ -48,7 +48,7 @@ export function PortalAuthCallback() {
         title="Sign-in could not be completed"
         message={failure}
         actions={
-          <Button size="lg" onPress={() => router.replace('/portal/sign-in')}>
+          <Button size="sm" onPress={() => router.replace('/portal/sign-in')}>
             Back to sign in
           </Button>
         }

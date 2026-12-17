@@ -42,7 +42,7 @@ const config: ExpoConfig = {
     // places a brand colour is written by hand — nothing here can import the
     // generated theme — so it is checked against that file on a re-brand (see
     // CLAUDE.md); the other two are public/manifest.json's pair.
-    themeColor: '#FAFAF9',
+    themeColor: '#F9F9FA',
 
     // A single-page app: one index.html plus content-hashed assets under
     // _expo/static/{js,css}. That is exactly the shape infra/modules/web_hosting

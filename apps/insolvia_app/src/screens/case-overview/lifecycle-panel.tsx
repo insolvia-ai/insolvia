@@ -268,7 +268,7 @@ export function LifecyclePanel({ colleagues }: { colleagues: readonly FirmCollea
                 The court-filing receipt is stored with the case’s documents.
               </Text>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 onPress={() => router.push(`/cases/${caseId}/documents`)}
               >
@@ -284,7 +284,7 @@ export function LifecyclePanel({ colleagues }: { colleagues: readonly FirmCollea
           {moves.map((to) => (
             <Button
               key={to}
-              size="lg"
+              size="sm"
               intent={to === 'dismissed' ? 'secondary' : 'primary'}
               disabled={busy}
               onPress={() =>
@@ -324,7 +324,7 @@ export function LifecyclePanel({ colleagues }: { colleagues: readonly FirmCollea
         {mayEdit ? (
           <View style={styles.actions}>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               disabled={busy}
               onPress={() => void save(docketChanges(), 'Docket details saved')}
@@ -371,7 +371,7 @@ export function LifecyclePanel({ colleagues }: { colleagues: readonly FirmCollea
       {mayEdit ? (
         <View style={[styles.actions, styles.matterActions]}>
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             disabled={busy}
             onPress={() => void archive(matter.archivedAt === undefined)}
@@ -379,13 +379,13 @@ export function LifecyclePanel({ colleagues }: { colleagues: readonly FirmCollea
             {matter.archivedAt === undefined ? 'Archive case' : 'Restore to working list'}
           </Button>
           {mayCopy ? (
-            <Button size="lg" intent="secondary" disabled={busy} onPress={() => void copy()}>
+            <Button size="sm" intent="secondary" disabled={busy} onPress={() => void copy()}>
               Copy to a new case
             </Button>
           ) : null}
           {mayDelete ? (
             <Button
-              size="lg"
+              size="sm"
               intent="danger"
               disabled={busy}
               onPress={() => setConfirmDelete(true)}
@@ -411,7 +411,7 @@ export function LifecyclePanel({ colleagues }: { colleagues: readonly FirmCollea
           </AlertDialog.Description>
           <View style={styles.actions}>
             <Button
-              size="lg"
+              size="sm"
               intent="danger"
               disabled={busy}
               onPress={() => {
@@ -450,13 +450,13 @@ const styles = StyleSheet.create({
   help: { fontSize: fontSizes.label, minHeight: fontSizes.label * 1.5, marginVertical: spacing.sm },
   list: { gap: spacing.sm, marginTop: spacing.sm },
   matterActions: { marginTop: spacing.lg },
-  row: { borderTopWidth: 1, gap: 2, paddingTop: spacing.sm },
+  row: { borderTopWidth: 0.5, gap: 2, paddingTop: spacing.sm },
   rowMeta: { fontSize: fontSizes.caption, lineHeight: fontSizes.caption * 1.5 },
   rowTitle: { fontSize: fontSizes.label, fontWeight: '600', lineHeight: fontSizes.label * 1.5 },
-  section: { borderWidth: 1, padding: spacing.lg },
+  section: { borderWidth: 0.5, padding: spacing.lg },
   sectionHead: {
     alignItems: 'baseline',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,

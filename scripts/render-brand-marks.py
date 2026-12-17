@@ -39,9 +39,9 @@ WHY OUTLINES AND NOT TEXT
 Every consumer of these files renders them somewhere the brand's webfont is
 not: Cognito serves the logo as an <img> from AWS's origin, and a favicon has
 no document to inherit from. A <text> element would silently fall back to
-whatever the browser has, which is never Cormorant.
+whatever the browser has, which is never Inter.
 
-The letterforms are Cormorant Garamond, SIL OFL 1.1 — the notice that ships
+The letterforms are Inter, SIL OFL 1.1 — the notice that ships
 with them is apps/insolvia_app/public/fonts/OFL.txt. OFL 1.1 §1 covers
 outlines extracted from a face, so these files are under the same terms.
 """
@@ -67,10 +67,11 @@ ROOT = Path(__file__).resolve().parent.parent
 # The decompressed face, filled in by open_face() — see the note there.
 FACE_BYTES = b""
 
-# The display face, at the weight brand/fonts.json insists on. Cormorant is
-# drawn for large sizes and thins out badly below 700 — the same reason the
-# app's Heading pins it — and a logo is the one place that matters most.
-FACE = ROOT / "apps/insolvia_app/public/fonts/cormorant-700.woff2"
+# The face brand/fonts.json names for the wordmark: Inter, the UI face, so the
+# logotype and the interface are one voice. The file is VARIABLE; open_face()
+# pins its weight axis to WEIGHT, the weight the app's <Wordmark> sets.
+FACE = ROOT / "apps/insolvia_app/public/fonts/inter-variable.woff2"
+WEIGHT = 600
 
 # The app's own letterSpacing on the wordmark, as a ratio of the em, so the
 # cut mark and the live <Wordmark> component set identically.
@@ -114,13 +115,11 @@ ICON = {
     # still resolves at the 16px favicon, where a 22% iOS radius turns the
     # tile into a blob.
     "radius": 0.12,
-    # Cap height as a fraction of the side. Cormorant's I is narrow and
-    # serifed, so it can sit larger than a sans would without crowding.
-    "cap": 0.58,
-    # Optical centring: the serifed I is symmetric, but its bounding box sits
-    # marginally high against the baseline, so the mathematical centre reads
-    # low. Nudge up by this fraction of the side.
-    "rise": 0.015,
+    # Cap height as a fraction of the side. A sans I is a bare stem, so it
+    # sits a little smaller than a serifed one did, to keep air around it.
+    "cap": 0.5,
+    # Optical centring: a sans stem is its own bounding box, so none.
+    "rise": 0.0,
     # Maskable icons are cropped to a circle of 80% width by some launchers,
     # so everything must sit inside that. Shrink the tile's content, keep the
     # ground full-bleed.
@@ -177,6 +176,10 @@ def open_face() -> TTFont:
     """
     global FACE_BYTES
     font = TTFont(FACE)
+    if "fvar" in font:
+        from fontTools.varLib.instancer import instantiateVariableFont
+
+        font = instantiateVariableFont(font, {"wght": WEIGHT})
     font.flavor = None
     buf = BytesIO()
     font.save(buf)
@@ -283,9 +286,14 @@ def raster(font: TTFont, side: int, ground: str, letter: str, inset: float = 1.0
 
 
 def write_rasters(font: TTFont) -> None:
-    colors = json.loads((ROOT / "brand/colors.json").read_text())
-    # The tile is chrome — dark in both schemes, like the case rail — so both
-    # roles come from the DARK scheme whatever the viewer's browser is doing.
+    # The package's palette with brand/colors.json layered over it — the same
+    # merge tool/brand-palette.ts makes — so an empty brand file still resolves.
+    base = json.loads((ROOT / "node_modules/@insolvia-ai/tokens/src/colors.json").read_text())
+    brand = json.loads((ROOT / "brand/colors.json").read_text())
+    colors = {mode: {**base[mode], **brand.get(mode, {})} for mode in ("light", "dark")}
+    # The tile is dark in both schemes: at 16px it sits on a browser's tab
+    # strip, which follows the OS rather than the page, so both roles come
+    # from the DARK scheme whatever the viewer's browser is doing.
     ground, letter = colors["dark"]["bg"], colors["dark"]["ink"]
 
     icons = ROOT / "apps/insolvia_app/public/icons"

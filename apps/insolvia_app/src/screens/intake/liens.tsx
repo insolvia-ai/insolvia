@@ -324,7 +324,7 @@ export function AssetLiensPanel({
       )}
       <View style={styles.actions}>
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           onPress={() => onAddSecuredClaim({ claim_class: 'secured', asset_id: assetId })}
         >
@@ -349,7 +349,7 @@ export function AssetLiensPanel({
             />
           </Field.Root>
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             disabled={chosen === null}
             onPress={() => void link()}

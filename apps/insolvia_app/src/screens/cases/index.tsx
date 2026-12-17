@@ -1,6 +1,6 @@
 import { permits } from '@insolvia-ai/api-client';
 import type { Case, FirmColleague } from '@insolvia-ai/api-client';
-import { Badge, Button, Table, Toggle, ToggleGroup } from '@insolvia-ai/design-system';
+import { Button, List, Tabs } from '@insolvia-ai/design-system';
 import { Link, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -8,9 +8,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { AppShell } from '@/components/app-shell';
-import { CASE_STATUS_INTENT, CASE_STATUS_LABEL } from '@/components/case-status';
+import { CASE_STATUS_LABEL } from '@/components/case-status';
 import { Heading } from '@/components/heading';
-import { fontSizes, spacing, useTheme } from '@/theme';
+import { fontSizes, spacing, useTheme, workspaceMaxWidth } from '@/theme';
 
 /** Which list: the working list, or the archive (issue #355). */
 type CaseView = 'working' | 'archived';
@@ -87,44 +87,43 @@ export function Cases() {
   const mayOpen = membership == null || permits(membership.permissions.cases, 'add_edit');
 
   return (
-    <AppShell>
+    // A list, so the workspace width: Linear's lists run the panel's width.
+    <AppShell maxContentWidth={workspaceMaxWidth}>
       <Heading level={1}>Your cases</Heading>
 
       {mayOpen ? (
         <View style={styles.actions}>
-          {/* size="lg" (48dp): the package's md is 40dp, under the 44dp
-              WCAG 2.5.5 target-size floor this app enforces. */}
-          <Button size="lg" onPress={() => router.push('/cases/new')}>
+          {/* size="sm" (32dp): Linear's compact button, above the
+              WCAG 2.5.8 24dp target-size floor. */}
+          <Button size="sm" onPress={() => router.push('/cases/new')}>
             New case
           </Button>
         </View>
       ) : null}
 
-      <ToggleGroup.Root
-        aria-label="Show cases"
-        value={[view]}
-        // Single-select, and never empty: pressing the pressed one again
-        // reports `[]`, which keeps the current choice.
-        onValueChange={(next) => {
-          const picked = next[0] as CaseView | undefined;
-          if (picked !== undefined) setView(picked);
-        }}
-        style={styles.toggles}
+      {/* Linear's view tabs: which slice of one list, so `Tabs`, not toggles. */}
+      <Tabs.Root
+        value={view}
+        defaultValue="working"
+        onValueChange={(next) => setView(next as CaseView)}
       >
-        <Toggle value="working">Working</Toggle>
-        <Toggle value="archived">Archived</Toggle>
-      </ToggleGroup.Root>
-
-      {list.kind === 'ready' ? (
-        <CaseList cases={list.cases} colleagues={colleagues} archived={view === 'archived'} />
-      ) : (
-        <Text
-          aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
-        >
-          {list.kind === 'loading' ? 'Loading your cases…' : list.message}
-        </Text>
-      )}
+        <Tabs.List aria-label="Show cases" style={styles.tabs}>
+          <Tabs.Tab value="working">Working</Tabs.Tab>
+          <Tabs.Tab value="archived">Archived</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value={view}>
+          {list.kind === 'ready' ? (
+            <CaseList cases={list.cases} colleagues={colleagues} archived={view === 'archived'} />
+          ) : (
+            <Text
+              aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
+              style={[styles.body, muted]}
+            >
+              {list.kind === 'loading' ? 'Loading your cases…' : list.message}
+            </Text>
+          )}
+        </Tabs.Panel>
+      </Tabs.Root>
     </AppShell>
   );
 }
@@ -156,80 +155,64 @@ function CaseList({
     );
   }
 
+  // Linear's list: one group per status, in lifecycle order, each a header bar
+  // with a count over 36dp rows that never wrap.
+  const groups = STATUS_ORDER.map((status) => ({
+    status,
+    items: cases.filter((item) => item.status === status),
+  })).filter((group) => group.items.length > 0);
+
   return (
-    /*
-      A TABLE, and one link per row.
-
-      Each row used to carry six links — intake, team, documents, packet,
-      creditor matrix, review — because `/cases/<id>` did not exist and there
-      was nothing else for a row to point at. At 44dp apiece that made a list of
-      nine cases some 2,400px of stacked navigation, and it made this screen the
-      only route into any case screen: moving from intake to documents meant
-      coming back here and finding the row again. The six now live in the case's
-      own rail (`CaseShell`), which leaves a row free to be a row.
-
-      `Table` from the design system rather than Views: its native leaf asserts
-      `table`/`row`/`columnheader`/`cell` by hand, which is exactly the wiring
-      that is easy to get wrong and impossible to see.
-    */
-    <Table.Root dense>
-      <Table.Head>
-        <Table.Row>
-          <Table.HeaderCell>Case</Table.HeaderCell>
-          <Table.HeaderCell width={90}>Chapter</Table.HeaderCell>
-          <Table.HeaderCell width={90}>District</Table.HeaderCell>
-          <Table.HeaderCell width={140}>Status</Table.HeaderCell>
-          <Table.HeaderCell width={150}>Opened</Table.HeaderCell>
-        </Table.Row>
-      </Table.Head>
-      <Table.Body>
-        {cases.map((item) => (
-          <Table.Row key={item.id}>
-            <Table.Cell>
+    <List.Root>
+      {groups.map((group) => (
+        <List.Group
+          key={group.status}
+          label={CASE_STATUS_LABEL[group.status]}
+          count={group.items.length}
+        >
+          {group.items.map((item) => (
+            <List.Item key={item.id}>
               {/*
-                The row's ONE link, and the accessible name carries the case
-                rather than repeating "Open case" nine times — WCAG 2.4.4 is
-                about a link making sense out of context. The visible text is
-                the start of that name, which is what 2.5.3 asks for.
-
-                It is a `Link` and not a pressable row because these render real
-                `<a href>`s: middle-click and open-in-new-tab are how anyone
-                works two cases at once.
+                The row's ONE link, a real `<a href>` so middle-click and
+                open-in-new-tab work; its accessible name carries the case
+                (WCAG 2.4.4) and starts with the visible text (2.5.3).
               */}
               <Link
                 href={`/cases/${item.id}`}
                 aria-label={`Chapter ${item.chapter} case in ${item.district}, opened ${item.createdAt.slice(0, 10)} by ${openedBy(item.createdBy)}`}
+                numberOfLines={1}
                 style={[
                   styles.caseLink,
-                  { color: theme.colors.primary, fontFamily: theme.typography.body },
+                  { color: theme.colors.ink, fontFamily: theme.typography.body },
                 ]}
               >
                 Chapter {item.chapter} · {item.district}
               </Link>
-            </Table.Cell>
-            <Table.Cell width={90}>{String(item.chapter)}</Table.Cell>
-            <Table.Cell width={90}>{item.district}</Table.Cell>
-            <Table.Cell width={140}>
-              <Badge intent={CASE_STATUS_INTENT[item.status]} size="sm">
-                {CASE_STATUS_LABEL[item.status]}
-              </Badge>
-            </Table.Cell>
-            <Table.Cell width={150}>
-              <Text style={[styles.caseMeta, muted]}>
-                {item.createdAt.slice(0, 10)}
-                {'\n'}
-                {openedBy(item.createdBy)}
-              </Text>
-            </Table.Cell>
-          </Table.Row>
-        ))}
-      </Table.Body>
-    </Table.Root>
+              <List.Trailing>
+                <List.Meta>
+                  {item.createdAt.slice(0, 10)} · {openedBy(item.createdBy)}
+                </List.Meta>
+              </List.Trailing>
+            </List.Item>
+          ))}
+        </List.Group>
+      ))}
+    </List.Root>
   );
 }
 
+/** The lifecycle, in the order a case moves through it. */
+const STATUS_ORDER: readonly Case['status'][] = [
+  'intake',
+  'ready_to_file',
+  'filed',
+  'discharged',
+  'dismissed',
+  'closed',
+];
+
 const styles = StyleSheet.create({
-  toggles: { alignSelf: 'flex-start', marginBottom: spacing.md },
+  tabs: { marginBottom: spacing.md },
   actions: {
     flexDirection: 'row',
     marginTop: spacing.xs,
@@ -239,13 +222,12 @@ const styles = StyleSheet.create({
     lineHeight: fontSizes.body * 1.5,
   },
   caseLink: {
+    flex: 1,
     fontSize: fontSizes.label,
-    fontWeight: '600',
-    // 44dp, the WCAG 2.5.5 target size this app enforces on anything
-    // pressable — a text link is no exception.
-    lineHeight: 44,
-  },
-  caseMeta: {
-    fontSize: fontSizes.caption,
+    // Linear's row title: 13/500 in ink — a row, not a blue link.
+    fontWeight: '500',
+    // The row's 36dp, so the whole row height is the link's target.
+    lineHeight: 36,
+    minWidth: 0,
   },
 });

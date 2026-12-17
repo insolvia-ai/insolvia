@@ -11,7 +11,7 @@ Two layers — a shared base plus thin per-package scripts:
 |---|---|---|
 | `scripts/dev-setup.sh` | Shared base (all packages) | Terraform, tflint, AWS CLI, jq, Node.js (>= 24), Watchman, Python 3.12 (+ Docker check), **the root npm workspace** (the pre-commit hook runs `prettier`/`eslint` from it), **and the agent skills in `.agents/skills/`** — installed from `skills-lock.json`, not committed (see below) |
 | `scripts/dev-skills.sh` | Agent skills (all checkouts, **worktrees included**) | Makes the skills in `skills-lock.json` present in THIS checkout — both halves: the files under `.agents/skills/` and the `.claude/skills/<name>` symlinks that are what actually make an agent see them. In a **git worktree** it symlinks them from the primary checkout (offline, instant, and it leaves `skills-lock.json` alone); elsewhere, or when the primary has nothing to link, it installs from the network. `--link` never touches the network, `--install` forces a fresh install, `--check` reports. Every mode but `--check` also deletes skills the lock no longer lists, so removing an entry uninstalls it everywhere. Called by `dev-setup.sh` and by the `SessionStart` hook, so a new worktree repairs itself |
-| `scripts/dev-env-files.sh` | Per-machine `.env` files (**worktrees**) | Makes the four gitignored env files `dev-aws-setup.sh` writes (`services/{api,admin,mcp}/.env`, `apps/insolvia_app/.env`) present in THIS checkout. In a **git worktree** it symlinks them from the primary checkout — a link, not a copy, so a re-provision in the primary is seen at once; in the primary it only reports. The list is read from the anchored `/<path>/.env` lines in `.gitignore`, which is where a new one is declared. `--link` (default) never overwrites a real file, `--check` reports. Run by the `SessionStart` hook, so a new worktree repairs itself |
+| `scripts/dev-env-files.sh` | Per-machine `.env` files (**worktrees**) | Makes the four gitignored env files `dev-aws-setup.sh` writes (`services/{api,admin,mcp}/.env`, `apps/insolvia_app/.env`) present in THIS checkout. In a **git worktree** it symlinks them from the primary checkout — a link, not a copy, so a re-provision in the primary is seen at once; in the primary it only reports. The list is read from the anchored `/<path>/.env` lines in `.gitignore`, which is where a new one is declared. `--link` (default) also hands the primary any file only this worktree has (moved there, linked back) and relinks a real file identical to the primary's; one that differs is left and reported. `--check` reports. Run by the `SessionStart` hook, so a new worktree repairs itself |
 | `scripts/dev-up.sh` | Whole system | Brings the API, mailer, app and marketing site up together in one terminal by delegating to each area's own `dev-up.sh` (the mailer's from a sibling insolvia-services checkout — skipped, with the API recording mail in memory, when there is none); prefixed logs, and one Ctrl-C that runs every `dev-down.sh`. Takes no arguments — to run one part, run that part's own script |
 | `scripts/dev-down.sh` | Whole system | Stops everything `dev-up.sh` starts — containers included — for when Ctrl-C never got the chance: a closed terminal, a killed process, or a stack started from **another checkout** (ports and compose project names are machine-global, so one machine runs one stack). Delegates to each area's `dev-down.sh`; idempotent, and also what `dev-up.sh`'s own Ctrl-C trap runs |
 | `scripts/github-packages-auth.sh` | Shared base (npm consumers) | Ensures a `read:packages` token is available as `NODE_AUTH_TOKEN` so `npm ci` can install `@insolvia-ai/design-system` from GitHub Packages. Reuses the current `gh` token when it already can; only starts `gh auth refresh` (a browser login) when there is a terminal to finish it in |
@@ -86,7 +86,14 @@ skills one: the app's dev server boots with no Cognito domain and shows
 "Sign-in is not configured", and `dev-up.sh` refuses to start the API. The
 same `SessionStart` hook runs `dev-env-files.sh --link`, which symlinks each
 file from the primary checkout — a link, not a copy, so a re-provision there
-is seen here at once. By hand:
+is seen here at once. It also works the other way: `dev-aws-seed.sh` and
+`dev-aws-setup.sh` run it before and after they write, and write *through*
+the links, so provisioning from a worktree lands in the primary checkout,
+where every later worktree finds it. (Before this, a seed run in a worktree
+left the files there alone, and the next worktree's API answered every
+request 401 "not configured".) `dev-aws-seed.sh` also reinstalls
+`packages/insolvia_core` into the API venv first, because that venv holds a
+copy that goes stale in a long-lived worktree. By hand:
 
 ```bash
 ./scripts/dev-env-files.sh --link

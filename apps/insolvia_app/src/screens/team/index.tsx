@@ -127,7 +127,7 @@ export function Team({ caseId, membership }: { caseId: string; membership: FirmM
                   </Text>
                   {mayChange ? (
                     <Button
-                      size="lg"
+                      size="sm"
                       intent="secondary"
                       disabled={busy}
                       /* The name says WHO, not just "Remove" — a list of
@@ -169,7 +169,7 @@ export function Team({ caseId, membership }: { caseId: string; membership: FirmM
                         </Text>
                         <Text style={[styles.meta, muted]}>{colleague.role}</Text>
                         <Button
-                          size="lg"
+                          size="sm"
                           disabled={busy}
                           aria-label={`Add ${colleague.displayName} to this case`}
                           onPress={() =>

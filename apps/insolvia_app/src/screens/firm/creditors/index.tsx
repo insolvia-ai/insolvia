@@ -254,7 +254,7 @@ export function CreditorLibrary({ membership }: { membership: FirmMembership }) 
                   {mayChange ? (
                     <View style={styles.rowActions}>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         aria-label={`Edit ${creditor.name}`}
                         onPress={() => {
@@ -266,7 +266,7 @@ export function CreditorLibrary({ membership }: { membership: FirmMembership }) 
                         Edit
                       </Button>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         aria-label={`Remove ${creditor.name}`}
                         onPress={() => void remove(creditor.id)}
@@ -281,7 +281,7 @@ export function CreditorLibrary({ membership }: { membership: FirmMembership }) 
           )}
           {mayChange ? (
             <Button
-              size="lg"
+              size="sm"
               onPress={() => {
                 setErrors({});
                 setStatus('');
@@ -407,10 +407,10 @@ function CreditorForm({
       </Field.Root>
 
       <View style={styles.rowActions}>
-        <Button size="lg" disabled={saving} onPress={onSave}>
+        <Button size="sm" disabled={saving} onPress={onSave}>
           {mode.id === null ? 'Save creditor' : 'Save changes'}
         </Button>
-        <Button size="lg" intent="secondary" onPress={onCancel}>
+        <Button size="sm" intent="secondary" onPress={onCancel}>
           Cancel
         </Button>
       </View>
@@ -425,7 +425,7 @@ const styles = StyleSheet.create({
   form: { gap: spacing.md, marginTop: spacing.sm },
   help: { fontSize: fontSizes.label },
   list: { gap: spacing.md },
-  row: { borderBottomWidth: 1, gap: spacing.sm, paddingBottom: spacing.sm },
+  row: { borderBottomWidth: 0.5, gap: spacing.sm, paddingBottom: spacing.sm },
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   rowSummary: { fontSize: fontSizes.body },
 });

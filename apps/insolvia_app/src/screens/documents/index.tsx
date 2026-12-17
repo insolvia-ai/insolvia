@@ -309,10 +309,10 @@ export function Documents({ caseId }: { readonly caseId: string }) {
             the file input itself is created off-screen by `pickFile`. A bare
             <input type="file"> would take its accessible name from the browser
             ("Choose file"), which says nothing about which file or what for.
-            size="lg" (48dp) clears the 44dp WCAG 2.5.5 target-size floor.
+            size="sm" (32dp) clears the 24dp WCAG 2.5.8 target-size floor.
           */}
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             onPress={choose}
             aria-label="Choose a file to upload to this case"
@@ -350,7 +350,7 @@ export function Documents({ caseId }: { readonly caseId: string }) {
 
         <View style={styles.actions}>
           <Button
-            size="lg"
+            size="sm"
             onPress={upload}
             disabled={picked === null || uploading || fileRejected}
             aria-label={picked === null ? 'Upload the chosen file' : `Upload ${picked.name}`}
@@ -412,7 +412,7 @@ export function Documents({ caseId }: { readonly caseId: string }) {
             cannot be restored from here.
           </AlertDialog.Description>
           <View style={styles.dialogActions}>
-            <Button size="lg" onPress={confirmDelete}>
+            <Button size="sm" onPress={confirmDelete}>
               Delete document
             </Button>
             <AlertDialog.Close>Keep it</AlertDialog.Close>
@@ -521,7 +521,7 @@ function DocumentRow({
         */}
         {pending ? null : (
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             disabled={busy}
             onPress={() => onDownload(entry)}
@@ -531,7 +531,7 @@ function DocumentRow({
           </Button>
         )}
         <Button
-          size="lg"
+          size="sm"
           intent="ghost"
           disabled={busy}
           onPress={() => onDelete(entry)}

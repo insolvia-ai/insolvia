@@ -177,16 +177,16 @@ export function EventsCard({ membership }: { membership: FirmMembership }) {
 
 const styles = StyleSheet.create({
   body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
-  card: { borderWidth: 1, padding: spacing.lg },
+  card: { borderWidth: 0.5, padding: spacing.lg },
   expand: {
     fontSize: fontSizes.label,
     fontWeight: '600',
-    lineHeight: 44,
+    lineHeight: 36,
     marginTop: spacing.sm,
   },
   head: {
     alignItems: 'center',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   list: { gap: spacing.xs, marginTop: spacing.sm },
-  row: { borderBottomWidth: 1, gap: 2, minHeight: 44, paddingVertical: spacing.xs },
+  row: { borderBottomWidth: 0.5, gap: 2, minHeight: 36, paddingVertical: spacing.xs },
   rowMeta: { fontSize: fontSizes.caption },
   rowTitle: { fontSize: fontSizes.body },
   title: { flexShrink: 0 },

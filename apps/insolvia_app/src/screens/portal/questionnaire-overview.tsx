@@ -69,7 +69,7 @@ export function QuestionnaireOverview({ firmName, caseId }: { firmName: string; 
           </View>
           {state.questionnaire.sections.length === 0 ? null : (
             <Button
-              size="lg"
+              size="sm"
               style={styles.start}
               onPress={() => router.push('/portal/questionnaire')}
             >
@@ -97,6 +97,8 @@ const styles = StyleSheet.create({
     lineHeight: fontSizes.body * 1.5,
   },
   card: {
+    // Linear's card edge: a 0.5px hairline over the package's 1px.
+    borderWidth: 0.5,
     gap: spacing.md,
     padding: spacing.lg,
   },

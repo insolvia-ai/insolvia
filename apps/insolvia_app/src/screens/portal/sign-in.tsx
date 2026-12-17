@@ -70,9 +70,9 @@ export function PortalSignIn() {
       <Text style={[styles.body, muted]}>
         You will be taken to Insolvia&apos;s secure sign-in page, then brought straight back here.
       </Text>
-      {/* size="lg" for the 44dp target floor; the visible text is the name
+      {/* size="sm" (32dp), above the 24dp target floor; the visible text is the name
           the e2e flow matches on. */}
-      <Button size="lg" onPress={() => void signIn(requestedReturnTo)} style={styles.action}>
+      <Button size="sm" onPress={() => void signIn(requestedReturnTo)} style={styles.action}>
         Sign in
       </Button>
       {error === null ? null : (

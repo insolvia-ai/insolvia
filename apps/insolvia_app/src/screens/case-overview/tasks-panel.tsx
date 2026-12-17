@@ -301,7 +301,7 @@ export function TasksPanel({ caseId }: { caseId: string }) {
                   {mayChange ? (
                     <View style={styles.rowActions}>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         aria-label={`Edit ${task.subject}`}
                         onPress={() => {
@@ -313,7 +313,7 @@ export function TasksPanel({ caseId }: { caseId: string }) {
                         Edit
                       </Button>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         aria-label={`Remove ${task.subject}`}
                         onPress={() => void remove(task.id)}
@@ -328,7 +328,7 @@ export function TasksPanel({ caseId }: { caseId: string }) {
           )}
           {mayChange ? (
             <Button
-              size="lg"
+              size="sm"
               onPress={() => {
                 setErrors({});
                 setStatus('');
@@ -439,10 +439,10 @@ function TaskForm({
       </Field.Root>
 
       <View style={styles.rowActions}>
-        <Button size="lg" disabled={saving} onPress={onSave}>
+        <Button size="sm" disabled={saving} onPress={onSave}>
           {mode.id === null ? 'Add task' : 'Save changes'}
         </Button>
-        <Button size="lg" intent="secondary" onPress={onCancel}>
+        <Button size="sm" intent="secondary" onPress={onCancel}>
           Cancel
         </Button>
       </View>
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
   body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
   form: { gap: spacing.md, marginTop: spacing.sm },
   head: {
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     marginBottom: spacing.md,
     paddingBottom: spacing.md,
   },
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
   list: { gap: spacing.md },
   row: {
     alignItems: 'flex-start',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     flexDirection: 'row',
     gap: spacing.sm,
     paddingBottom: spacing.sm,
@@ -473,6 +473,6 @@ const styles = StyleSheet.create({
   rowMetaText: { fontSize: fontSizes.caption },
   rowSubject: { fontSize: fontSizes.body },
   rowSubjectDone: { textDecorationLine: 'line-through' },
-  section: { borderWidth: 1, marginTop: spacing.lg, padding: spacing.lg },
+  section: { borderWidth: 0.5, marginTop: spacing.lg, padding: spacing.lg },
   title: { flexShrink: 0 },
 });

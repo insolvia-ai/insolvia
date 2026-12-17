@@ -1,18 +1,10 @@
 import { permits } from '@insolvia-ai/api-client';
-import { Sidebar, ThemeProvider, useSidebar } from '@insolvia-ai/design-system';
+import { Sidebar, useSidebar } from '@insolvia-ai/design-system';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Link, usePathname, useRouter } from 'expo-router';
 import type { ExternalPathString } from 'expo-router';
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { useMembership } from '@/api/me';
 import { AccountMenu } from '@/components/account-menu';
@@ -23,12 +15,11 @@ import { Wordmark } from '@/components/wordmark';
 import { appEnvironment, buildStamp, environmentInfo, marketingUrl } from '@/config/environment';
 import { persistentStore, readFrom, writeTo } from '@/platform/browser';
 import {
-  CHROME_THEME,
-  chromeColors,
   contentMaxWidth,
   fontSizes,
   railBreakpoint,
   spacing,
+  useChromeColors,
   useTheme,
 } from '@/theme';
 
@@ -114,26 +105,12 @@ export interface AppShellProps {
  * here, and {@link AccountMenu} is controlled.
  */
 /**
- * THE RAIL AND THE FOOTER ARE ALWAYS DARK, in both colour schemes — they are
- * chrome, not page content, and `@/theme`'s `chromeColors` owns why. The
- * footer closes the document with a band that reads as the edge of the
- * product rather than as more page.
+ * LINEAR'S FRAME: the sidenav sits on the scheme's `canvas`, and the content
+ * sits in an INSET PANEL beside it — `bg`, a 12dp corner, a hairline and a
+ * soft shadow, 8dp off the window's edges — read off Linear's own `<main>`
+ * (2026-12-16). Both follow the colour scheme; `useChromeColors()` owns the
+ * sidenav's palette. The footer closes the panel in muted caption type.
  */
-/**
- * THE "I" TILE, served from `public/` rather than imported.
- *
- * It is a GENERATED mark — `brand/icon.svg` cut from the display face, coloured
- * by `npm run tokens`, gated by `npm run tokens:check`. Inlining its path data
- * into this component would fork a generated artifact, which is exactly what
- * "never hand-edit a mark" forbids, and the drift check could not see the copy.
- *
- * Its ground is the dark chrome colour, which is the SAME colour the footer
- * band uses, so the rounded square disappears into the band and what reads is
- * the ivory letterform on black. That is not a happy accident to rely on
- * blindly, but it is stable by construction: both resolve from the dark
- * scheme's roles in `brand/colors.json`, so a brand change moves them together.
- */
-const FOOTER_MARK = '/favicon.svg';
 
 /** Where the rail remembers whether it was collapsed. */
 const NAV_STORAGE_KEY = 'insolvia.nav';
@@ -159,6 +136,7 @@ export function AppShell({
   frame = 'document',
 }: AppShellProps) {
   const theme = useTheme();
+  const chrome = useChromeColors();
   const membership = useMembership();
   const router = useRouter();
   const pathname = usePathname();
@@ -186,7 +164,7 @@ export function AppShell({
 
   const footerLink = [
     styles.footerLinkText,
-    { color: chromeColors.ink, fontFamily: theme.typography.body },
+    { color: chrome.muted, fontFamily: theme.typography.body },
   ];
 
   const primary: ReadonlyArray<{
@@ -205,7 +183,7 @@ export function AppShell({
   ];
 
   return (
-    <View style={[styles.page, { backgroundColor: theme.colors.bg }]}>
+    <View style={[styles.page, { backgroundColor: chrome.bg }]}>
       {/* Above `main` in paint order, so a press anywhere on the page closes
           the menu. Hidden from assistive tech: it is a mouse affordance;
           Escape is the menu's own, at document level, with focus handed back
@@ -227,151 +205,139 @@ export function AppShell({
         />
       ) : null}
 
-      {/* THE RAIL IS CHROME, dark in both schemes — as dark as the footer,
-          which set the colour. The package's leaves in it run under the
-          pinned chrome theme, and everything the app draws on it takes
-          `chromeColors`. The one exception is the account row's avatar and
-          menu, which follow the scheme, and say why. */}
-      <ThemeProvider theme={CHROME_THEME}>
-        <Sidebar.Root
-          collapsed={collapsed}
-          onCollapsedChange={(next) => {
-            setCollapsed(next);
-            writeTo(persistentStore(), NAV_STORAGE_KEY, next ? 'collapsed' : 'expanded');
-          }}
-          style={[
-            styles.rail,
-            { backgroundColor: chromeColors.bg, borderRightColor: chromeColors.line },
-          ]}
-        >
-          {/* Expanded, the wordmark leads and the toggle sits at the far edge
+      {/* THE SIDENAV sits on the scheme's `canvas` with no border of its own:
+          the inset panel's hairline is the only edge between them, as in
+          Linear. Everything drawn on it takes `useChromeColors()`. */}
+      <Sidebar.Root
+        collapsed={collapsed}
+        onCollapsedChange={(next) => {
+          setCollapsed(next);
+          writeTo(persistentStore(), NAV_STORAGE_KEY, next ? 'collapsed' : 'expanded');
+        }}
+        style={[
+          styles.rail,
+          // Linear's --sidebar-width when expanded; the package's own width
+          // collapsed.
+          collapsed ? null : styles.railExpanded,
+          { backgroundColor: chrome.bg },
+        ]}
+      >
+        {/* Expanded, the wordmark leads and the toggle sits at the far edge
               of the same row — a panel glyph, the shape of the thing it
-              moves. Collapsed, the head is the mark alone — the "I" in the
-              wordmark's serif on an ivory tile, the favicon inverted for the
-              dark ground — centred in the strip, with the toggle under it. */}
-          {collapsed ? (
-            <View style={styles.headCollapsed}>
-              {/* Named, because collapsed this IS the wordmark: the same name
+              moves. Collapsed, the head is the mark alone — the "I" on the
+              indigo tile — centred in the strip, with the toggle under it. */}
+        {collapsed ? (
+          <View style={styles.headCollapsed}>
+            {/* Named, because collapsed this IS the wordmark: the same name
                   the expanded head announces, on the tile that stands in. */}
-              <View accessible aria-label="Insolvia" role="img">
-                <Tile size={32}>I</Tile>
-              </View>
+            <View accessible aria-label="Insolvia" role="img">
+              <Tile size={32}>I</Tile>
+            </View>
+            <RailToggle />
+          </View>
+        ) : (
+          <Sidebar.Head>
+            <Wordmark onChrome />
+            <View style={styles.headToggle}>
               <RailToggle />
             </View>
-          ) : (
-            <Sidebar.Head>
-              <Wordmark onChrome />
-              <View style={styles.headToggle}>
-                <RailToggle />
-              </View>
-            </Sidebar.Head>
-          )}
+          </Sidebar.Head>
+        )}
 
-          {/* NAMED, and named something other than the package's default:
+        {/* NAMED, and named something other than the package's default:
               `Sidebar.Nav` emits `role="navigation"`, a landmark, and a screen
               reader lists landmarks by name. */}
-          <Sidebar.Nav label="Primary">
-            {primary.map((entry) =>
-              entry.show ? (
-                <RailItem
-                  key={entry.href}
-                  label={entry.label}
-                  icon={entry.icon}
-                  // A section's pages are the section: `/clients/<id>` and
-                  // `/clients/new` light Clients. `/` is only ever itself.
-                  active={
-                    pathname === entry.href ||
-                    (entry.href !== '/' && pathname.startsWith(`${entry.href}/`))
-                  }
-                  collapsed={collapsed}
-                  onPress={() => {
-                    router.push(entry.href);
-                  }}
-                />
-              ) : null,
-            )}
-          </Sidebar.Nav>
+        <Sidebar.Nav label="Primary">
+          {primary.map((entry) =>
+            entry.show ? (
+              <RailItem
+                key={entry.href}
+                label={entry.label}
+                icon={entry.icon}
+                // A section's pages are the section: `/clients/<id>` and
+                // `/clients/new` light Clients. `/` is only ever itself.
+                active={
+                  pathname === entry.href ||
+                  (entry.href !== '/' && pathname.startsWith(`${entry.href}/`))
+                }
+                collapsed={collapsed}
+                onPress={() => {
+                  router.push(entry.href);
+                }}
+              />
+            ) : null,
+          )}
+        </Sidebar.Nav>
 
-          {/* The package's footer pads its own edge and a row inside pads
+        {/* The package's footer pads its own edge and a row inside pads
               again; dropping the footer's pad lands the account row on the
               rail's one left edge, with every item above it. */}
-          <Sidebar.Footer style={styles.railFooter}>
-            <AccountMenu open={menuOpen} onOpenChange={setMenuOpen} collapsed={collapsed} />
-          </Sidebar.Footer>
-        </Sidebar.Root>
-      </ThemeProvider>
+        <Sidebar.Footer style={styles.railFooter}>
+          <AccountMenu open={menuOpen} onOpenChange={setMenuOpen} collapsed={collapsed} />
+        </Sidebar.Footer>
+      </Sidebar.Root>
 
-      {/* ONE SCROLLER FOR THE PAGE, holding `main` and the footer as SIBLINGS,
-          beside the rail rather than under a header. The footer flows after
-          the content and leaves the viewport on a long page, which is what a
-          footer is for; the rail stays put, because it carries the way out.
-
-          A `contentinfo` landmark nested inside `main` is invalid ARIA, and
-          the landmarks are this component's whole reason for existing — so
-          the two are siblings here, both top-level. */}
-      <ScrollView style={styles.scrollerFrame} contentContainerStyle={styles.scroller}>
-        <View
-          role="main"
-          style={
-            frame === 'workspace'
-              ? styles.workspaceContent
-              : [styles.mainContent, { maxWidth: maxContentWidth }]
-          }
+      {/* THE PANEL AND THE STATUS STRIP, stacked beside the rail. The panel
+          is the one scroller and holds `main` alone; the footer is NOT in it.
+          As in Linear, the only chrome below the content is a thin strip on
+          the canvas under the panel — here the two outbound links and the
+          build stamp — so it never scrolls away and never reads as page.
+          `main` and `contentinfo` stay sibling landmarks. */}
+      <View style={styles.column}>
+        <ScrollView
+          style={[
+            styles.scrollerFrame,
+            {
+              backgroundColor: theme.colors.bg,
+              borderColor: theme.colors.line,
+              borderRadius: theme.radii.lg,
+              // Linear's panel shadow: lch(0 0 0 / 0.3) in dark; a light
+              // scheme needs a tenth of that to read as the same lift.
+              boxShadow: `0px 0.5px 1px 1px rgba(0, 0, 0, ${theme.scheme === 'dark' ? 0.3 : 0.04})`,
+            },
+          ]}
+          contentContainerStyle={styles.scroller}
         >
-          {children}
-        </View>
+          <View
+            role="main"
+            style={
+              frame === 'workspace'
+                ? styles.workspaceContent
+                : [styles.mainContent, { maxWidth: maxContentWidth }]
+            }
+          >
+            {children}
+          </View>
+        </ScrollView>
 
         <View role="contentinfo" style={styles.footer}>
-          {/* Decorative: the build stamp below already names Insolvia in text,
-              so announcing the mark too would read the identity twice. */}
-          {/* ONE ROW, LEFT-ALIGNED: the mark, then the links beside it, then
-              the stamp underneath on the same left edge. The links used to be
-              a column pushed to the far right of a 2000px band, opposite the
-              mark — two things that belong together, a page-width apart, with
-              nothing between them to explain the distance. Two links are not
-              a column; they sit where the eye already is. */}
-          <View style={styles.footerTop}>
-            <Image alt="" source={{ uri: FOOTER_MARK }} style={styles.footerMark} />
-
-            <View style={styles.footerLinks}>
-              {/* expo-router `Link`s rather than the design system's `Footer.Link`:
+          {/* expo-router `Link`s rather than the design system's `Footer.Link`:
               that part is a Pressable with `accessibilityRole="link"`, which
               react-native-web renders as `<div role="link">` — no href, so no
               middle-click and no open-in-new-tab. These leave the app, so a
               real anchor matters more than the shared styling.
 
-              THE CASTS ARE LOAD-BEARING, and not a way around a type error.
-              `Href` is expo-router's union of this app's OWN routes, generated
-              into `.expo/types/router.d.ts` — which only the dev server writes,
-              and which CI therefore never has. So `typecheck` passed in CI and
-              failed on any machine that had run the app, on two links that were
-              always correct: an absolute marketing URL is an external
-              destination and can never be a member of that union.
-              `ExternalPathString` is the arm expo-router provides to say so. */}
-              <Link
-                href={`${marketingUrl(env.name)}/privacy` as ExternalPathString}
-                style={footerLink}
-              >
-                Privacy
-              </Link>
-              <Link href={marketingUrl(env.name) as ExternalPathString} style={footerLink}>
-                Get help
-              </Link>
-            </View>
-          </View>
-          {/* THE BUILD STAMP, and the honest home for what the home screen used
-            to say in prose. It is what a customer reads back over a call: which
-            environment they are on, and exactly which bundle. */}
+              THE CASTS ARE LOAD-BEARING. `Href` is expo-router's union of this
+              app's OWN routes, generated only by the dev server, so an absolute
+              marketing URL can never be a member; `ExternalPathString` is the
+              arm expo-router provides to say so. */}
+          <Link href={`${marketingUrl(env.name)}/privacy` as ExternalPathString} style={footerLink}>
+            Privacy
+          </Link>
+          <Link href={marketingUrl(env.name) as ExternalPathString} style={footerLink}>
+            Get help
+          </Link>
+          {/* THE BUILD STAMP: what a customer reads back over a call — which
+              environment they are on, and exactly which bundle. Pushed to the
+              strip's far edge, where Linear keeps its own status items. */}
           <Text
-            style={[
-              styles.footerText,
-              { color: chromeColors.muted, fontFamily: theme.typography.body },
-            ]}
+            numberOfLines={1}
+            style={[styles.footerText, { color: chrome.muted, fontFamily: theme.typography.body }]}
           >
             © 2026 Insolvia · {env.label} · {env.host} · {buildStamp}
           </Text>
         </View>
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -380,7 +346,7 @@ export function AppShell({
  * The rail's collapse control: a panel glyph — a small outlined rectangle
  * with its left third marked off, the shape of the rail it moves — drawn
  * with Views rather than a character, because no font's glyph for it lines
- * up with the Open Sans beside it and the app ships no icon set.
+ * up with the Inter beside it and the app ships no icon set.
  *
  * The app's own rather than the package's `Sidebar.Toggle` for the glyph
  * alone; the state, the toggle and the nav id it points `aria-controls` at
@@ -390,6 +356,7 @@ export function AppShell({
 function RailToggle() {
   const { collapsed, toggle, navId } = useSidebar();
   const theme = useTheme();
+  const chrome = useChromeColors();
   const webAria = { 'aria-controls': navId } as object;
   return (
     <Pressable
@@ -399,14 +366,14 @@ function RailToggle() {
       aria-expanded={!collapsed}
       {...webAria}
       onPress={toggle}
-      style={({ pressed }) => [
+      style={({ hovered, pressed }) => [
         styles.toggle,
-        { borderRadius: theme.radii.sm },
-        pressed ? { backgroundColor: chromeColors.surfaceAlt } : null,
+        { borderRadius: theme.radii.md },
+        hovered || pressed ? { backgroundColor: chrome.surfaceAlt } : null,
       ]}
     >
-      <View aria-hidden style={[styles.toggleGlyph, { borderColor: chromeColors.muted }]}>
-        <View style={[styles.toggleGlyphPane, { borderRightColor: chromeColors.muted }]} />
+      <View aria-hidden style={[styles.toggleGlyph, { borderColor: chrome.muted }]}>
+        <View style={[styles.toggleGlyphPane, { borderRightColor: chrome.muted }]} />
       </View>
     </Pressable>
   );
@@ -438,6 +405,7 @@ function RailItem({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const chrome = useChromeColors();
   // `aria-current` is web-only and outside RN's types; omitted rather than set
   // to undefined when this is not the current page.
   const webAria = (active ? { 'aria-current': 'page' } : {}) as object;
@@ -447,17 +415,20 @@ function RailItem({
       accessibilityLabel={label}
       {...webAria}
       onPress={onPress}
-      style={({ pressed }) => [
+      // Linear's row: selected on `surfaceAlt`, hovered one step quieter on
+      // `card`, idle on the canvas itself. Label in ink, glyph in muted, both
+      // lifting to the brand ink when the row is the current page.
+      style={({ hovered, pressed }) => [
         collapsed ? styles.itemCollapsed : styles.item,
         { borderRadius: theme.radii.md },
-        active || pressed ? { backgroundColor: chromeColors.surfaceAlt } : null,
+        active || pressed
+          ? { backgroundColor: chrome.surfaceAlt }
+          : hovered
+            ? { backgroundColor: chrome.card }
+            : null,
       ]}
     >
-      <Icon
-        name={icon}
-        size={collapsed ? 20 : 16}
-        color={active ? chromeColors.ink : chromeColors.muted}
-      />
+      <Icon name={icon} size={collapsed ? 18 : 16} color={active ? chrome.brand : chrome.muted} />
       <Text
         // Two lines collapsed: the strip is 64px and "Extraction review" is
         // not, and a caption cut to "Extractio…" names nothing.
@@ -465,7 +436,7 @@ function RailItem({
         style={[
           collapsed ? styles.itemCaption : styles.itemLabel,
           {
-            color: active ? chromeColors.ink : chromeColors.muted,
+            color: active ? chrome.brand : chrome.ink,
             fontFamily: theme.typography.body,
           },
         ]}
@@ -488,40 +459,30 @@ const styles = StyleSheet.create({
     // otherwise paint in document order and `main` would cover this.
     zIndex: 5,
   },
+  column: {
+    flex: 1,
+    // Without this a long unbroken cell makes the column refuse to shrink and
+    // pushes the rail off screen.
+    minWidth: 0,
+  },
   footer: {
-    backgroundColor: chromeColors.bg,
+    // Linear's bottom strip: one 32dp row on the canvas, under the panel.
+    alignItems: 'center',
+    flexDirection: 'row',
     gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    // Asymmetric on purpose. The rule that used to divide this from the page
-    // was doing the work of separation while the footer was pinned; now that it
-    // is reached by scrolling to the end, distance says the same thing more
-    // quietly, and a hairline across the full width would read as another band
-    // of chrome. Generous above, ordinary below.
-    paddingBottom: spacing.lg,
-    paddingTop: spacing.xl,
-  },
-  footerTop: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: spacing.lg,
-  },
-  footerLinks: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: spacing.lg,
-  },
-  footerMark: {
-    height: 32,
-    width: 32,
+    minHeight: 32,
+    paddingHorizontal: spacing.sm,
   },
   footerText: {
+    flexShrink: 1,
     fontSize: fontSizes.caption,
+    marginLeft: 'auto',
   },
   footerLinkText: {
-    fontSize: fontSizes.label,
-    // A link is a target: the label rides in a 44dp line box, WCAG 2.5.5's
+    fontSize: fontSizes.caption,
+    // A link is a target: the label rides in a 24dp line box, WCAG 2.5.8's
     // floor, without the row growing a visible button around it.
-    lineHeight: 44,
+    lineHeight: 24,
   },
   headCollapsed: {
     alignItems: 'center',
@@ -536,8 +497,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
     marginHorizontal: spacing.sm,
-    // 44dp, the WCAG 2.5.5 target-size floor.
-    minHeight: 44,
+    // 28dp, Linear's nav row — above WCAG 2.5.8's 24dp target floor.
+    minHeight: 28,
     paddingHorizontal: spacing.sm,
   },
   itemCaption: {
@@ -553,13 +514,15 @@ const styles = StyleSheet.create({
     // stops a column of tile-and-word pairs reading as one run of text.
     gap: spacing.xs,
     marginHorizontal: spacing.xs,
-    minHeight: 44,
+    minHeight: 28,
     paddingVertical: spacing.sm,
   },
   itemLabel: {
     flexShrink: 1,
     fontSize: fontSizes.label,
-    lineHeight: fontSizes.label * 1.5,
+    // Linear's nav label: 13 at medium weight.
+    fontWeight: '500',
+    lineHeight: 16,
   },
   mainContent: {
     // `flexGrow` so a SHORT page still pushes the footer to the bottom of the
@@ -577,9 +540,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   rail: {
+    // No edge of its own: the panel's hairline divides the two.
+    borderRightWidth: 0,
     // Above the dismiss layer, so the open menu is pressable and the layer
     // covers only the page.
     zIndex: 10,
+  },
+  railExpanded: {
+    width: 244,
   },
   railFooter: {
     gap: spacing.xs,
@@ -591,7 +559,14 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   scrollerFrame: {
+    // THE INSET PANEL — Linear's <main>: 8dp off the window's top and right, the status strip under it
+    // (the sidenav is the fourth), a 0.5px hairline and its two-layer
+    // shadow. Colour and corner are applied at render, from the theme.
+    borderWidth: 0.5,
     flex: 1,
+    marginRight: spacing.sm,
+    marginTop: spacing.sm,
+    overflow: 'hidden',
     // Without this a long unbroken cell — a filename, an email — makes the
     // flex child refuse to shrink and pushes the rail off screen.
     minWidth: 0,
