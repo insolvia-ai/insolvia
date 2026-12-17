@@ -471,7 +471,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
     minHeight: 32,
-    paddingHorizontal: spacing.sm,
+    // 16dp, Linear's: at 8 the last word sat on the window's rounded corner.
+    paddingHorizontal: spacing.md,
   },
   footerText: {
     flexShrink: 1,
