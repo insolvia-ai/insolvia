@@ -1124,7 +1124,7 @@ const styles = StyleSheet.create({
   intro: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
   link: { fontSize: fontSizes.label, minHeight: 36, paddingVertical: spacing.sm },
   note: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
-  row: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  row: { fontSize: fontSizes.body, lineHeight: 24 },
   section: { gap: spacing.sm, marginTop: spacing.md },
   status: { fontSize: fontSizes.label },
   trace: { gap: spacing.sm },

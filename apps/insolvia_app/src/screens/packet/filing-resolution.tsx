@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   agree: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
   badges: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   form: { gap: spacing.md },
   grow: { flex: 1 },
   radioGroup: { gap: spacing.sm },

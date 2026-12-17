@@ -8,6 +8,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { CaseColumn } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
+import { LiveStatus } from '@/components/live-status';
 import { NotesPanel } from '@/components/notes-panel';
 import {
   DEFAULT_OUTPUT_OPTIONS,
@@ -234,12 +235,12 @@ export function FormsHub({ caseId }: { readonly caseId: string }) {
 
       <OutputOptionsPanel value={options} onChange={setOptions} disabled={busySeries !== null} />
 
-      <Text aria-live="polite" style={[styles.status, muted]}>
+      <LiveStatus live="polite" tone={muted}>
         {activity}
-      </Text>
-      <Text aria-live="assertive" style={[styles.status, danger]}>
+      </LiveStatus>
+      <LiveStatus live="assertive" tone={danger}>
         {actionError ?? (list.kind === 'error' ? list.message : '')}
-      </Text>
+      </LiveStatus>
 
       {list.kind === 'loading' ? (
         <Text style={[styles.body, muted]}>Loading…</Text>
@@ -356,7 +357,7 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   list: {
     gap: spacing.lg,
@@ -395,9 +396,5 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: fontSizes.body,
     fontWeight: '600',
-  },
-  status: {
-    fontSize: fontSizes.label,
-    minHeight: fontSizes.label * 1.5,
   },
 });

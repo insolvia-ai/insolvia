@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   },
   detail: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   fact: {
     gap: spacing.xs,
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   },
   lede: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   note: {
     fontSize: fontSizes.label,

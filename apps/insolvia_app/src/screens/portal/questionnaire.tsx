@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   card: {
     // Linear's card edge: a 0.5px hairline over the package's 1px.

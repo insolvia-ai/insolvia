@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import type { StyleProp, TextProps, TextStyle } from 'react-native';
 
-import { fontSizes, useTheme } from '@/theme';
+import { fontSizes, spacing, useTheme } from '@/theme';
 
 /** Document-structure level. Emits `<h1>`–`<h6>` on web. */
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
@@ -101,19 +101,24 @@ const styles = StyleSheet.create({
   // title as one shape — and small text wants them open. Body-size headings
   // take body copy's 1.5, so a card title shares the rhythm of the rows under
   // it instead of sitting a few pixels short of them.
+  // Linear's page title, measured: 24/600 on a 32 line, -0.16 tracking.
   display: {
     fontSize: fontSizes.display,
-    letterSpacing: -0.4,
-    lineHeight: 30,
+    letterSpacing: -0.16,
+    lineHeight: 32,
   },
+  // Linear's section heading ("Activity" on an issue): 15/600 on a 23 line,
+  // with about 40dp above it. The page column's own 16dp gap supplies the
+  // rest, so a section reads as a new block, not as the next paragraph.
   section: {
     fontSize: fontSizes.section,
-    letterSpacing: -0.1,
-    lineHeight: 24,
+    letterSpacing: 0,
+    lineHeight: 23,
+    marginTop: spacing.lg,
   },
   body: {
     fontSize: fontSizes.body,
     letterSpacing: 0,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
 });

@@ -427,6 +427,6 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
 });

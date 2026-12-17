@@ -171,7 +171,7 @@ export function MyTasks({ membership }: { membership: FirmMembership }) {
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   help: { fontSize: fontSizes.label, minHeight: fontSizes.label * 1.5 },
   list: { gap: spacing.md, marginTop: spacing.sm },
   row: {

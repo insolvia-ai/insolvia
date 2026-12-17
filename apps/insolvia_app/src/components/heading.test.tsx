@@ -44,7 +44,8 @@ describe('Heading', () => {
     };
 
     expect(trackingAt('display')).toBeLessThan(trackingAt('section'));
-    expect(trackingAt('section')).toBeLessThan(trackingAt('body'));
+    // Section is body-sized (Linear's), so it shares body's tracking.
+    expect(trackingAt('section')).toBeLessThanOrEqual(trackingAt('body'));
   });
 
   // The same shape of assertion for leading: the RATIO of line height to size

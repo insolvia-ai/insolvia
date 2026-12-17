@@ -139,7 +139,7 @@ function namesByRole(debtors: readonly Debtor[]): Partial<Record<ClientRole, str
 const styles = StyleSheet.create({
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   meta: {
     fontSize: fontSizes.label,

@@ -473,7 +473,7 @@ function MonthView({
 
 const styles = StyleSheet.create({
   addRow: { gap: spacing.md, marginTop: spacing.lg },
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   cell: { borderWidth: 0.5, flex: 1, gap: 2, minHeight: 96, minWidth: 0, padding: spacing.xs },
   cellDay: { justifyContent: 'center', minHeight: 32 },
   cellDayText: { fontSize: fontSizes.label },

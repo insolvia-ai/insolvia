@@ -79,11 +79,11 @@ export const fontSizes = {
   /** 13 — table cells, list rows, nav rows, menu items, button labels. */
   label: 13,
 
-  /** 15 — body copy, and the title of a card. */
+  /** 15 — body copy on a 24 line, and the title of a card. */
   body: 15,
 
-  /** 17 — a section heading within a page. */
-  section: 17,
+  /** 15 — a section heading within a page (Linear's, at 600). */
+  section: 15,
 
   /** 15 — the wordmark at the head of the sidenav. */
   wordmark: 15,

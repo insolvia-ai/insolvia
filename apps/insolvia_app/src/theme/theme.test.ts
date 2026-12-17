@@ -83,7 +83,9 @@ describe('the type scale', () => {
   it('is ordered, so a smaller role never renders larger', () => {
     expect(fontSizes.caption).toBeLessThan(fontSizes.label);
     expect(fontSizes.label).toBeLessThan(fontSizes.body);
-    expect(fontSizes.body).toBeLessThan(fontSizes.section);
+    // Equal on purpose: Linear's section heading is body-sized and stands
+    // out by weight (600) and the space above it, not by size.
+    expect(fontSizes.body).toBeLessThanOrEqual(fontSizes.section);
     expect(fontSizes.section).toBeLessThan(fontSizes.display);
   });
 });

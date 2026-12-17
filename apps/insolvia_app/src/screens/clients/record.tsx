@@ -571,7 +571,7 @@ const NOT_IN_FUNNEL = 'none';
 const styles = StyleSheet.create({
   funnel: { marginBottom: spacing.md, maxWidth: 420 },
   actions: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   caseMeta: { flexGrow: 1, fontSize: fontSizes.label },
   caseRow: {
     alignItems: 'center',

@@ -8,6 +8,7 @@ import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { CaseColumn } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
+import { LiveStatus } from '@/components/live-status';
 import { openDownload } from '@/screens/documents/browser';
 import { fontSizes, spacing, useTheme } from '@/theme';
 
@@ -361,12 +362,12 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
         </Text>
       ) : null}
 
-      <Text aria-live="polite" style={[styles.status, muted]}>
+      <LiveStatus live="polite" tone={muted}>
         {activity}
-      </Text>
-      <Text aria-live="assertive" style={[styles.status, danger]}>
+      </LiveStatus>
+      <LiveStatus live="assertive" tone={danger}>
         {actionError ?? (queue.kind === 'error' ? queue.message : '')}
-      </Text>
+      </LiveStatus>
 
       <Heading level={2}>Awaiting review</Heading>
       {queue.kind === 'loading' ? <Text style={[styles.body, muted]}>Loading…</Text> : null}
@@ -529,7 +530,7 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   card: {
     borderRadius: spacing.xs,
@@ -563,9 +564,5 @@ const styles = StyleSheet.create({
   list: {
     gap: spacing.md,
     marginTop: spacing.sm,
-  },
-  status: {
-    fontSize: fontSizes.label,
-    minHeight: fontSizes.label * 1.5,
   },
 });

@@ -437,7 +437,7 @@ const styles = StyleSheet.create({
   filedSummary: { gap: spacing.xs, marginTop: spacing.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
   badges: { flexDirection: 'row', gap: spacing.xs },
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   fields: { gap: spacing.md, marginTop: spacing.md },
   help: { fontSize: fontSizes.label, minHeight: fontSizes.label * 1.5, marginVertical: spacing.sm },
   list: { gap: spacing.sm, marginTop: spacing.sm },

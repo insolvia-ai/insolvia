@@ -333,7 +333,7 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   dates: { gap: spacing.md, marginBottom: spacing.sm },
   dismissed: { textDecorationLine: 'line-through' },
   help: { fontSize: fontSizes.label, minHeight: fontSizes.label * 1.5 },

@@ -443,7 +443,7 @@ function TaskForm({
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   form: { gap: spacing.md, marginTop: spacing.sm },
   head: {
     marginBottom: spacing.sm,

@@ -405,7 +405,7 @@ function RowCases({
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   caseLink: { fontSize: fontSizes.label, lineHeight: 36 },
   controls: {
     alignItems: 'flex-end',

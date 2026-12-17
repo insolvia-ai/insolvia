@@ -990,7 +990,7 @@ const styles = StyleSheet.create({
   figureValue: { fontSize: fontSizes.section, marginTop: spacing.xs },
   intro: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
   note: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
-  row: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  row: { fontSize: fontSizes.body, lineHeight: 24 },
   rowGroup: { gap: spacing.sm },
   section: { gap: spacing.sm, marginTop: spacing.md },
   status: { fontSize: fontSizes.label },

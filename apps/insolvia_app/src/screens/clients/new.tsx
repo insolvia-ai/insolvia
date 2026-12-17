@@ -143,7 +143,7 @@ export function AddClient({ membership }: { membership: FirmMembership }) {
 
 const styles = StyleSheet.create({
   actions: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   cancel: { fontSize: fontSizes.label, fontWeight: '600', lineHeight: 36 },
   status: { fontSize: fontSizes.label },
 });
