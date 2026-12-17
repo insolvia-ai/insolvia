@@ -9,6 +9,7 @@ import { useApi } from '@/api/use-api';
 import { AppShell } from '@/components/app-shell';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { ClientForm, EMPTY_CLIENT_FORM, requestFromForm } from './client-form';
 
@@ -126,9 +127,9 @@ export function AddClient({ membership }: { membership: FirmMembership }) {
           Cancel
         </Link>
       </View>
-      <Text
-        aria-live={status === 'Saving…' ? 'polite' : 'assertive'}
-        style={[
+      <LiveStatus
+        live={status === 'Saving…' ? 'polite' : 'assertive'}
+        tone={[
           styles.status,
           status === 'Saving…'
             ? muted
@@ -136,7 +137,7 @@ export function AddClient({ membership }: { membership: FirmMembership }) {
         ]}
       >
         {status}
-      </Text>
+      </LiveStatus>
     </AppShell>
   );
 }

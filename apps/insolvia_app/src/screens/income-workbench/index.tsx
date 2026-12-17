@@ -13,6 +13,7 @@ import { useApi } from '@/api/use-api';
 import { CaseColumn, useCase } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { CollectionEditor } from '../intake/collection-editor';
 import { COLLECTION_SPECS } from '../intake/collections';
@@ -263,12 +264,12 @@ function ExcessBanner({
         Refresh figures
       </Button>
       {summary.kind === 'error' ? (
-        <Text
-          aria-live="assertive"
-          style={[styles.error, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
+        <LiveStatus
+          live="assertive"
+          tone={[styles.error, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
         >
           Could not load the income and expense totals.
-        </Text>
+        </LiveStatus>
       ) : null}
     </View>
   );
@@ -450,12 +451,12 @@ function ScheduleJGroups({
         </Table.Body>
       </Table.Root>
       {standards.kind === 'ready' && standards.value.problems.length > 0 ? (
-        <Text
-          aria-live="assertive"
-          style={[styles.note, { color: theme.colors.muted, fontFamily: theme.typography.body }]}
+        <LiveStatus
+          live="assertive"
+          tone={[styles.note, { color: theme.colors.muted, fontFamily: theme.typography.body }]}
         >
           {standards.value.problems.join(' ')}
-        </Text>
+        </LiveStatus>
       ) : null}
     </>
   );
@@ -475,7 +476,6 @@ const styles = StyleSheet.create({
     borderWidth: 0.5,
     borderRadius: 8,
     padding: spacing.md,
-    marginBottom: spacing.lg,
   },
   figure: { minWidth: 160 },
   figureLabel: { fontSize: fontSizes.label },

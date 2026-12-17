@@ -8,6 +8,7 @@ import { useApi } from '@/api/use-api';
 import { CaseColumn } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type State =
   | { readonly kind: 'loading' }
@@ -94,12 +95,12 @@ export function Team({ caseId, membership }: { caseId: string; membership: FirmM
       <Heading level={1}>Who is on this case</Heading>
 
       {notice === null ? null : (
-        <Text
-          aria-live="assertive"
-          style={[styles.error, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
+        <LiveStatus
+          live="assertive"
+          tone={[styles.error, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
         >
           {notice}
-        </Text>
+        </LiveStatus>
       )}
 
       {state.kind === 'ready' ? (
@@ -188,12 +189,12 @@ export function Team({ caseId, membership }: { caseId: string; membership: FirmM
           ) : null}
         </>
       ) : (
-        <Text
-          aria-live={state.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
+        <LiveStatus
+          live={state.kind === 'error' ? 'assertive' : 'polite'}
+          tone={[styles.body, muted]}
         >
           {state.kind === 'loading' ? 'Loading who is on this case…' : state.message}
-        </Text>
+        </LiveStatus>
       )}
     </CaseColumn>
   );

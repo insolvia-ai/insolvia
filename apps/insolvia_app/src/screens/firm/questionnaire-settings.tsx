@@ -12,6 +12,7 @@ import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { SettingsField, SettingsGroup, SettingsRow } from '@/components/settings';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type Notice = { readonly tone: 'error' | 'saved'; readonly message: string };
 
@@ -166,14 +167,14 @@ export function QuestionnaireSettings({
       </Text>
 
       {state.kind !== 'ready' || draft === null ? (
-        <Text
-          aria-live={state.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
+        <LiveStatus
+          live={state.kind === 'error' ? 'assertive' : 'polite'}
+          tone={[styles.body, muted]}
         >
           {state.kind === 'error'
             ? 'Could not load the client questionnaire.'
             : 'Loading the client questionnaire…'}
-        </Text>
+        </LiveStatus>
       ) : (
         <>
           <Text style={[styles.caption, muted]}>
@@ -306,9 +307,9 @@ function SectionSettings({
           <Text style={[styles.caption, muted]}>Always shown to clients</Text>
         )}
         {switchError ? (
-          <Text aria-live="assertive" style={[styles.caption, ink]}>
+          <LiveStatus live="assertive" tone={[styles.caption, ink]}>
             {switchError}
-          </Text>
+          </LiveStatus>
         ) : null}
       </SettingsRow>
       {editable ? (
@@ -350,8 +351,6 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.md,
-    marginBottom: spacing.lg,
-    marginTop: spacing.sm,
   },
   // Each group carries its own bottom margin.
   sections: {},

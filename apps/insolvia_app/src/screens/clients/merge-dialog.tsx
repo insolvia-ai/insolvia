@@ -7,6 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { displayName, sortName } from '@/components/client-names';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type Candidates =
   | { readonly kind: 'loading' }
@@ -114,13 +115,13 @@ export function MergeDialog({
             'merged, and this cannot be undone.'}
         </AlertDialog.Description>
         {candidates.kind === 'loading' ? (
-          <Text aria-live="polite" style={[styles.body, muted]}>
+          <LiveStatus live="polite" tone={[styles.body, muted]}>
             Loading your clients…
-          </Text>
+          </LiveStatus>
         ) : candidates.kind === 'error' ? (
-          <Text aria-live="assertive" style={[styles.body, danger]}>
+          <LiveStatus live="assertive" tone={[styles.body, danger]}>
             Could not load your client list.
-          </Text>
+          </LiveStatus>
         ) : candidates.clients.length === 0 ? (
           <Text style={[styles.body, muted]}>There is no other active client to merge into.</Text>
         ) : (
@@ -138,9 +139,9 @@ export function MergeDialog({
           </Field.Root>
         )}
         {error !== '' ? (
-          <Text aria-live="assertive" style={[styles.body, danger]}>
+          <LiveStatus live="assertive" tone={[styles.body, danger]}>
             {error}
-          </Text>
+          </LiveStatus>
         ) : null}
         <View style={styles.actions}>
           <Button

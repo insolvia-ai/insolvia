@@ -13,6 +13,7 @@ import { useApi } from '@/api/use-api';
 import { AppShell } from '@/components/app-shell';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -216,22 +217,22 @@ export function CreditorLibrary({ membership }: { membership: FirmMembership }) 
         once does not need retyping on every matter.
       </Text>
 
-      <Text
-        aria-live={status === 'Some answers need attention.' ? 'assertive' : 'polite'}
-        style={[styles.help, muted]}
+      <LiveStatus
+        live={status === 'Some answers need attention.' ? 'assertive' : 'polite'}
+        tone={[styles.help, muted]}
       >
         {status}
-      </Text>
+      </LiveStatus>
 
       {mode.kind === 'list' ? (
         <View style={styles.list}>
           {list.kind !== 'ready' ? (
-            <Text
-              aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
-              style={[styles.body, muted]}
+            <LiveStatus
+              live={list.kind === 'error' ? 'assertive' : 'polite'}
+              tone={[styles.body, muted]}
             >
               {list.kind === 'loading' ? 'Loading your firm’s creditor library…' : list.message}
-            </Text>
+            </LiveStatus>
           ) : list.creditors.length === 0 ? (
             <Text style={[styles.body, muted]}>Nothing in your library yet.</Text>
           ) : (

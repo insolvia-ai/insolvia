@@ -22,6 +22,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 const STATE_INTENT: Record<FilingState, BadgeIntent> = {
   claimed: 'primary',
@@ -321,9 +322,9 @@ function ResolutionForm({
         </Button>
       </View>
       {message === null ? null : (
-        <Text aria-live="polite" style={[styles.body, danger]}>
+        <LiveStatus live="polite" tone={[styles.body, danger]}>
           {message}
-        </Text>
+        </LiveStatus>
       )}
     </View>
   );

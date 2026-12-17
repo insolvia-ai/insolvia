@@ -8,6 +8,7 @@ import { useApi } from '@/api/use-api';
 import { displayName, sortName } from '@/components/client-names';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useCardSurface, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 /**
  * The debtor section's link to the firm's client directory (ADR 0022, PR 5).
@@ -181,12 +182,12 @@ export function LinkedClient({
         </>
       )}
 
-      <Text
-        aria-live="polite"
-        style={[styles.line, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
+      <LiveStatus
+        live="polite"
+        tone={[styles.line, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
       >
         {error ?? ''}
-      </Text>
+      </LiveStatus>
 
       <AlertDialog.Root
         open={confirming !== null}
@@ -379,7 +380,6 @@ const styles = StyleSheet.create({
   panel: {
     borderWidth: 0.5,
     gap: spacing.sm,
-    marginBottom: spacing.lg,
     padding: spacing.md,
   },
   rows: { gap: spacing.xs },

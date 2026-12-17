@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { AppShell } from '@/components/app-shell';
 import { Heading } from '@/components/heading';
 import { fontSizes, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 /** Whether this state is something in progress or something that went wrong. */
 export type StatusTone = 'progress' | 'error';
@@ -100,12 +101,12 @@ export function StatusScreen({
   return (
     <Shell>
       <Heading level={1}>{title}</Heading>
-      <Text
-        aria-live={tone === 'error' ? 'assertive' : 'polite'}
-        style={[styles.message, { color: theme.colors.muted, fontFamily: theme.typography.body }]}
+      <LiveStatus
+        live={tone === 'error' ? 'assertive' : 'polite'}
+        tone={[styles.message, { color: theme.colors.muted, fontFamily: theme.typography.body }]}
       >
         {message}
-      </Text>
+      </LiveStatus>
       {actions}
     </Shell>
   );

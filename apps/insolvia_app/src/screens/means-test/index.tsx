@@ -39,6 +39,7 @@ import { COLLECTION_SPECS, labelize } from '@/screens/intake/collections';
 import { newRowId } from '@/screens/intake/row-id';
 import { formatFormDate } from '@/screens/petition/statutory-dates';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { inputBodyOf, overrideFor, verdictOf, withOverride } from './inputs';
 
@@ -371,9 +372,9 @@ export function MeansTest({ caseId }: MeansTestProps) {
   const saveBar = (
     <View style={styles.actions}>
       {saveButton}
-      <Text aria-live="polite" style={[styles.status, muted]}>
+      <LiveStatus live="polite" tone={[styles.status, muted]}>
         {status}
-      </Text>
+      </LiveStatus>
     </View>
   );
 
@@ -868,12 +869,12 @@ function VerdictBanner({ trace }: { readonly trace: LoadState<CaseMeansTest> }) 
   if (trace.kind === 'error') {
     return (
       <View style={[styles.banner, { borderColor: theme.colors.line }]}>
-        <Text
-          aria-live="assertive"
-          style={[styles.note, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
+        <LiveStatus
+          live="assertive"
+          tone={[styles.note, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
         >
           Could not compute the means test.
-        </Text>
+        </LiveStatus>
       </View>
     );
   }

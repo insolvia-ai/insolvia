@@ -9,6 +9,7 @@ import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { KIND_LABELS, kindLabel } from '@/screens/documents';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type Notice = { readonly tone: 'error' | 'saved'; readonly message: string };
 
@@ -150,14 +151,14 @@ export function DocumentChecklistSettings({
       </Text>
 
       {state.kind !== 'ready' ? (
-        <Text
-          aria-live={state.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
+        <LiveStatus
+          live={state.kind === 'error' ? 'assertive' : 'polite'}
+          tone={[styles.body, muted]}
         >
           {state.kind === 'error'
             ? 'Could not load the document checklist.'
             : 'Loading the document checklist…'}
-        </Text>
+        </LiveStatus>
       ) : (
         <>
           <Text style={[styles.caption, muted]}>
@@ -166,9 +167,9 @@ export function DocumentChecklistSettings({
               : `Last saved ${(state.checklist.updatedAt ?? '').slice(0, 10)}.`}
           </Text>
           {fieldErrors.items ? (
-            <Text aria-live="assertive" style={[styles.caption, ink]}>
+            <LiveStatus live="assertive" tone={[styles.caption, ink]}>
               {fieldErrors.items}
-            </Text>
+            </LiveStatus>
           ) : null}
 
           {entries.length === 0 ? (
@@ -337,8 +338,6 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.md,
-    marginBottom: spacing.lg,
-    marginTop: spacing.sm,
   },
   remove: {
     alignSelf: 'flex-start',

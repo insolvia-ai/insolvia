@@ -22,6 +22,7 @@ import {
   withoutSecuredPayment,
 } from '@/screens/means-test/inputs';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { newRowId } from './row-id';
 
@@ -269,9 +270,9 @@ export function ClaimSecuredPaymentPanel({
           </Button>
         )}
       </View>
-      <Text aria-live="polite" style={[styles.note, muted]}>
+      <LiveStatus live="polite" tone={[styles.note, muted]}>
         {status}
-      </Text>
+      </LiveStatus>
     </View>
   );
 }

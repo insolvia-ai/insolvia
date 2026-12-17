@@ -17,6 +17,7 @@ import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useCardSurface, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -223,22 +224,22 @@ export function TasksPanel({ caseId }: { caseId: string }) {
         </Heading>
       </View>
 
-      <Text
-        aria-live={status === 'Some answers need attention.' ? 'assertive' : 'polite'}
-        style={[styles.help, muted]}
+      <LiveStatus
+        live={status === 'Some answers need attention.' ? 'assertive' : 'polite'}
+        tone={[styles.help, muted]}
       >
         {status}
-      </Text>
+      </LiveStatus>
 
       {mode.kind === 'list' ? (
         <View style={styles.list}>
           {list.kind !== 'ready' ? (
-            <Text
-              aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
-              style={[styles.body, muted]}
+            <LiveStatus
+              live={list.kind === 'error' ? 'assertive' : 'polite'}
+              tone={[styles.body, muted]}
             >
               {list.kind === 'loading' ? 'Loading tasks…' : list.message}
-            </Text>
+            </LiveStatus>
           ) : list.tasks.length === 0 ? (
             <Text style={[styles.body, muted]}>No tasks yet.</Text>
           ) : (

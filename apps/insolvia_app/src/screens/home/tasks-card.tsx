@@ -8,6 +8,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { Section, SectionLink, SectionNote } from '@/components/section';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type Scope = 'mine' | 'firm';
 
@@ -103,9 +104,9 @@ export function TasksCard({ membership }: { membership: FirmMembership }) {
       }
     >
       {/* A live region that is always present, so an announcement is not lost. */}
-      <Text aria-live="polite" style={[styles.help, muted]}>
+      <LiveStatus live="polite" tone={[styles.help, muted]}>
         {status}
-      </Text>
+      </LiveStatus>
 
       {list.kind !== 'ready' ? (
         <SectionNote live={list.kind === 'error' ? 'assertive' : 'polite'}>

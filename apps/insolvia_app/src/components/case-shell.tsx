@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
   subNav: {
     alignSelf: 'flex-start',
     flexGrow: 0,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
     maxWidth: '100%',
   },
   subSections: {
@@ -571,7 +571,8 @@ const styles = StyleSheet.create({
     // Without this a long unbroken cell — a filename, an email — makes the
     // flex child refuse to shrink and pushes the rail off screen.
     minWidth: 0,
-    padding: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.lg,
   },
   column: {
     gap: spacing.md,

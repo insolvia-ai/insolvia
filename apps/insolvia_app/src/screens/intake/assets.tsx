@@ -26,6 +26,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { bodyOf, getAt, setAt } from './collection-editor';
 import type { ChoiceOption } from './collections';
@@ -356,9 +357,9 @@ export function AssetsEditor({ caseId, initialForm, onOpenCollection }: AssetsEd
 
       <TotalsRail totals={totals} />
 
-      <Text
-        aria-live={load.kind === 'error' ? 'assertive' : 'polite'}
-        style={[
+      <LiveStatus
+        live={load.kind === 'error' ? 'assertive' : 'polite'}
+        tone={[
           styles.help,
           load.kind === 'error'
             ? { color: theme.colors.danger, fontFamily: theme.typography.body }
@@ -370,7 +371,7 @@ export function AssetsEditor({ caseId, initialForm, onOpenCollection }: AssetsEd
           : load.kind === 'error'
             ? load.message
             : status}
-      </Text>
+      </LiveStatus>
 
       {load.kind !== 'ready' ? null : mode.kind === 'list' ? (
         <View style={styles.list}>
@@ -688,15 +689,15 @@ function AssetForm({
       ) : null}
 
       {identifierMessage !== null ? (
-        <Text
-          aria-live="assertive"
-          style={[
+        <LiveStatus
+          live="assertive"
+          tone={[
             styles.identifierMessage,
             { color: theme.colors.danger, fontFamily: theme.typography.body },
           ]}
         >
           {identifierMessage}
-        </Text>
+        </LiveStatus>
       ) : null}
 
       <AssetLiensPanel caseId={caseId} assetId={assetId} onAddSecuredClaim={onAddSecuredClaim} />

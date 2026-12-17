@@ -12,6 +12,7 @@ import { sortName } from '@/components/client-names';
 import { Heading } from '@/components/heading';
 import { ListHeader, ListToolbar } from '@/components/list-page';
 import { fontSizes, spacing, useTheme, workspaceMaxWidth } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -194,16 +195,16 @@ export function ClientList({ membership }: { membership: FirmMembership }) {
       />
 
       {list.kind === 'loading' ? (
-        <Text aria-live="polite" style={[styles.body, muted]}>
+        <LiveStatus live="polite" tone={[styles.body, muted]}>
           Loading your clients…
-        </Text>
+        </LiveStatus>
       ) : list.kind === 'error' ? (
-        <Text
-          aria-live="assertive"
-          style={[styles.body, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
+        <LiveStatus
+          live="assertive"
+          tone={[styles.body, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
         >
           Could not load your client list.
-        </Text>
+        </LiveStatus>
       ) : directoryEmpty ? (
         <EmptyState.Root>
           <Heading level={2} size="body">
@@ -236,9 +237,9 @@ export function ClientList({ membership }: { membership: FirmMembership }) {
             }
             end={
               <>
-                <Text aria-live="polite" style={[styles.count, muted]}>
+                <LiveStatus live="polite" tone={[styles.count, muted]}>
                   {visible.length === 1 ? '1 client' : `${visible.length} clients`}
-                </Text>
+                </LiveStatus>
                 <View style={styles.search}>
                   {/* The search pill names itself; a visible label would
                       break the toolbar row, as it did. */}

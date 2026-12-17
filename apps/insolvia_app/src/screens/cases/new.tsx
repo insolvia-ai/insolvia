@@ -12,6 +12,7 @@ import { sortName } from '@/components/client-names';
 import { CourtPicker } from '@/components/court-picker';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 const CHAPTERS: readonly { readonly value: CaseChapter; readonly label: string }[] = [
   { value: 7, label: 'Chapter 7' },
@@ -325,15 +326,15 @@ export function NewCase({ initialClientId }: { initialClientId?: string | undefi
             ) : null}
           </>
         ) : (
-          <Text
-            aria-live={clients.kind === 'error' ? 'assertive' : 'polite'}
-            style={[styles.body, clients.kind === 'error' ? danger : muted]}
+          <LiveStatus
+            live={clients.kind === 'error' ? 'assertive' : 'polite'}
+            tone={[styles.body, clients.kind === 'error' ? danger : muted]}
           >
             {clients.kind === 'loading'
               ? 'Loading your clients…'
               : 'Could not load your client directory — a case is opened for a client, so ' +
                 'opening one needs access to it. Ask a firm admin to grant “Clients”.'}
-          </Text>
+          </LiveStatus>
         )}
 
         {/*
@@ -365,9 +366,9 @@ export function NewCase({ initialClientId }: { initialClientId?: string | undefi
           ))}
         </RadioGroup.Root>
         {fieldErrors.chapter ? (
-          <Text aria-live="assertive" style={[styles.error, danger]}>
+          <LiveStatus live="assertive" tone={[styles.error, danger]}>
             {fieldErrors.chapter}
-          </Text>
+          </LiveStatus>
         ) : null}
 
         {courts.kind === 'ready' ? (
@@ -384,14 +385,14 @@ export function NewCase({ initialClientId }: { initialClientId?: string | undefi
             errors={fieldErrors}
           />
         ) : (
-          <Text
-            aria-live={courts.kind === 'error' ? 'assertive' : 'polite'}
-            style={[styles.body, courts.kind === 'error' ? danger : muted]}
+          <LiveStatus
+            live={courts.kind === 'error' ? 'assertive' : 'polite'}
+            tone={[styles.body, courts.kind === 'error' ? danger : muted]}
           >
             {courts.kind === 'loading'
               ? 'Loading the court registry…'
               : 'Could not load the court registry — a case cannot be opened until it loads.'}
-          </Text>
+          </LiveStatus>
         )}
 
         <View style={styles.actions}>
@@ -416,9 +417,9 @@ export function NewCase({ initialClientId }: { initialClientId?: string | undefi
         </View>
 
         {formError === null ? null : (
-          <Text aria-live="assertive" style={[styles.error, danger]}>
+          <LiveStatus live="assertive" tone={[styles.error, danger]}>
             {formError}
-          </Text>
+          </LiveStatus>
         )}
       </View>
     </AppShell>

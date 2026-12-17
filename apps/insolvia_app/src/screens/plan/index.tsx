@@ -24,6 +24,7 @@ import { CaseColumn, useCase } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
 import { newRowId } from '@/screens/intake/row-id';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import {
   TREATMENT_FIELDS,
@@ -236,9 +237,9 @@ export function Plan({ caseId }: PlanProps) {
       <SummaryBanner calculation={calculation} />
       <View style={styles.actions}>
         {saveButton}
-        <Text aria-live="polite" style={[styles.status, muted]}>
+        <LiveStatus live="polite" tone={[styles.status, muted]}>
           {status}
-        </Text>
+        </LiveStatus>
       </View>
 
       <Section title="Payments">
@@ -704,9 +705,9 @@ function SummaryBanner({ calculation }: { readonly calculation: LoadState<PlanCa
   if (calculation.kind === 'error') {
     return (
       <View style={[styles.banner, { borderColor: theme.colors.line }]}>
-        <Text aria-live="assertive" style={[styles.note, danger]}>
+        <LiveStatus live="assertive" tone={[styles.note, danger]}>
           Could not calculate the plan.
-        </Text>
+        </LiveStatus>
       </View>
     );
   }
@@ -917,9 +918,9 @@ function ScenarioPanel({
         >
           Compare
         </Button>
-        <Text aria-live="polite" style={[styles.status, muted]}>
+        <LiveStatus live="polite" tone={[styles.status, muted]}>
           {message}
-        </Text>
+        </LiveStatus>
       </View>
       {result === null ? null : (
         <>

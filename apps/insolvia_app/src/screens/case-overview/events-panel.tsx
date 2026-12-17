@@ -12,6 +12,7 @@ import type { EventFormState } from '@/components/event-form';
 import { Heading } from '@/components/heading';
 import { formatLong, formatTime } from '@/screens/calendar/dates';
 import { fontSizes, spacing, useCardSurface, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -230,12 +231,12 @@ export function EventsPanel({
         </View>
       ) : null}
 
-      <Text
-        aria-live={status.includes('attention') ? 'assertive' : 'polite'}
-        style={[styles.help, muted]}
+      <LiveStatus
+        live={status.includes('attention') ? 'assertive' : 'polite'}
+        tone={[styles.help, muted]}
       >
         {status}
-      </Text>
+      </LiveStatus>
 
       {mode.kind === 'form' ? (
         <EventForm
@@ -255,12 +256,12 @@ export function EventsPanel({
       ) : (
         <View style={styles.list}>
           {list.kind !== 'ready' ? (
-            <Text
-              aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
-              style={[styles.body, muted]}
+            <LiveStatus
+              live={list.kind === 'error' ? 'assertive' : 'polite'}
+              tone={[styles.body, muted]}
             >
               {list.kind === 'loading' ? 'Loading events…' : list.message}
-            </Text>
+            </LiveStatus>
           ) : list.events.length === 0 ? (
             <Text style={[styles.body, muted]}>Nothing on this case’s calendar yet.</Text>
           ) : (

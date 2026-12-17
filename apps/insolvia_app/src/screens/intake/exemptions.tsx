@@ -14,6 +14,7 @@ import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { formatFormDate } from '@/screens/petition/statutory-dates';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { formatMoney } from './liens';
 
@@ -266,9 +267,9 @@ export function AssetExemptionsPanel({
       <Heading level={3} size="body">
         Exemptions on this property
       </Heading>
-      <Text aria-live="polite" style={[styles.note, muted]}>
+      <LiveStatus live="polite" tone={[styles.note, muted]}>
         {status}
-      </Text>
+      </LiveStatus>
 
       {/* ── The election ─────────────────────────────────────────── */}
       {analysis.election.options.length === 0 ? null : (

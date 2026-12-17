@@ -24,6 +24,7 @@ import { Heading } from '@/components/heading';
 import { SettingsActions, SettingsField, SettingsGroup } from '@/components/settings';
 import { CourtPicker } from '@/components/court-picker';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { DocumentChecklistSettings } from './document-checklist-settings';
 import { QuestionnaireSettings } from './questionnaire-settings';
@@ -180,9 +181,9 @@ export function Firm({ membership }: { membership: FirmMembership }) {
       {/* One live region for the whole screen. Several would compete, and a
           screen reader would announce whichever won. */}
       {notice === null ? null : (
-        <Text
-          aria-live="assertive"
-          style={[
+        <LiveStatus
+          live="assertive"
+          tone={[
             styles.error,
             {
               color: notice.tone === 'error' ? theme.colors.danger : theme.colors.muted,
@@ -191,7 +192,7 @@ export function Firm({ membership }: { membership: FirmMembership }) {
           ]}
         >
           {notice.message}
-        </Text>
+        </LiveStatus>
       )}
 
       <Heading level={2}>People</Heading>
@@ -204,12 +205,12 @@ export function Firm({ membership }: { membership: FirmMembership }) {
           ))}
         </View>
       ) : (
-        <Text
-          aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
+        <LiveStatus
+          live={list.kind === 'error' ? 'assertive' : 'polite'}
+          tone={[styles.body, muted]}
         >
           {list.kind === 'loading' ? 'Loading your firm’s people…' : list.message}
-        </Text>
+        </LiveStatus>
       )}
     </AppShell>
   );
@@ -313,12 +314,12 @@ function FirmDetails({
       <Heading level={2}>Firm details</Heading>
 
       {state.kind !== 'ready' ? (
-        <Text
-          aria-live={state.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
+        <LiveStatus
+          live={state.kind === 'error' ? 'assertive' : 'polite'}
+          tone={[styles.body, muted]}
         >
           {state.kind === 'loading' ? 'Loading your firm’s record…' : state.message}
-        </Text>
+        </LiveStatus>
       ) : editable ? (
         <>
           <SettingsGroup>
@@ -494,11 +495,11 @@ function CaseDefaults({
               divisionField="defaultDivision"
             />
           ) : (
-            <Text aria-live="polite" style={[styles.body, muted]}>
+            <LiveStatus live="polite" tone={[styles.body, muted]}>
               {courts.kind === 'loading'
                 ? 'Loading the court registry…'
                 : 'The court registry is unavailable, so the default court cannot be set right now.'}
-            </Text>
+            </LiveStatus>
           )}
         </View>
         <SettingsField
@@ -659,12 +660,12 @@ function AddColleague({
         ))}
       </RadioGroup.Root>
       {fieldErrors.role ? (
-        <Text
-          aria-live="assertive"
-          style={[styles.error, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
+        <LiveStatus
+          live="assertive"
+          tone={[styles.error, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
         >
           {fieldErrors.role}
-        </Text>
+        </LiveStatus>
       ) : null}
 
       <View style={styles.actions}>
@@ -811,11 +812,9 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.md,
-    marginBottom: spacing.lg,
-    marginTop: spacing.sm,
   },
   list: {
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   permissionLabel: {
     fontSize: fontSizes.caption,

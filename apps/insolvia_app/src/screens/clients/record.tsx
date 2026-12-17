@@ -27,6 +27,7 @@ import {
 import { displayName, FILING_ROLE_LABEL } from '@/components/client-names';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { ClientForm, formFromClient, requestFromForm } from './client-form';
 import type { ClientFormState } from './client-form';
@@ -205,16 +206,16 @@ export function ClientRecord({
     return (
       <AppShell>
         <Heading level={1}>{record.kind === 'missing' ? 'Client not found' : 'Client'}</Heading>
-        <Text
-          aria-live={record.kind === 'loading' ? 'polite' : 'assertive'}
-          style={[styles.body, record.kind === 'error' ? danger : muted]}
+        <LiveStatus
+          live={record.kind === 'loading' ? 'polite' : 'assertive'}
+          tone={[styles.body, record.kind === 'error' ? danger : muted]}
         >
           {record.kind === 'loading'
             ? 'Loading the client…'
             : record.kind === 'missing'
               ? 'There is no such client in your firm.'
               : 'Could not load this client.'}
-        </Text>
+        </LiveStatus>
         <Link
           href="/clients"
           style={[styles.link, { color: theme.colors.primary, fontFamily: theme.typography.body }]}
@@ -440,12 +441,12 @@ export function ClientRecord({
         </Text>
       ) : null}
 
-      <Text
-        aria-live={statusIsProblem ? 'assertive' : 'polite'}
-        style={[styles.status, statusIsProblem ? danger : muted]}
+      <LiveStatus
+        live={statusIsProblem ? 'assertive' : 'polite'}
+        tone={[styles.status, statusIsProblem ? danger : muted]}
       >
         {status}
-      </Text>
+      </LiveStatus>
 
       <Heading level={2}>Details</Heading>
       {editing === null ? (
@@ -489,13 +490,13 @@ export function ClientRecord({
         <>
           <Heading level={2}>Cases</Heading>
           {cases.kind === 'loading' ? (
-            <Text aria-live="polite" style={[styles.body, muted]}>
+            <LiveStatus live="polite" tone={[styles.body, muted]}>
               Loading their cases…
-            </Text>
+            </LiveStatus>
           ) : cases.kind === 'error' ? (
-            <Text aria-live="assertive" style={[styles.body, danger]}>
+            <LiveStatus live="assertive" tone={[styles.body, danger]}>
               Could not load their cases.
-            </Text>
+            </LiveStatus>
           ) : cases.cases.length === 0 ? (
             <Text style={[styles.body, muted]}>No cases you can open for this client.</Text>
           ) : (

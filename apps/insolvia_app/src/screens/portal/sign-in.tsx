@@ -8,6 +8,7 @@ import { PortalShell } from '@/components/portal-shell';
 import { StatusScreen } from '@/components/status-screen';
 import { safePortalReturnTo, usePortalSession } from '@/session';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 /**
  * `/portal/sign-in` — where a debtor starts (ADR 0023).
@@ -76,12 +77,12 @@ export function PortalSignIn() {
         Sign in
       </Button>
       {error === null ? null : (
-        <Text
-          aria-live="assertive"
-          style={[styles.error, { color: theme.colors.ink, fontFamily: theme.typography.body }]}
+        <LiveStatus
+          live="assertive"
+          tone={[styles.error, { color: theme.colors.ink, fontFamily: theme.typography.body }]}
         >
           {error}
-        </Text>
+        </LiveStatus>
       )}
     </PortalShell>
   );

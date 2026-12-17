@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   list: {
-    gap: spacing.lg,
+    gap: spacing.md,
     marginTop: spacing.sm,
   },
   notes: {

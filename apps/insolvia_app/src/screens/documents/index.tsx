@@ -19,6 +19,7 @@ import { Heading } from '@/components/heading';
 import { openDownload, pickFile } from '@/screens/documents/browser';
 import type { PickedFile } from '@/screens/documents/browser';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 /**
  * Human labels for the API's `kind` claim. Keyed off `DOCUMENT_KINDS` so the
@@ -277,12 +278,12 @@ export function Documents({ caseId }: { readonly caseId: string }) {
         failed action share it without either having to remember to clear the
         other; whatever the user just did wins.
       */}
-      <Text aria-live="polite" style={[styles.status, muted]}>
+      <LiveStatus live="polite" tone={[styles.status, muted]}>
         {statusText}
-      </Text>
-      <Text aria-live="assertive" style={[styles.status, danger]}>
+      </LiveStatus>
+      <LiveStatus live="assertive" tone={[styles.status, danger]}>
         {actionError ?? (list.kind === 'error' ? list.message : '')}
-      </Text>
+      </LiveStatus>
 
       <Heading level={2}>Add a document</Heading>
 
@@ -653,11 +654,9 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.md,
-    marginBottom: spacing.lg,
-    marginTop: spacing.sm,
   },
   list: {
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   listItem: {
     gap: spacing.xs,

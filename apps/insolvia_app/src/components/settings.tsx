@@ -134,7 +134,6 @@ const styles = StyleSheet.create({
   group: {
     borderRadius: radii.lg,
     borderWidth: 0.5,
-    marginBottom: spacing.lg,
   },
   // Inset 16 from each edge, as Linear's `li::after`.
   rule: { height: 0.5, marginHorizontal: spacing.md },

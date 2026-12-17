@@ -11,6 +11,7 @@ import { AppShell } from '@/components/app-shell';
 import { CASE_STATUS_LABEL } from '@/components/case-status';
 import { ListHeader, ListToolbar } from '@/components/list-page';
 import { fontSizes, useTheme, workspaceMaxWidth } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 /** Which list: the working list, or the archive (issue #355). */
 type CaseView = 'working' | 'archived';
@@ -118,12 +119,12 @@ export function Cases() {
           {list.kind === 'ready' ? (
             <CaseList cases={list.cases} colleagues={colleagues} archived={view === 'archived'} />
           ) : (
-            <Text
-              aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
-              style={[styles.body, muted]}
+            <LiveStatus
+              live={list.kind === 'error' ? 'assertive' : 'polite'}
+              tone={[styles.body, muted]}
             >
               {list.kind === 'loading' ? 'Loading your cases…' : list.message}
-            </Text>
+            </LiveStatus>
           )}
         </Tabs.Panel>
       </Tabs.Root>

@@ -9,6 +9,7 @@ import { useApi } from '@/api/use-api';
 import { AppShell } from '@/components/app-shell';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 /**
  * "Tell us your name" — the one screen a member with no usable name can reach.
@@ -104,15 +105,15 @@ export function CompleteProfile({ membership }: { membership: FirmMembership }) 
         </View>
 
         {failed ? (
-          <Text
-            aria-live="assertive"
-            style={[
+          <LiveStatus
+            live="assertive"
+            tone={[
               styles.notice,
               { color: theme.colors.danger, fontFamily: theme.typography.body },
             ]}
           >
             Could not save your name. Please try again.
-          </Text>
+          </LiveStatus>
         ) : null}
       </View>
     </AppShell>

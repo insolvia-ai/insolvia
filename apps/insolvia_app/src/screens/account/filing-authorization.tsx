@@ -8,6 +8,7 @@ import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { useSession } from '@/session';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { FilingCredentials } from './filing-credentials';
 
@@ -270,9 +271,9 @@ function FilingAuthorization({
       ) : null}
 
       {notice === null ? null : (
-        <Text
-          aria-live="polite"
-          style={[
+        <LiveStatus
+          live="polite"
+          tone={[
             styles.body,
             {
               color: notice.tone === 'error' ? theme.colors.danger : theme.colors.muted,
@@ -281,7 +282,7 @@ function FilingAuthorization({
           ]}
         >
           {notice.message}
-        </Text>
+        </LiveStatus>
       )}
 
       <AlertDialog.Root

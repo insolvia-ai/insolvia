@@ -7,6 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useMe } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 /**
  * Free-text notes, on a case or on one of its forms (issue 14.5 / #357).
@@ -139,12 +140,12 @@ export function NotesPanel({ caseId, notes, formSeries, onChanged }: NotesPanelP
   return (
     <View style={styles.panel}>
       {error === null ? null : (
-        <Text
-          aria-live="assertive"
-          style={[styles.error, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
+        <LiveStatus
+          live="assertive"
+          tone={[styles.error, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
         >
           {error}
-        </Text>
+        </LiveStatus>
       )}
 
       {notes.length === 0 ? (

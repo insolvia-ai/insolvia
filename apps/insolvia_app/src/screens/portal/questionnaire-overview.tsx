@@ -7,6 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { usePortalApi } from '@/api/use-portal-api';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type State =
   | { readonly kind: 'loading' }
@@ -78,14 +79,14 @@ export function QuestionnaireOverview({ firmName, caseId }: { firmName: string; 
           )}
         </>
       ) : (
-        <Text
-          aria-live={state.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
+        <LiveStatus
+          live={state.kind === 'error' ? 'assertive' : 'polite'}
+          tone={[styles.body, muted]}
         >
           {state.kind === 'error'
             ? 'Your questionnaire could not be loaded. Reload the page to try again.'
             : 'Loading your questionnaire…'}
-        </Text>
+        </LiveStatus>
       )}
     </Card.Root>
   );

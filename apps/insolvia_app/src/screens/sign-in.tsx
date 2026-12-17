@@ -8,6 +8,7 @@ import { Heading } from '@/components/heading';
 import { StatusScreen } from '@/components/status-screen';
 import { safeReturnTo, useSession } from '@/session';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 /**
  * The sign-in entry point.
@@ -94,12 +95,12 @@ export function SignIn() {
       </Button>
 
       {error === null ? null : (
-        <Text
-          aria-live="assertive"
-          style={[styles.error, { color: theme.colors.ink, fontFamily: theme.typography.body }]}
+        <LiveStatus
+          live="assertive"
+          tone={[styles.error, { color: theme.colors.ink, fontFamily: theme.typography.body }]}
         >
           {error}
-        </Text>
+        </LiveStatus>
       )}
     </AppShell>
   );

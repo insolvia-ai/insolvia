@@ -11,6 +11,7 @@ import { EMPTY_EVENT, EventForm, toDraft } from '@/components/event-form';
 import type { EventFormState } from '@/components/event-form';
 import { Heading } from '@/components/heading';
 import { fontSizes, railBreakpoint, spacing, useTheme, workspaceMaxWidth } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import {
   VIEWS,
@@ -251,12 +252,12 @@ export function CalendarScreen({ membership }: { membership: FirmMembership }) {
         {windowTitle(view, anchor)}
       </Heading>
 
-      <Text
-        aria-live={window.kind === 'error' ? 'assertive' : 'polite'}
-        style={[styles.help, muted]}
+      <LiveStatus
+        live={window.kind === 'error' ? 'assertive' : 'polite'}
+        tone={[styles.help, muted]}
       >
         {window.kind === 'loading' ? 'Loading…' : window.kind === 'error' ? window.message : status}
-      </Text>
+      </LiveStatus>
 
       {view === 'month' ? (
         <MonthView

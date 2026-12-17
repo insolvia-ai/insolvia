@@ -27,6 +27,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import type { ChoiceOption, CollectionSpec, FieldSpec } from './collections';
 import { COLLECTION_SPECS, labelize } from './collections';
@@ -495,9 +496,9 @@ export function CollectionEditor({ caseId, spec, initialForm }: CollectionEditor
       <Heading level={2}>{spec.title}</Heading>
       <Text style={[styles.help, muted]}>{spec.help}</Text>
 
-      <Text
-        aria-live={load.kind === 'error' ? 'assertive' : 'polite'}
-        style={[
+      <LiveStatus
+        live={load.kind === 'error' ? 'assertive' : 'polite'}
+        tone={[
           styles.help,
           load.kind === 'error'
             ? { color: theme.colors.danger, fontFamily: theme.typography.body }
@@ -509,7 +510,7 @@ export function CollectionEditor({ caseId, spec, initialForm }: CollectionEditor
           : load.kind === 'error'
             ? load.message
             : status}
-      </Text>
+      </LiveStatus>
 
       {load.kind !== 'ready' ? null : mode.kind === 'list' ? (
         <View style={styles.list}>

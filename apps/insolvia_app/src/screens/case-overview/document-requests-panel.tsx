@@ -20,6 +20,7 @@ import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { KIND_LABELS, kindLabel } from '@/screens/documents';
 import { fontSizes, spacing, useCardSurface, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -170,22 +171,22 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
         </Heading>
       </View>
 
-      <Text
-        aria-live={status === 'Some answers need attention.' ? 'assertive' : 'polite'}
-        style={[styles.help, muted]}
+      <LiveStatus
+        live={status === 'Some answers need attention.' ? 'assertive' : 'polite'}
+        tone={[styles.help, muted]}
       >
         {status}
-      </Text>
+      </LiveStatus>
 
       {list.kind !== 'ready' ? (
-        <Text
-          aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
+        <LiveStatus
+          live={list.kind === 'error' ? 'assertive' : 'polite'}
+          tone={[styles.body, muted]}
         >
           {list.kind === 'loading'
             ? 'Loading requested documents…'
             : 'Could not load this case’s requested documents.'}
-        </Text>
+        </LiveStatus>
       ) : (
         <View style={styles.body}>
           <ProgressSummary value={list.value} />

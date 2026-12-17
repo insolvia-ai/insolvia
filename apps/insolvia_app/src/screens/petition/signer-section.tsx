@@ -19,6 +19,7 @@ import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { labelize } from '@/screens/intake/collections';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 /**
  * B101 Part 7 — who signs (issue #342). 0-2 `filing_professional` records per
@@ -233,9 +234,9 @@ export function SignerSection({ caseId }: { caseId: string }) {
         An attorney signs the petition, or a bankruptcy petition preparer does (Form 119). Choose
         which block to fill in — a pro se filing needs neither.
       </Text>
-      <Text
-        aria-live={load.kind === 'error' ? 'assertive' : 'polite'}
-        style={[
+      <LiveStatus
+        live={load.kind === 'error' ? 'assertive' : 'polite'}
+        tone={[
           styles.status,
           load.kind === 'error'
             ? { color: theme.colors.danger, fontFamily: theme.typography.body }
@@ -247,7 +248,7 @@ export function SignerSection({ caseId }: { caseId: string }) {
           : load.kind === 'error'
             ? load.message
             : status}
-      </Text>
+      </LiveStatus>
 
       {load.kind !== 'ready' ? null : (
         <View style={styles.form}>

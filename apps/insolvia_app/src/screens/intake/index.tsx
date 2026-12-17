@@ -14,12 +14,13 @@ import type {
 import { Field, Select, Tabs } from '@insolvia-ai/design-system';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useApi } from '@/api/use-api';
 import { CaseColumn, useCase } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { AssetsEditor } from './assets';
 import { LinkClient, LinkedClient } from './client-panel';
@@ -412,9 +413,9 @@ export function Intake() {
           CHANGE to a region already in the DOM — a region that appears at the
           same moment as its message is silent, which made the load error the
           one message most worth hearing and the one guaranteed not to be. */}
-      <Text
-        aria-live={load.kind === 'error' ? 'assertive' : 'polite'}
-        style={[
+      <LiveStatus
+        live={load.kind === 'error' ? 'assertive' : 'polite'}
+        tone={[
           styles.status,
           load.kind === 'error'
             ? { color: theme.colors.danger, fontFamily: theme.typography.body }
@@ -426,7 +427,7 @@ export function Intake() {
           : load.kind === 'error'
             ? load.message
             : ''}
-      </Text>
+      </LiveStatus>
 
       {spec === undefined ? null : spec.collection === 'assets' ? (
         // The category-driven Schedule A/B screen (issue 13.3 / #344) — its
@@ -479,7 +480,7 @@ export function Intake() {
           <Tabs.Panel value={role}>
             <Heading level={2}>{ROLES.find((option) => option.value === role)?.label}</Heading>
 
-            <Text aria-live="polite" style={[styles.status, muted]}>
+            <LiveStatus live="polite" tone={[styles.status, muted]}>
               {saveState.kind === 'saving'
                 ? 'Saving…'
                 : saveState.kind === 'saved'
@@ -487,7 +488,7 @@ export function Intake() {
                   : saveState.kind === 'error'
                     ? saveState.message
                     : 'Changes save automatically'}
-            </Text>
+            </LiveStatus>
 
             {record?.client_id != null ? (
               <LinkedClient

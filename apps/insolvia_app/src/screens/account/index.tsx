@@ -14,6 +14,7 @@ import { useSession } from '@/session';
 
 import { CourtFiling } from './filing-authorization';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type Notice = { readonly tone: 'saved' | 'error'; readonly message: string };
 
@@ -127,9 +128,9 @@ export function Account({ membership }: { membership: FirmMembership }) {
 
         {/* One live region for the whole screen, same rule as the firm screen. */}
         {notice === null ? null : (
-          <Text
-            aria-live="assertive"
-            style={[
+          <LiveStatus
+            live="assertive"
+            tone={[
               styles.notice,
               {
                 color: notice.tone === 'error' ? theme.colors.danger : theme.colors.muted,
@@ -138,7 +139,7 @@ export function Account({ membership }: { membership: FirmMembership }) {
             ]}
           >
             {notice.message}
-          </Text>
+          </LiveStatus>
         )}
       </View>
 
@@ -241,9 +242,9 @@ function CalendarFeed() {
         )}
       </SettingsGroup>
       {notice === null ? null : (
-        <Text
-          aria-live="polite"
-          style={[
+        <LiveStatus
+          live="polite"
+          tone={[
             styles.notice,
             {
               color: notice.tone === 'error' ? theme.colors.danger : theme.colors.muted,
@@ -252,7 +253,7 @@ function CalendarFeed() {
           ]}
         >
           {notice.message}
-        </Text>
+        </LiveStatus>
       )}
     </View>
   );
@@ -402,7 +403,6 @@ const styles = StyleSheet.create({
   },
   feed: {
     gap: spacing.sm,
-    marginTop: spacing.lg,
   },
   feedUrl: {
     fontSize: fontSizes.caption,
@@ -415,7 +415,6 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.md,
-    marginBottom: spacing.lg,
   },
   notice: {
     fontSize: fontSizes.label,

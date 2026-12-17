@@ -20,6 +20,7 @@ import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { useSession } from '@/session';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { FilingRecordPanel } from './filing-resolution';
 
@@ -423,9 +424,9 @@ function ApprovalBody({
       ) : null}
 
       {notice === null ? null : (
-        <Text
-          aria-live="polite"
-          style={[
+        <LiveStatus
+          live="polite"
+          tone={[
             styles.body,
             {
               color: notice.tone === 'error' ? theme.colors.danger : theme.colors.muted,
@@ -434,7 +435,7 @@ function ApprovalBody({
           ]}
         >
           {notice.message}
-        </Text>
+        </LiveStatus>
       )}
     </View>
   );

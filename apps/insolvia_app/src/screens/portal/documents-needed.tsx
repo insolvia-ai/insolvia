@@ -14,6 +14,7 @@ import { usePortalApi } from '@/api/use-portal-api';
 import { Heading } from '@/components/heading';
 import { pickFile } from '@/screens/documents/browser';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type State =
   | { readonly kind: 'loading' }
@@ -131,14 +132,14 @@ export function DocumentsNeeded({ firmName, caseId }: { firmName: string; caseId
         Documents we need
       </Heading>
       {state.kind !== 'ready' ? (
-        <Text
-          aria-live={state.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
+        <LiveStatus
+          live={state.kind === 'error' ? 'assertive' : 'polite'}
+          tone={[styles.body, muted]}
         >
           {state.kind === 'error'
             ? 'Your document list could not be loaded. Reload the page to try again.'
             : 'Loading your document list…'}
-        </Text>
+        </LiveStatus>
       ) : state.value.requests.length === 0 ? (
         <Text style={[styles.body, muted]}>
           {firmName} has not asked you for any documents yet.
@@ -147,9 +148,9 @@ export function DocumentsNeeded({ firmName, caseId }: { firmName: string; caseId
         <>
           <Progress value={state.value} />
           {message !== null ? (
-            <Text aria-live={message.tone} style={[styles.body, ink]}>
+            <LiveStatus live={message.tone} tone={[styles.body, ink]}>
               {message.text}
-            </Text>
+            </LiveStatus>
           ) : null}
           <View role="list" style={styles.requests}>
             {state.value.requests.map((request) => (
