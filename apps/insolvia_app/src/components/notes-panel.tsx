@@ -1,6 +1,6 @@
 import { ApiValidationException, permits } from '@insolvia-ai/api-client';
 import type { Note } from '@insolvia-ai/api-client';
-import { Button, Field, Textarea } from '@insolvia-ai/design-system';
+import { Button, Comment, Field, Textarea } from '@insolvia-ai/design-system';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -150,14 +150,23 @@ export function NotesPanel({ caseId, notes, formSeries, onChanged }: NotesPanelP
       {notes.length === 0 ? (
         <Text style={[styles.empty, muted]}>No notes yet.</Text>
       ) : (
-        <View role="list" style={styles.list}>
+        // The design system's comment thread: one card, a hairline between
+        // notes, author and time over each body. Edit and Delete ride under
+        // the text, since `Comment.Item` has no actions slot of its own.
+        <Comment.Thread>
           {notes.map((note) => {
             const editingThis = editingId === note.id;
+            const anchor =
+              formSeries === undefined && note.form_series != null
+                ? ` · ${anchorLabel(note.form_series)}`
+                : '';
             return (
-              <View
+              <Comment.Item
                 key={note.id}
-                role="listitem"
-                style={[styles.row, { borderColor: theme.colors.line }]}
+                author={note.author_name ?? 'Someone'}
+                time={`${note.created_at.slice(0, 10)}${anchor}`}
+                dateTime={note.created_at}
+                edited={note.updated_at !== note.created_at}
               >
                 {editingThis ? (
                   <View style={styles.editForm}>
@@ -179,7 +188,7 @@ export function NotesPanel({ caseId, notes, formSeries, onChanged }: NotesPanelP
                     </View>
                   </View>
                 ) : (
-                  <>
+                  <View style={styles.noteBody}>
                     <Text
                       style={[
                         styles.body,
@@ -188,70 +197,57 @@ export function NotesPanel({ caseId, notes, formSeries, onChanged }: NotesPanelP
                     >
                       {note.text}
                     </Text>
-                    <View style={styles.metaRow}>
-                      <Text style={[styles.meta, muted]}>
-                        {note.author_name} · {note.created_at.slice(0, 10)}
-                        {formSeries === undefined && note.form_series != null
-                          ? ` · ${anchorLabel(note.form_series)}`
-                          : ''}
-                      </Text>
-                      {mayEdit(note) ? (
-                        <View style={styles.rowActions}>
-                          <Button
-                            size="sm"
-                            intent="secondary"
-                            aria-label="Edit note"
-                            onPress={() => startEdit(note)}
-                            disabled={busyId === note.id}
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            size="sm"
-                            intent="secondary"
-                            aria-label="Delete note"
-                            onPress={() => void handleDelete(note.id)}
-                            disabled={busyId === note.id}
-                          >
-                            Delete
-                          </Button>
-                        </View>
-                      ) : null}
-                    </View>
-                  </>
+                    {mayEdit(note) ? (
+                      <View style={styles.rowActions}>
+                        <Button
+                          size="sm"
+                          intent="ghost"
+                          aria-label="Edit note"
+                          onPress={() => startEdit(note)}
+                          disabled={busyId === note.id}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          size="sm"
+                          intent="ghost"
+                          aria-label="Delete note"
+                          onPress={() => void handleDelete(note.id)}
+                          disabled={busyId === note.id}
+                        >
+                          Delete
+                        </Button>
+                      </View>
+                    ) : null}
+                  </View>
                 )}
-              </View>
+              </Comment.Item>
             );
           })}
-        </View>
+        </Comment.Thread>
       )}
 
       {mayAdd ? (
-        <View style={styles.composer}>
-          <Field.Root name="new-note">
-            <Field.Label>Add a note</Field.Label>
-            <Textarea value={draft} onValueChange={setDraft} />
-          </Field.Root>
-          <Button
-            size="sm"
-            onPress={() => void handleAdd()}
-            disabled={adding || draft.trim() === ''}
-          >
-            Add note
-          </Button>
-        </View>
+        <Comment.Composer
+          aria-label="Add a note"
+          placeholder="Leave a note…"
+          author={firm?.displayName?.trim() || 'You'}
+          value={draft}
+          onValueChange={setDraft}
+          onSubmit={() => {
+            if (!adding) void handleAdd();
+          }}
+        />
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // The thread's own body size: 15 on a 24 line.
   body: {
-    fontSize: fontSizes.label,
-    lineHeight: fontSizes.label * 1.5,
-  },
-  composer: {
-    gap: spacing.sm,
+    fontSize: fontSizes.body,
+    lineHeight: 24,
   },
   editForm: {
     gap: spacing.sm,
@@ -262,26 +258,9 @@ const styles = StyleSheet.create({
   error: {
     fontSize: fontSizes.label,
   },
-  list: {
-    gap: spacing.md,
-  },
-  meta: {
-    fontSize: fontSizes.caption,
-  },
-  metaRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    justifyContent: 'space-between',
-  },
+  noteBody: { gap: spacing.xs },
   panel: {
     gap: spacing.md,
-  },
-  row: {
-    borderBottomWidth: 0.5,
-    gap: spacing.xs,
-    paddingBottom: spacing.md,
   },
   rowActions: {
     flexDirection: 'row',

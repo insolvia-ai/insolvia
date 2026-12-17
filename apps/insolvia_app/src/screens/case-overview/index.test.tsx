@@ -561,7 +561,8 @@ describe('the case overview’s readiness and totals', () => {
 
     await screen.findByText('Newer note.');
     expect(screen.getByText('Older note.')).toBeTruthy();
-    expect(screen.getAllByText(/Alice Attorney ·/)).toHaveLength(2);
+    // The thread names each note's author in its header.
+    expect(screen.getAllByLabelText('Comment by Alice Attorney')).toHaveLength(2);
   });
 
   it('shows which form an anchored note concerns', async () => {

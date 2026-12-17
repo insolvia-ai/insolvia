@@ -538,7 +538,7 @@ describe('notes on a form row (issue 14.5 / #357)', () => {
     );
     const field = await screen.findByLabelText('Add a note');
     await userEvent.type(field, 'Check the lease term.');
-    await userEvent.press(screen.getByRole('button', { name: 'Add note' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Send' }));
 
     await screen.findByText('Check the lease term.');
     expect(screen.getByText('Notes (1)')).toBeTruthy();

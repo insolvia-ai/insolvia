@@ -88,6 +88,7 @@ export function EventsCard({ membership }: { membership: FirmMembership }) {
       title="Events"
       trailing={
         <Select
+          variant="chip"
           aria-label="Whose events"
           options={[...SCOPE_OPTIONS]}
           value={scope}

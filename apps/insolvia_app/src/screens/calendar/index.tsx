@@ -225,6 +225,7 @@ export function CalendarScreen({ membership }: { membership: FirmMembership }) {
 
         <View style={styles.pickers}>
           <Select
+            variant="chip"
             aria-label="Whose events"
             options={[
               { value: EVERYONE, label: 'Everyone' },
@@ -234,6 +235,7 @@ export function CalendarScreen({ membership }: { membership: FirmMembership }) {
             onValueChange={(next) => setAttendee(next)}
           />
           <Select
+            variant="chip"
             aria-label="Which case"
             options={[
               { value: ALL_CASES, label: 'All cases' },

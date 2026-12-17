@@ -94,6 +94,7 @@ export function TasksCard({ membership }: { membership: FirmMembership }) {
       title="Tasks"
       trailing={
         <Select
+          variant="chip"
           aria-label="Whose tasks"
           options={[...SCOPE_OPTIONS]}
           value={scope}
