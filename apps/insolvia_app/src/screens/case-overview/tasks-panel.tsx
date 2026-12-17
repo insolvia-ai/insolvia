@@ -446,9 +446,7 @@ const styles = StyleSheet.create({
   body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
   form: { gap: spacing.md, marginTop: spacing.sm },
   head: {
-    borderBottomWidth: 0.5,
-    marginBottom: spacing.md,
-    paddingBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   help: { fontSize: fontSizes.label, marginBottom: spacing.sm },
   list: { gap: spacing.md },
@@ -465,6 +463,6 @@ const styles = StyleSheet.create({
   rowMetaText: { fontSize: fontSizes.caption },
   rowSubject: { fontSize: fontSizes.body },
   rowSubjectDone: { textDecorationLine: 'line-through' },
-  section: { borderWidth: 0.5, marginTop: spacing.lg, padding: spacing.lg },
+  section: { borderWidth: 0.5, padding: spacing.md },
   title: { flexShrink: 0 },
 });

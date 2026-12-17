@@ -597,11 +597,11 @@ const styles = StyleSheet.create({
     lineHeight: 36,
   },
   aside: {
-    gap: spacing.lg,
+    gap: spacing.md,
     width: ASIDE_WIDTH,
   },
   asideStacked: {
-    gap: spacing.lg,
+    gap: spacing.md,
     width: '100%',
   },
   blocker: {
@@ -622,12 +622,13 @@ const styles = StyleSheet.create({
   },
   columns: {
     flexDirection: 'row',
-    gap: spacing.xl,
+    // Linear's tile gutter: 16dp between cards, both ways.
+    gap: spacing.md,
     // THE ONE SCREEN THAT ASKS FOR MORE than the default reading measure, and
     // it says so here rather than making the shell decide for all six. This is
     // exactly the two columns below — the capped spine plus the aside — so on
     // a wide display the pair stays together instead of drifting apart.
-    maxWidth: contentMaxWidth + spacing.xl + ASIDE_WIDTH,
+    maxWidth: contentMaxWidth + spacing.md + ASIDE_WIDTH,
   },
   columnsStacked: {
     flexDirection: 'column',
@@ -658,7 +659,7 @@ const styles = StyleSheet.create({
   },
   main: {
     flex: 1,
-    gap: spacing.lg,
+    gap: spacing.md,
     // CAPPED AT THE READING MEASURE, and that is what this column is: every row
     // in it puts a label at one edge and its state at the other — "Documents"
     // and "—", "Total liabilities" and its figure. Left to stretch on a wide
@@ -677,20 +678,17 @@ const styles = StyleSheet.create({
   },
   section: {
     borderWidth: 0.5,
-    padding: spacing.lg,
+    padding: spacing.md,
   },
   sectionHead: {
     alignItems: 'baseline',
-    borderBottomWidth: 0.5,
     flexDirection: 'row',
     // Wraps rather than crushing the meta against the title in the 300px
     // aside; on the wide main column both still sit on one line.
     flexWrap: 'wrap',
     gap: spacing.md,
     justifyContent: 'space-between',
-    // The gutter on each side of the rule — see `Section`.
-    marginBottom: spacing.md,
-    paddingBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   sectionMeta: {
     fontSize: fontSizes.label,

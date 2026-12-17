@@ -56,11 +56,12 @@ export function Home({ membership }: { membership: FirmMembership }) {
 }
 
 const styles = StyleSheet.create({
-  column: { flex: 1, gap: spacing.lg, minWidth: 320 },
+  // Linear's tile gutter: 16dp between cards, both ways.
+  column: { flex: 1, gap: spacing.md, minWidth: 320 },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.lg,
+    gap: spacing.md,
     marginTop: spacing.lg,
   },
 });

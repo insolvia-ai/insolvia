@@ -343,16 +343,14 @@ const styles = StyleSheet.create({
   rowBody: { gap: 2 },
   rowMeta: { fontSize: fontSizes.caption, lineHeight: fontSizes.caption * 1.5 },
   rowTitle: { fontSize: fontSizes.label, fontWeight: '600', lineHeight: fontSizes.label * 1.5 },
-  section: { borderWidth: 0.5, padding: spacing.lg },
+  section: { borderWidth: 0.5, padding: spacing.md },
   sectionHead: {
     alignItems: 'baseline',
-    borderBottomWidth: 0.5,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,
     justifyContent: 'space-between',
-    marginBottom: spacing.md,
-    paddingBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   sectionMeta: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
 });
