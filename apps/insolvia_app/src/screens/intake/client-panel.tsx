@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { displayName, sortName } from '@/components/client-names';
 import { Heading } from '@/components/heading';
-import { fontSizes, spacing, useTheme } from '@/theme';
+import { fontSizes, spacing, useCardSurface, useTheme } from '@/theme';
 
 /**
  * The debtor section's link to the firm's client directory (ADR 0022, PR 5).
@@ -106,6 +106,7 @@ export function LinkedClient({
   onUpdateClient,
 }: LinkedClientProps) {
   const theme = useTheme();
+  const card = useCardSurface();
   const [confirming, setConfirming] = useState<Act | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -125,16 +126,7 @@ export function LinkedClient({
   };
 
   return (
-    <View
-      style={[
-        styles.panel,
-        {
-          borderColor: theme.colors.line,
-          backgroundColor: theme.colors.card,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
+    <View style={[styles.panel, card]}>
       <Heading level={3} size="body">
         {client === null ? 'Linked client' : `Client: ${displayName(client)}`}
       </Heading>
@@ -246,6 +238,7 @@ export interface LinkClientProps {
  */
 export function LinkClient({ caseId, role, taken, required, onLinked }: LinkClientProps) {
   const theme = useTheme();
+  const card = useCardSurface();
   const { call } = useApi();
   const [clients, setClients] = useState<readonly FirmClient[] | 'loading' | 'error'>('loading');
   const [choice, setChoice] = useState<string | null>(null);
@@ -335,16 +328,7 @@ export function LinkClient({ caseId, role, taken, required, onLinked }: LinkClie
   ];
 
   return (
-    <View
-      style={[
-        styles.panel,
-        {
-          borderColor: theme.colors.line,
-          backgroundColor: theme.colors.card,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
+    <View style={[styles.panel, card]}>
       <Heading level={3} size="body">
         {required ? 'Link a client' : 'Link a client (optional)'}
       </Heading>

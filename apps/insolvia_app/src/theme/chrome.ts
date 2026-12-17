@@ -18,3 +18,22 @@ export function useChromeColors(): ColorScheme {
   const theme = useTheme();
   return { ...theme.colors, bg: theme.colors.canvas };
 }
+
+/**
+ * A card ON the content panel, as Linear draws one (measured from its
+ * automation tiles): the `raised` fill — lighter than the panel in dark,
+ * white on the grey panel in light — no border, a 0.5px ring and a soft drop
+ * shadow. `borderWidth: 0` so it overrides a style that still states one.
+ */
+export function useCardSurface() {
+  const theme = useTheme();
+  const dark = theme.scheme === 'dark';
+  return {
+    backgroundColor: theme.colors.raised,
+    borderRadius: theme.radii.lg,
+    borderWidth: 0,
+    boxShadow: dark
+      ? '0px 0px 0px 0.5px rgba(255, 255, 255, 0.083), 0px 0.5px 1px 1px rgba(0, 0, 0, 0.3)'
+      : '0px 0px 0px 0.5px rgba(0, 0, 0, 0.06), 0px 0.5px 1px 1px rgba(0, 0, 0, 0.04)',
+  } as const;
+}

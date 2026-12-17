@@ -19,7 +19,7 @@ import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { KIND_LABELS, kindLabel } from '@/screens/documents';
-import { fontSizes, spacing, useTheme } from '@/theme';
+import { fontSizes, spacing, useCardSurface, useTheme } from '@/theme';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -66,6 +66,7 @@ const STATUS_BADGE = {
  */
 export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
   const theme = useTheme();
+  const card = useCardSurface();
   const { call } = useApi();
   const membership = useMembership();
   const [list, setList] = useState<ListState>({ kind: 'loading' });
@@ -162,16 +163,7 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
   const ink = { color: theme.colors.ink, fontFamily: theme.typography.body };
 
   return (
-    <View
-      style={[
-        styles.section,
-        {
-          backgroundColor: theme.colors.card,
-          borderColor: theme.colors.line,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
+    <View style={[styles.section, card]}>
       <View style={[styles.head, { borderBottomColor: theme.colors.line }]}>
         <Heading level={2} size="body">
           Requested documents

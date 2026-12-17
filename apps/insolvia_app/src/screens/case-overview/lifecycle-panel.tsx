@@ -24,7 +24,7 @@ import { useApi } from '@/api/use-api';
 import { useCase } from '@/components/case-shell';
 import { CASE_STATUS_INTENT, CASE_STATUS_LABEL } from '@/components/case-status';
 import { Heading } from '@/components/heading';
-import { fontSizes, spacing, useTheme } from '@/theme';
+import { fontSizes, spacing, useCardSurface, useTheme } from '@/theme';
 
 /** The four docket facts this panel edits, keyed as the case carries them. */
 const DOCKET_FIELDS = [
@@ -86,6 +86,7 @@ function docketOf(matter: Case): Docket {
  */
 export function LifecyclePanel({ colleagues }: { colleagues: readonly FirmColleague[] }) {
   const theme = useTheme();
+  const card = useCardSurface();
   const router = useRouter();
   const { call } = useApi();
   const { caseId, matter, reload } = useCase();
@@ -231,16 +232,7 @@ export function LifecyclePanel({ colleagues }: { colleagues: readonly FirmCollea
   const moves = CASE_TRANSITIONS[matter.status];
 
   return (
-    <View
-      style={[
-        styles.section,
-        {
-          backgroundColor: theme.colors.card,
-          borderColor: theme.colors.line,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
+    <View style={[styles.section, card]}>
       <View style={[styles.sectionHead, { borderBottomColor: theme.colors.line }]}>
         <Heading level={2} size="body">
           Lifecycle

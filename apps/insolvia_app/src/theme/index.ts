@@ -24,6 +24,6 @@ export {
 } from './theme';
 export type { BrandTypography, Theme } from './theme';
 
-export { useChromeColors } from './chrome';
+export { useCardSurface, useChromeColors } from './chrome';
 export { THEME_PREFERENCES, ThemePreferenceProvider, useThemePreference } from './preference';
 export type { ThemePreference } from './preference';

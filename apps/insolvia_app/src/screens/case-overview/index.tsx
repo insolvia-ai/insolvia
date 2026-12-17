@@ -11,7 +11,14 @@ import { useApi } from '@/api/use-api';
 import { caseTitle, chapterAndDistrict, useCase } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
 import { NotesPanel } from '@/components/notes-panel';
-import { contentMaxWidth, fontSizes, railBreakpoint, spacing, useTheme } from '@/theme';
+import {
+  contentMaxWidth,
+  fontSizes,
+  railBreakpoint,
+  spacing,
+  useCardSurface,
+  useTheme,
+} from '@/theme';
 
 import { DocumentRequestsPanel } from './document-requests-panel';
 import { EventsPanel } from './events-panel';
@@ -392,17 +399,9 @@ export function CaseOverview() {
  */
 function Section({ title, meta, children }: { title: string; meta?: string; children: ReactNode }) {
   const theme = useTheme();
+  const card = useCardSurface();
   return (
-    <View
-      style={[
-        styles.section,
-        {
-          backgroundColor: theme.colors.card,
-          borderColor: theme.colors.line,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
+    <View style={[styles.section, card]}>
       <View style={[styles.sectionHead, { borderBottomColor: theme.colors.line }]}>
         <Heading level={2} size="body" style={styles.sectionTitle}>
           {title}

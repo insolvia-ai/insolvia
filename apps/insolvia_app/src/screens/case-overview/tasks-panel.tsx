@@ -16,7 +16,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
-import { fontSizes, spacing, useTheme } from '@/theme';
+import { fontSizes, spacing, useCardSurface, useTheme } from '@/theme';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -75,6 +75,7 @@ function undefinedIfBlank(value: string): string | undefined {
  */
 export function TasksPanel({ caseId }: { caseId: string }) {
   const theme = useTheme();
+  const card = useCardSurface();
   const { call } = useApi();
   const membership = useMembership();
 
@@ -215,16 +216,7 @@ export function TasksPanel({ caseId }: { caseId: string }) {
   const muted = { color: theme.colors.muted, fontFamily: theme.typography.body };
 
   return (
-    <View
-      style={[
-        styles.section,
-        {
-          backgroundColor: theme.colors.card,
-          borderColor: theme.colors.line,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
+    <View style={[styles.section, card]}>
       <View style={[styles.head, { borderBottomColor: theme.colors.line }]}>
         <Heading level={2} size="body" style={styles.title}>
           Tasks

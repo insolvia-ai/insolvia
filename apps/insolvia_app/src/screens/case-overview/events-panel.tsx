@@ -11,7 +11,7 @@ import { EMPTY_EVENT, EventForm, fromEvent, toDraft } from '@/components/event-f
 import type { EventFormState } from '@/components/event-form';
 import { Heading } from '@/components/heading';
 import { formatLong, formatTime } from '@/screens/calendar/dates';
-import { fontSizes, spacing, useTheme } from '@/theme';
+import { fontSizes, spacing, useCardSurface, useTheme } from '@/theme';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -42,6 +42,7 @@ type Mode =
  */
 export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague[] }) {
   const theme = useTheme();
+  const card = useCardSurface();
   const { call } = useApi();
   const { caseId, matter, reload } = useCase();
   const membership = useMembership();
@@ -173,16 +174,7 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
   };
 
   return (
-    <View
-      style={[
-        styles.section,
-        {
-          backgroundColor: theme.colors.card,
-          borderColor: theme.colors.line,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
+    <View style={[styles.section, card]}>
       <View style={[styles.sectionHead, { borderBottomColor: theme.colors.line }]}>
         <Heading level={2} size="body">
           Events and deadlines

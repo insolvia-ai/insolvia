@@ -1,12 +1,12 @@
 import { permits } from '@insolvia-ai/api-client';
 import type { CalendarEvent, FirmMembership } from '@insolvia-ai/api-client';
 import { Select, Tabs } from '@insolvia-ai/design-system';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useApi } from '@/api/use-api';
-import { Heading } from '@/components/heading';
+import { Section, SectionLink, SectionNote } from '@/components/section';
 import { addDays, formatTime, today } from '@/screens/calendar/dates';
 import { fontSizes, spacing, useTheme } from '@/theme';
 
@@ -84,35 +84,24 @@ export function EventsCard({ membership }: { membership: FirmMembership }) {
   const events = window.kind === 'ready' ? window.events : [];
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: theme.colors.card,
-          borderColor: theme.colors.line,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
-      <View style={[styles.head, { borderBottomColor: theme.colors.line }]}>
-        <Heading level={2} size="body" style={styles.title}>
-          Events
-        </Heading>
+    <Section
+      title="Events"
+      trailing={
         <Select
           aria-label="Whose events"
           options={[...SCOPE_OPTIONS]}
           value={scope}
           onValueChange={(next) => setScope(next as Scope)}
         />
-      </View>
-
+      }
+    >
       <Tabs.Root
         defaultValue="today"
         value={tab}
         onValueChange={(next) => setTab(next as Tab)}
         aria-label="Which window"
       >
-        <Tabs.List>
+        <Tabs.List style={styles.tabs}>
           {TABS.map((option) => (
             <Tabs.Tab key={option.value} value={option.value}>
               {option.label}
@@ -122,14 +111,11 @@ export function EventsCard({ membership }: { membership: FirmMembership }) {
       </Tabs.Root>
 
       {window.kind !== 'ready' ? (
-        <Text
-          aria-live={window.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
-        >
+        <SectionNote live={window.kind === 'error' ? 'assertive' : 'polite'}>
           {window.kind === 'loading' ? 'Loading…' : window.message}
-        </Text>
+        </SectionNote>
       ) : events.length === 0 ? (
-        <Text style={[styles.body, muted]}>Nothing scheduled.</Text>
+        <SectionNote>Nothing scheduled.</SectionNote>
       ) : (
         <View role="list" style={styles.list}>
           {events.map((event) => {
@@ -148,9 +134,10 @@ export function EventsCard({ membership }: { membership: FirmMembership }) {
                 onPress={() => {
                   if (event.case_id !== undefined) router.push(`/cases/${event.case_id}`);
                 }}
-                style={[styles.row, { borderColor: theme.colors.line }]}
+                style={styles.row}
               >
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.rowTitle,
                     { color: theme.colors.ink, fontFamily: theme.typography.body },
@@ -165,38 +152,21 @@ export function EventsCard({ membership }: { membership: FirmMembership }) {
         </View>
       )}
 
-      <Link
-        href="/calendar"
-        style={[styles.expand, { color: theme.colors.primary, fontFamily: theme.typography.body }]}
-      >
-        Open the calendar
-      </Link>
-    </View>
+      <SectionLink href="/calendar">Open the calendar</SectionLink>
+    </Section>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
-  card: { borderWidth: 0.5, padding: spacing.lg },
-  expand: {
-    fontSize: fontSizes.label,
-    fontWeight: '600',
-    lineHeight: 36,
-    marginTop: spacing.sm,
-  },
-  head: {
+  list: {},
+  // Linear's row: 36dp, one line, no rule — title left, details right.
+  row: {
     alignItems: 'center',
-    borderBottomWidth: 0.5,
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: spacing.md,
-    justifyContent: 'space-between',
-    marginBottom: spacing.md,
-    paddingBottom: spacing.md,
+    minHeight: 36,
   },
-  list: { gap: spacing.xs, marginTop: spacing.sm },
-  row: { borderBottomWidth: 0.5, gap: 2, minHeight: 36, paddingVertical: spacing.xs },
-  rowMeta: { fontSize: fontSizes.caption },
-  rowTitle: { fontSize: fontSizes.body },
-  title: { flexShrink: 0 },
+  rowMeta: { flexShrink: 0, fontSize: fontSizes.caption },
+  rowTitle: { flex: 1, fontSize: fontSizes.label, fontWeight: '500', minWidth: 0 },
+  tabs: { marginBottom: spacing.xs },
 });
