@@ -36022,6 +36022,84 @@
         ]
       }
     },
+    "/v1/firm/clients/{client_id}/portal": {
+      "get": {
+        "description": "The client's portal access, `null` before the first invitation \u2014\nwhat the client page shows. Recorded as a `client.read`, refusals too.",
+        "operationId": "get_client_portal_v1_firm_clients__client_id__portal_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientPortal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Get Client Portal",
+        "tags": [
+          "portal invitations"
+        ]
+      }
+    },
     "/v1/firm/clients/{client_id}/portal/invitation": {
       "post": {
         "description": "Invite a client to the portal. No body: the address is the client\nrecord's. 400 for a client with no email or no case; 409 for live\naccess, an archived client, or an address whose login is not this\nclient's to use.",

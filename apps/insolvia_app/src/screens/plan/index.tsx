@@ -19,6 +19,7 @@ import { Badge, Button, Field, Input, Select, Table } from '@insolvia-ai/design-
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useApi } from '@/api/use-api';
 import { CaseColumn, useCase } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
@@ -658,7 +659,7 @@ function VerdictFigure({ label, verdict }: { readonly label: string; readonly ve
         {label}
       </Text>
       <View style={styles.badgeRow}>
-        <Badge intent={verdict.intent} size="sm">
+        <Badge style={badgeInRow} intent={verdict.intent} size="sm">
           {verdict.label}
         </Badge>
       </View>

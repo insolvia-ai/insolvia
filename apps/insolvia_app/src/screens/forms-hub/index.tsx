@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useApi } from '@/api/use-api';
 import { CaseColumn } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
@@ -267,11 +268,11 @@ export function FormsHub({ caseId }: { readonly caseId: string }) {
                         above zero: a badge that always read "0 tasks" would
                         be noise on every row that has none. */}
                     {form.openTaskCount > 0 ? (
-                      <Badge intent="neutral" size="sm">
+                      <Badge style={badgeInRow} intent="neutral" size="sm">
                         {form.openTaskCount} {form.openTaskCount === 1 ? 'task' : 'tasks'}
                       </Badge>
                     ) : null}
-                    <Badge intent={badge.intent} size="sm">
+                    <Badge style={badgeInRow} intent={badge.intent} size="sm">
                       {badge.label}
                     </Badge>
                   </View>

@@ -1,6 +1,7 @@
 """Portal access — the FIRM side (ADR 0023; keyed to the client record since
 #501, the spec in #489's resolution).
 
+    GET  /v1/firm/clients/{client_id}/portal              the client's access
     POST /v1/firm/clients/{client_id}/portal/invitation   invite (no body)
     POST /v1/firm/clients/{client_id}/portal/resend       re-send it
     POST /v1/firm/clients/{client_id}/portal/revoke       withdraw access
@@ -219,6 +220,20 @@ def _send_context_mail(
 
 
 # ── The client's access ─────────────────────────────────────────────
+
+
+@router.get(
+    "/v1/firm/clients/{client_id}/portal",
+    dependencies=[READS_CLIENTS],
+    responses=responses(404),
+)
+def get_client_portal(client_id: str, accessor: Reader, deps: Deps) -> ClientPortal:
+    """The client's portal access, `null` before the first invitation —
+    what the client page shows. Recorded as a `client.read`, refusals too."""
+    _client_or_404(deps, accessor, client_id, "client.read")
+    _record_client(deps, accessor, client_id, "client.read")
+    access = portal_access_store(deps).get(accessor.firm_id, client_id)
+    return _client_portal(client_id, access)
 
 
 @router.post(

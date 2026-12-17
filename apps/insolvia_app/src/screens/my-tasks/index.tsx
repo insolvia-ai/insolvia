@@ -5,6 +5,7 @@ import { Link } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useApi } from '@/api/use-api';
 import { AppShell } from '@/components/app-shell';
 import { Heading } from '@/components/heading';
@@ -143,12 +144,12 @@ export function MyTasks({ membership }: { membership: FirmMembership }) {
                     <Text style={[styles.rowMetaText, muted]}>Due {task.dueDate}</Text>
                   ) : null}
                   {task.formSeries != null ? (
-                    <Badge intent="neutral" size="sm">
+                    <Badge style={badgeInRow} intent="neutral" size="sm">
                       {task.formSeries.toUpperCase()}
                     </Badge>
                   ) : null}
                   {task.overdue ? (
-                    <Badge intent="danger" size="sm">
+                    <Badge style={badgeInRow} intent="danger" size="sm">
                       Overdue
                     </Badge>
                   ) : null}

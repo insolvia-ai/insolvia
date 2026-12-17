@@ -1,8 +1,9 @@
-import type { CaseStatus, PortalCase, PortalMe } from '@insolvia-ai/api-client';
+import type { PortalCase, PortalMe } from '@insolvia-ai/api-client';
 import { ApiException } from '@insolvia-ai/api-client';
-import { Button, Card } from '@insolvia-ai/design-system';
+import { Button, List } from '@insolvia-ai/design-system';
+import { Link, Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { usePortalApi } from '@/api/use-portal-api';
 import { Heading } from '@/components/heading';
@@ -11,68 +12,22 @@ import { StatusScreen } from '@/components/status-screen';
 import { usePortalSession } from '@/session';
 import { fontSizes, spacing, useTheme } from '@/theme';
 
-import { DocumentsNeeded } from './documents-needed';
-import { firstPortalCase } from './portal-case';
-import { QuestionnaireOverview } from './questionnaire-overview';
+import { STAGES } from './case-home';
 
 type State =
   | { readonly kind: 'loading' }
-  | { readonly kind: 'ready'; readonly me: PortalMe; readonly portalCase: PortalCase }
+  | { readonly kind: 'ready'; readonly me: PortalMe; readonly cases: readonly PortalCase[] }
   | { readonly kind: 'refused' }
   | { readonly kind: 'error' };
 
 /**
- * What each stage means to the person the case is about — the firm-facing
- * status names (`intake` … `closed`, issue #355) are the firm's words.
- * Exhaustive over `CaseStatus`, so a new stage cannot ship unexplained.
- * `dismissed` says only what happened and points to the firm: what a
- * dismissal means for this person is the attorney's conversation, not a
- * status line's.
- */
-const STAGES = {
-  intake: {
-    label: 'Preparing your case',
-    detail: 'Your firm is gathering the information and documents your filing needs.',
-  },
-  ready_to_file: {
-    label: 'Ready to file',
-    detail: 'Your firm has prepared your filing and is getting it ready for the court.',
-  },
-  filed: {
-    label: 'Filed',
-    detail: 'Your case has been filed with the bankruptcy court.',
-  },
-  discharged: {
-    label: 'Discharged',
-    detail: 'The court has granted your discharge.',
-  },
-  dismissed: {
-    label: 'Dismissed',
-    detail: 'The court has dismissed your case. Talk to your law firm about what happens next.',
-  },
-  closed: {
-    label: 'Closed',
-    detail: 'The court has closed your case.',
-  },
-} as const satisfies Record<CaseStatus, { label: string; detail: string }>;
-
-/**
- * `/portal` — the client's landing screen (ADR 0023 PR 2): which firm, and
- * where their case stands — its chapter and stage — **and nothing else.**
+ * `/portal` — the client's landing screen (#502): the cases their firm lets
+ * them see (`GET /v1/portal/cases`), each opening at `/portal/cases/<id>`.
+ * A client with one case goes straight to it.
  *
- * That restraint is the ADR's read policy, not a placeholder. The answer
- * comes from `GET /v1/portal/me` and the case's public status in
- * `GET /v1/portal/cases`, a server-side projection of exactly two
- * attributes read through the client's access (#501); a
- * richer screen would need a richer projection, reviewed as one. The
- * questionnaire's sections, as the firm configured them, are their own read
- * (`QuestionnaireOverview`, #362); its questions and the document checklist
- * arrive with #363–#364.
- *
- * A **403** is its own state and not an error: it means the person signed in
- * fine and has no live access to a case — revoked, or never invited — and the
- * one useful instruction is the ADR's: talk to your law firm. So is a client
- * whose every case the firm has hidden.
+ * A **403**, or a list the firm has hidden every case from, is its own
+ * state and not an error: the person signed in fine and has nothing to open,
+ * and the one useful instruction is the ADR's — talk to your law firm.
  */
 export function PortalHome() {
   const theme = useTheme();
@@ -86,11 +41,11 @@ export function PortalHome() {
       try {
         const result = await call(async (client) => ({
           me: await client.getPortalMe(),
-          portalCase: await firstPortalCase(client),
+          cases: await client.listPortalCases(),
         }));
         if (!live || !result.ok) return;
-        const { me, portalCase } = result.value;
-        setState(portalCase === null ? { kind: 'refused' } : { kind: 'ready', me, portalCase });
+        const { me, cases } = result.value;
+        setState(cases.length === 0 ? { kind: 'refused' } : { kind: 'ready', me, cases });
       } catch (cause) {
         if (!live) return;
         setState(
@@ -111,7 +66,7 @@ export function PortalHome() {
         defer
         shell={PortalShell}
         title="Opening your portal"
-        message="One moment while we find your case."
+        message="One moment while we find your cases."
       />
     );
   }
@@ -144,58 +99,41 @@ export function PortalHome() {
     );
   }
 
-  const { me, portalCase } = state;
-  const stage = STAGES[portalCase.status.stage];
-  const muted = { color: theme.colors.muted, fontFamily: theme.typography.body };
-  const ink = { color: theme.colors.ink, fontFamily: theme.typography.body };
+  const { me, cases } = state;
+  const [only] = cases;
+  if (cases.length === 1 && only !== undefined) {
+    return <Redirect href={`/portal/cases/${only.id}`} />;
+  }
 
+  const muted = { color: theme.colors.muted, fontFamily: theme.typography.body };
   return (
     <PortalShell>
       <Heading level={1}>Welcome, {me.displayName}</Heading>
       <Text style={[styles.lede, muted]}>
-        {me.firm.name} is preparing your bankruptcy case with Insolvia.
+        {me.firm.name} is working on these cases with you. Choose one to see where it stands.
       </Text>
-
-      <Card.Root style={styles.card}>
-        <Heading level={2} size="section">
-          Your case
-        </Heading>
-        <View style={styles.facts}>
-          <Fact label="Law firm" value={me.firm.name} />
-          <Fact label="Chapter" value={`Chapter ${String(portalCase.status.chapter)}`} />
-          <Fact label="Stage" value={stage.label} />
-        </View>
-        <Text style={[styles.detail, ink]}>{stage.detail}</Text>
-      </Card.Root>
-
-      <QuestionnaireOverview firmName={me.firm.name} caseId={portalCase.id} />
-
-      <DocumentsNeeded firmName={me.firm.name} caseId={portalCase.id} />
-
-      <Text style={[styles.note, muted]}>
-        Questions about your case? Contact {me.firm.name} directly — they can see everything you
-        share here.
-      </Text>
+      <List.Root>
+        <List.Group label="Your cases" count={cases.length}>
+          {cases.map((item) => {
+            const label = `Chapter ${String(item.status.chapter)} · ${STAGES[item.status.stage].label}`;
+            return (
+              <List.Item key={item.id}>
+                <Link
+                  href={`/portal/cases/${item.id}`}
+                  numberOfLines={1}
+                  style={[
+                    styles.caseLink,
+                    { color: theme.colors.ink, fontFamily: theme.typography.body },
+                  ]}
+                >
+                  {label}
+                </Link>
+              </List.Item>
+            );
+          })}
+        </List.Group>
+      </List.Root>
     </PortalShell>
-  );
-}
-
-/** One labelled value. A `Text` pair rather than a table: three facts, read top to bottom. */
-function Fact({ label, value }: { label: string; value: string }) {
-  const theme = useTheme();
-  return (
-    <View style={styles.fact}>
-      <Text
-        style={[styles.factLabel, { color: theme.colors.muted, fontFamily: theme.typography.body }]}
-      >
-        {label}
-      </Text>
-      <Text
-        style={[styles.factValue, { color: theme.colors.ink, fontFamily: theme.typography.body }]}
-      >
-        {value}
-      </Text>
-    </View>
   );
 }
 
@@ -204,38 +142,13 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginTop: spacing.md,
   },
-  card: {
-    // Linear's card edge: a 0.5px hairline over the package's 1px.
-    borderWidth: 0.5,
-    gap: spacing.md,
-    padding: spacing.lg,
-  },
-  detail: {
+  caseLink: {
+    flex: 1,
     fontSize: fontSizes.body,
-    lineHeight: 24,
-  },
-  fact: {
-    gap: spacing.xs,
-    minWidth: 160,
-  },
-  factLabel: {
-    fontSize: fontSizes.label,
-  },
-  factValue: {
-    fontSize: fontSizes.body,
-    fontWeight: '600',
-  },
-  facts: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.lg,
+    fontWeight: '500',
   },
   lede: {
     fontSize: fontSizes.body,
     lineHeight: 24,
-  },
-  note: {
-    fontSize: fontSizes.label,
-    lineHeight: fontSizes.label * 1.5,
   },
 });

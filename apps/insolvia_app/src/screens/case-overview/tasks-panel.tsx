@@ -13,6 +13,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
@@ -279,12 +280,12 @@ export function TasksPanel({ caseId }: { caseId: string }) {
                         </Text>
                       ) : null}
                       {task.formSeries != null ? (
-                        <Badge intent="neutral" size="sm">
+                        <Badge style={badgeInRow} intent="neutral" size="sm">
                           {task.formSeries.toUpperCase()}
                         </Badge>
                       ) : null}
                       {task.overdue ? (
-                        <Badge intent="danger" size="sm">
+                        <Badge style={badgeInRow} intent="danger" size="sm">
                           Overdue
                         </Badge>
                       ) : null}

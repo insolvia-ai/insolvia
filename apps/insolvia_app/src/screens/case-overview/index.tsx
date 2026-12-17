@@ -1,11 +1,13 @@
 import type { CaseSummary, FirmColleague, InsolviaApiClient, Note } from '@insolvia-ai/api-client';
 import { Badge, Button } from '@insolvia-ai/design-system';
-import { isFiledStatus } from '@insolvia-ai/api-client';
+import { isFiledStatus, permits } from '@insolvia-ai/api-client';
 import { Link, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
+import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { caseTitle, useCase } from '@/components/case-shell';
 import { CASE_STATUS_INTENT, CASE_STATUS_LABEL } from '@/components/case-status';
@@ -32,6 +34,7 @@ import {
 } from './lifecycle';
 import { filingStages, stagesComplete } from './stages';
 import type { Stage, StageState } from './stages';
+import { PortalPanel } from './portal-panel';
 import { TasksPanel } from './tasks-panel';
 
 /**
@@ -102,6 +105,11 @@ export function CaseOverview() {
   const { caseId, matter, debtors, counts: shellCounts, mayReview } = useCase();
   const { call } = useApi();
   const { width } = useWindowDimensions();
+  // `client_portal` is hidden by default, so most firm users never see the
+  // panel — a courtesy; the API re-checks every call it makes.
+  const portalLevel = useMembership()?.permissions.client_portal;
+  const mayViewPortal = portalLevel !== undefined && permits(portalLevel, 'view_only');
+  const mayEditPortal = portalLevel !== undefined && permits(portalLevel, 'add_edit');
 
   const [counts, setCounts] = useState<Counts>(NOTHING);
   const [colleagues, setColleagues] = useState<readonly FirmColleague[]>([]);
@@ -332,11 +340,11 @@ export function CaseOverview() {
           <Section title="Details">
             <Property label="Status">
               <View style={styles.badges}>
-                <Badge intent={CASE_STATUS_INTENT[matter.status]} size="sm">
+                <Badge style={badgeInRow} intent={CASE_STATUS_INTENT[matter.status]} size="sm">
                   {CASE_STATUS_LABEL[matter.status]}
                 </Badge>
                 {matter.archivedAt !== undefined ? (
-                  <Badge intent="neutral" size="sm">
+                  <Badge style={badgeInRow} intent="neutral" size="sm">
                     Archived
                   </Badge>
                 ) : null}
@@ -369,6 +377,12 @@ export function CaseOverview() {
             <Property label="Assets" value={summary?.totals.assets} mono />
             <Property label="Total liabilities" value={summary?.totals.liabilities} mono />
           </Section>
+
+          {mayViewPortal ? (
+            <Section title="Client portal">
+              <PortalPanel caseId={caseId} debtors={debtors} mayEdit={mayEditPortal} />
+            </Section>
+          ) : null}
         </View>
       </View>
     </>
@@ -541,7 +555,7 @@ function Blocker({ label, message }: { label: string; message: string }) {
   return (
     <View style={[styles.blocker, { borderLeftColor: theme.colors.danger }]}>
       <View style={styles.blockerTop}>
-        <Badge intent="danger" size="sm">
+        <Badge style={badgeInRow} intent="danger" size="sm">
           {label}
         </Badge>
       </View>

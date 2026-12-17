@@ -32,7 +32,7 @@ const PORTAL_ME = {
   firm: { name: 'Example & Partners' },
 };
 
-// `GET /v1/portal/cases` (#501): the portal opens the first one.
+// `GET /v1/portal/cases` (#501): one case, so `/portal` goes straight to it (#502).
 const PORTAL_CASE_ID = '00000000-0000-4000-8000-0000000000c5';
 const PORTAL_CASES = {
   cases: [{ id: PORTAL_CASE_ID, roles: ['debtor_1'], status: { chapter: 7, stage: 'intake' } }],
@@ -158,7 +158,7 @@ describe('the portal questionnaire', () => {
     await userEvent.press(await screen.findByRole('button', { name: 'Answer your questionnaire' }));
 
     expect(await screen.findByRole('heading', { name: 'Personal information' })).toBeTruthy();
-    expect(router.getPathname()).toBe('/portal/questionnaire');
+    expect(router.getPathname()).toBe(`/portal/cases/${PORTAL_CASE_ID}/questionnaire`);
     expect(screen.getByText('Section 1 of 2')).toBeTruthy();
     // The other section's questions wait for their own page.
     expect(screen.queryByRole('heading', { name: 'Who do you owe money to?' })).toBeNull();

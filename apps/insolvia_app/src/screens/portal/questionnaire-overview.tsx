@@ -21,7 +21,7 @@ type State =
  * off never arrives, so this screen has nothing to hide and says nothing
  * about it.
  *
- * The questions, and the answers they write, are on `/portal/questionnaire`
+ * The questions, and the answers they write, are on `/portal/cases/<caseId>/questionnaire`
  * (#363), which the button opens. Its own request rather than part of
  * `/v1/portal/me`, so a questionnaire that will not load costs this card and
  * not the landing screen.
@@ -72,7 +72,7 @@ export function QuestionnaireOverview({ firmName, caseId }: { firmName: string; 
             <Button
               size="sm"
               style={styles.start}
-              onPress={() => router.push('/portal/questionnaire')}
+              onPress={() => router.push(`/portal/cases/${caseId}/questionnaire`)}
             >
               Answer your questionnaire
             </Button>

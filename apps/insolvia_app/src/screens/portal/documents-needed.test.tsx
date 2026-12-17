@@ -41,7 +41,7 @@ const PORTAL_ME = {
   firm: { name: 'Example & Partners' },
 };
 
-// `GET /v1/portal/cases` (#501): the portal opens the first one.
+// `GET /v1/portal/cases` (#501): one case, so `/portal` goes straight to it (#502).
 const PORTAL_CASE_ID = '00000000-0000-4000-8000-0000000000c5';
 const PORTAL_CASES = {
   cases: [{ id: PORTAL_CASE_ID, roles: ['debtor_1'], status: { chapter: 7, stage: 'intake' } }],

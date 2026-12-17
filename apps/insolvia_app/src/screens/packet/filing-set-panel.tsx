@@ -10,6 +10,7 @@ import { Link } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
@@ -148,7 +149,11 @@ export function FilingSetPanel({
               <Text style={[styles.body, muted]}>{document.title}</Text>
               {handling !== null ? (
                 <View style={styles.badges}>
-                  <Badge intent={document.handling === 'file' ? 'neutral' : 'warning'} size="sm">
+                  <Badge
+                    style={badgeInRow}
+                    intent={document.handling === 'file' ? 'neutral' : 'warning'}
+                    size="sm"
+                  >
                     {handling}
                   </Badge>
                 </View>
@@ -176,7 +181,7 @@ export function FilingSetPanel({
         {filingSet.checklist.map((item) => (
           <View role="listitem" key={item.id} style={styles.row}>
             <View style={styles.badges}>
-              <Badge intent={STATUS_INTENT[item.status]} size="sm">
+              <Badge style={badgeInRow} intent={STATUS_INTENT[item.status]} size="sm">
                 {item.id === FILED_ITEM ? 'Filed' : STATUS_LABEL[item.status]}
               </Badge>
               <Text style={[styles.rowTitle, ink]}>{item.title}</Text>

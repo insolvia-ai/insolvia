@@ -4,6 +4,7 @@ import { Badge, Button, Field, Input } from '@insolvia-ai/design-system';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { CaseColumn } from '@/components/case-shell';
@@ -393,7 +394,11 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
                 <View style={styles.cardHeader}>
                   <Text style={[styles.cardTitle, ink]}>{label}</Text>
                   {candidate.confidence != null ? (
-                    <Badge intent={candidate.confidence >= 0.8 ? 'neutral' : 'warning'} size="sm">
+                    <Badge
+                      style={badgeInRow}
+                      intent={candidate.confidence >= 0.8 ? 'neutral' : 'warning'}
+                      size="sm"
+                    >
                       {`${Math.round(candidate.confidence * 100)}% confident`}
                     </Badge>
                   ) : null}

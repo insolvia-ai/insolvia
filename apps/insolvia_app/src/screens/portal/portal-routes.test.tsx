@@ -44,7 +44,7 @@ const PORTAL_ME = {
   firm: { name: 'Example & Partners' },
 };
 
-// `GET /v1/portal/cases` (#501): the portal opens the first one.
+// `GET /v1/portal/cases` (#501): one case, so `/portal` goes straight to it (#502).
 const PORTAL_CASE_ID = '00000000-0000-4000-8000-0000000000c5';
 const PORTAL_CASES = {
   cases: [{ id: PORTAL_CASE_ID, roles: ['debtor_1'], status: { chapter: 13, stage: 'intake' } }],
@@ -88,11 +88,14 @@ describe('the portal routes', () => {
         '_layout.tsx',
         'index.tsx',
         'sign-in.tsx',
-        'questionnaire.tsx',
+        path.join('cases', '[caseId]', 'index.tsx'),
+        path.join('cases', '[caseId]', 'questionnaire.tsx'),
         path.join('auth', 'callback.tsx'),
       ].map((f) => path.join(APP_DIR, 'portal', f)),
       ...[
         'home.tsx',
+        'case-home.tsx',
+        'portal-case.ts',
         'sign-in.tsx',
         'auth-callback.tsx',
         'questionnaire-overview.tsx',
@@ -182,7 +185,7 @@ describe('signing in to the portal', () => {
     });
 
     expect(await screen.findByRole('heading', { name: 'Welcome, Pat Example' })).toBeTruthy();
-    expect(router.getPathname()).toBe('/portal');
+    expect(router.getPathname()).toBe(`/portal/cases/${PORTAL_CASE_ID}`);
     expect(screen.getAllByText('Example & Partners').length).toBeGreaterThan(0);
     expect(screen.getByText('Chapter 13')).toBeTruthy();
     expect(screen.getByText('Preparing your case')).toBeTruthy();
@@ -198,6 +201,67 @@ describe('signing in to the portal', () => {
     expect(urls.some((url) => url.endsWith('/v1/me'))).toBe(false);
     // Memory-only: nothing written to localStorage by the whole round trip.
     expect([...browser.localStorage.entries.keys()]).toEqual([]);
+  });
+
+  it("lists a client's cases and opens the one they choose", async () => {
+    const second = '00000000-0000-4000-8000-0000000000c6';
+    writePortalPendingAuthorization({
+      state: 'test-state',
+      codeVerifier: 'test-code-verifier',
+      returnTo: null,
+    });
+    globalThis.fetch = jest.fn(
+      routeFetch({
+        '/oauth2/token': () => tokenEndpointResponse(),
+        '/v1/portal/me': () => jsonResponse(200, PORTAL_ME),
+        [`/v1/portal/cases/${second}/questionnaire`]: () => jsonResponse(200, PORTAL_QUESTIONNAIRE),
+        [`/v1/portal/cases/${second}/document-requests`]: () =>
+          jsonResponse(200, { requests: [], progress: { satisfied: 0, total: 0 } }),
+        '/v1/portal/cases': () =>
+          jsonResponse(200, {
+            cases: [
+              ...PORTAL_CASES.cases,
+              { id: second, roles: ['debtor_1'], status: { chapter: 7, stage: 'filed' } },
+            ],
+          }),
+      }),
+    ) as unknown as typeof fetch;
+
+    const router = renderRouter('src/app', {
+      initialUrl: '/portal/auth/callback?code=test-code&state=test-state',
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Welcome, Pat Example' })).toBeTruthy();
+    expect(router.getPathname()).toBe('/portal');
+    expect(screen.getByRole('link', { name: 'Chapter 13 · Preparing your case' })).toBeTruthy();
+    await userEvent.press(screen.getByRole('link', { name: 'Chapter 7 · Filed' }));
+
+    expect(
+      await screen.findByText('Your case has been filed with the bankruptcy court.'),
+    ).toBeTruthy();
+    expect(router.getPathname()).toBe(`/portal/cases/${second}`);
+  });
+
+  it("says a case not in the client's list is not available", async () => {
+    writePortalPendingAuthorization({
+      state: 'test-state',
+      codeVerifier: 'test-code-verifier',
+      returnTo: `/portal/cases/00000000-0000-4000-8000-00000000dead`,
+    });
+    globalThis.fetch = jest.fn(
+      routeFetch({
+        '/oauth2/token': () => tokenEndpointResponse(),
+        '/v1/portal/me': () => jsonResponse(200, PORTAL_ME),
+        '/v1/portal/cases': () => jsonResponse(200, PORTAL_CASES),
+      }),
+    ) as unknown as typeof fetch;
+
+    renderRouter('src/app', {
+      initialUrl: '/portal/auth/callback?code=test-code&state=test-state',
+    });
+
+    expect(await screen.findByRole('heading', { name: 'This case is not available' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Your cases' })).toBeTruthy();
   });
 
   it('treats a client whose every case is hidden as having no case', async () => {

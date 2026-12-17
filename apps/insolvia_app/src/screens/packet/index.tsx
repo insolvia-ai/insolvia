@@ -5,6 +5,7 @@ import type { BadgeIntent } from '@insolvia-ai/design-system';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useApi } from '@/api/use-api';
 import { CaseColumn } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
@@ -628,7 +629,7 @@ export function FilingPacket({ caseId }: { readonly caseId: string }) {
                   <View style={styles.rowHeader}>
                     <Text style={[styles.rowTitle, ink]}>{entry.fileName}</Text>
                     {optionsLabel !== null ? (
-                      <Badge intent="neutral" size="sm">
+                      <Badge style={badgeInRow} intent="neutral" size="sm">
                         {optionsLabel}
                       </Badge>
                     ) : null}
@@ -718,7 +719,7 @@ export function FilingPacket({ caseId }: { readonly caseId: string }) {
                 style={styles.problem}
               >
                 <View style={styles.findingHeader}>
-                  <Badge intent={SEVERITY_INTENT[finding.severity]} size="sm">
+                  <Badge style={badgeInRow} intent={SEVERITY_INTENT[finding.severity]} size="sm">
                     {SEVERITY_LABEL[finding.severity]}
                   </Badge>
                   <Text style={[styles.problemSource, ink]}>

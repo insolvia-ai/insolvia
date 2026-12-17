@@ -30,7 +30,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { useCase } from '@/components/case-shell';
-import { CASE_STATUS_LABEL } from '@/components/case-status';
+import { CASE_STATUS_LABEL, serverMessage } from '@/components/case-status';
 import { LiveStatus } from '@/components/live-status';
 import { fontSizes, spacing, useTheme } from '@/theme';
 
@@ -539,11 +539,6 @@ const RECEIPT_FILE_NAME = 'court-filing-receipt.pdf';
 
 function describeChange(change: CaseStatusChange): string {
   return `from ${CASE_STATUS_LABEL[change.fromStatus]} to ${CASE_STATUS_LABEL[change.toStatus]}`;
-}
-
-/** The server's message without the error-class prefix the api-client adds. */
-function serverMessage(cause: ApiException, fallback: string): string {
-  return cause.message.replace(/^[A-Za-z]+Error:\s*/, '') || fallback;
 }
 
 const styles = StyleSheet.create({

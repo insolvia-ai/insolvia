@@ -36,6 +36,7 @@ import {
   vGetClientV1FirmClientsClientIdGetResponse,
   vGetJobRouteV1CasesCaseIdJobsJobIdGetResponse,
   vHealthHealthGetResponse,
+  vGetClientPortalV1FirmClientsClientIdPortalGetResponse,
   vInvitePortalClientV1FirmClientsClientIdPortalInvitationPostResponse,
   vLiensRouteV1CasesCaseIdLiensGetResponse,
   vLinkDebtorClientV1CasesCaseIdDebtorsFilingRoleClientPutResponse,
@@ -68,6 +69,8 @@ import {
   vPortalMeV1PortalMeGetResponse,
   vPortalCasesV1PortalCasesGetResponse,
   vResendPortalInvitationV1FirmClientsClientIdPortalResendPostResponse,
+  vSetPortalVisibilityV1CasesCaseIdPortalClientsClientIdPutResponse,
+  vSharePortalLoginV1CasesCaseIdPortalSharedLoginPutResponse,
   vPortalQuestionnaireV1PortalCasesCaseIdQuestionnaireGetResponse,
   vReadCalendarV1CalendarGetResponse,
   vReadCaseSummaryV1CasesCaseIdSummaryGetResponse,
@@ -2074,6 +2077,69 @@ export class InsolviaApiClient {
       vListPortalClientsV1CasesCaseIdPortalClientsGetResponse,
     );
     return decoded.clients;
+  }
+
+  /**
+   * `PUT /v1/cases/{caseId}/portal/clients/{clientId}` — hide this case from
+   * a client's portal, or show it again. The client must be a debtor on it.
+   */
+  async setPortalCaseHidden(caseId: string, clientId: string, hidden: boolean): Promise<void> {
+    const headers = await this.#protectedHeaders();
+    const response = await this.#fetch(
+      `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/portal/clients/${encodeURIComponent(clientId)}`,
+      {
+        method: 'PUT',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hidden }),
+      },
+    );
+    await decodeExpected(
+      response,
+      200,
+      vSetPortalVisibilityV1CasesCaseIdPortalClientsClientIdPutResponse,
+    );
+  }
+
+  /**
+   * `PUT /v1/cases/{caseId}/portal/shared-login` — on a joint case, this
+   * client's login answers for both debtors. A **409** means the client has
+   * no live access, or the other debtor has access of their own.
+   */
+  async sharePortalLogin(caseId: string, clientId: string): Promise<void> {
+    const headers = await this.#protectedHeaders();
+    const response = await this.#fetch(
+      `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/portal/shared-login`,
+      {
+        method: 'PUT',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientId }),
+      },
+    );
+    await decodeExpected(response, 200, vSharePortalLoginV1CasesCaseIdPortalSharedLoginPutResponse);
+  }
+
+  /** `DELETE /v1/cases/{caseId}/portal/shared-login` — end the case's shared login. */
+  async unsharePortalLogin(caseId: string): Promise<void> {
+    const headers = await this.#protectedHeaders();
+    const response = await this.#fetch(
+      `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/portal/shared-login`,
+      { method: 'DELETE', headers },
+    );
+    await expectNoContent(response, 204);
+  }
+
+  /**
+   * `GET /v1/firm/clients/{clientId}/portal` — the client's portal login,
+   * `portal: null` before the first invitation. Needs `client_portal` at
+   * `view_only` and `clients` at `view_only`.
+   */
+  async getClientPortal(clientId: string): Promise<ClientPortal> {
+    const headers = await this.#protectedHeaders();
+    const response = await this.#fetch(this.#clientPortalUrl(clientId), {
+      method: 'GET',
+      headers,
+    });
+    return decodeExpected(response, 200, vGetClientPortalV1FirmClientsClientIdPortalGetResponse);
   }
 
   /**
