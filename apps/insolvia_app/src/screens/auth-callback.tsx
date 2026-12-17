@@ -67,9 +67,9 @@ export function AuthCallback() {
         title="Sign-in could not be completed"
         message={failure}
         actions={
-          // size="lg" for the 44dp WCAG 2.5.5 floor; the visible text is the
+          // size="sm" (32dp), above the 24dp WCAG 2.5.8 floor; the visible text is the
           // whole accessible name.
-          <Button size="lg" onPress={() => router.replace('/sign-in')}>
+          <Button size="sm" onPress={() => router.replace('/sign-in')}>
             Back to sign in
           </Button>
         }

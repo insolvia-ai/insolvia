@@ -11,6 +11,7 @@ import { EMPTY_EVENT, EventForm, toDraft } from '@/components/event-form';
 import type { EventFormState } from '@/components/event-form';
 import { Heading } from '@/components/heading';
 import { fontSizes, railBreakpoint, spacing, useTheme, workspaceMaxWidth } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import {
   VIEWS,
@@ -203,18 +204,18 @@ export function CalendarScreen({ membership }: { membership: FirmMembership }) {
 
         <View style={styles.nav}>
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             aria-label="Previous"
             onPress={() => setAnchor(step(view, anchor, -1))}
           >
             ‹
           </Button>
-          <Button size="lg" intent="secondary" onPress={() => setAnchor(today())}>
+          <Button size="sm" intent="secondary" onPress={() => setAnchor(today())}>
             Today
           </Button>
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             aria-label="Next"
             onPress={() => setAnchor(step(view, anchor, 1))}
@@ -225,6 +226,7 @@ export function CalendarScreen({ membership }: { membership: FirmMembership }) {
 
         <View style={styles.pickers}>
           <Select
+            variant="chip"
             aria-label="Whose events"
             options={[
               { value: EVERYONE, label: 'Everyone' },
@@ -234,6 +236,7 @@ export function CalendarScreen({ membership }: { membership: FirmMembership }) {
             onValueChange={(next) => setAttendee(next)}
           />
           <Select
+            variant="chip"
             aria-label="Which case"
             options={[
               { value: ALL_CASES, label: 'All cases' },
@@ -249,12 +252,12 @@ export function CalendarScreen({ membership }: { membership: FirmMembership }) {
         {windowTitle(view, anchor)}
       </Heading>
 
-      <Text
-        aria-live={window.kind === 'error' ? 'assertive' : 'polite'}
-        style={[styles.help, muted]}
+      <LiveStatus
+        live={window.kind === 'error' ? 'assertive' : 'polite'}
+        tone={[styles.help, muted]}
       >
         {window.kind === 'loading' ? 'Loading…' : window.kind === 'error' ? window.message : status}
-      </Text>
+      </LiveStatus>
 
       {view === 'month' ? (
         <MonthView
@@ -299,7 +302,7 @@ export function CalendarScreen({ membership }: { membership: FirmMembership }) {
       {mayChange ? (
         adding === null ? (
           <View style={styles.addRow}>
-            <Button size="lg" onPress={() => setAdding({ ...EMPTY_EVENT, startDate: anchor })}>
+            <Button size="sm" onPress={() => setAdding({ ...EMPTY_EVENT, startDate: anchor })}>
               Add office event
             </Button>
           </View>
@@ -473,7 +476,7 @@ function MonthView({
 
 const styles = StyleSheet.create({
   addRow: { gap: spacing.md, marginTop: spacing.lg },
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   cell: { borderWidth: 0.5, flex: 1, gap: 2, minHeight: 96, minWidth: 0, padding: spacing.xs },
   cellDay: { justifyContent: 'center', minHeight: 32 },
   cellDayText: { fontSize: fontSizes.label },
@@ -487,13 +490,13 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   controlsStacked: { alignItems: 'stretch', flexDirection: 'column' },
-  dayBlock: { borderTopWidth: 1, gap: spacing.xs, paddingVertical: spacing.sm },
+  dayBlock: { borderTopWidth: 0.5, gap: spacing.xs, paddingVertical: spacing.sm },
   dayLabel: { fontSize: fontSizes.label, fontWeight: '600' },
   eventMeta: { fontSize: fontSizes.caption },
   eventRow: {
     borderLeftWidth: 2,
     gap: 2,
-    minHeight: 44,
+    minHeight: 36,
     paddingLeft: spacing.sm,
     paddingVertical: spacing.xs,
   },

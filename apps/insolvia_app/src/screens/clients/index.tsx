@@ -1,15 +1,6 @@
 import { permits } from '@insolvia-ai/api-client';
 import type { FirmClient, FirmClientCase, FirmMembership } from '@insolvia-ai/api-client';
-import {
-  Badge,
-  Button,
-  EmptyState,
-  Field,
-  Input,
-  Table,
-  Toggle,
-  ToggleGroup,
-} from '@insolvia-ai/design-system';
+import { Badge, Button, EmptyState, Field, Input, Table, Tabs } from '@insolvia-ai/design-system';
 import { Link, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -19,7 +10,9 @@ import { AppShell } from '@/components/app-shell';
 import { CASE_STATUS_LABEL, PROSPECT_STAGE_LABEL } from '@/components/case-status';
 import { sortName } from '@/components/client-names';
 import { Heading } from '@/components/heading';
-import { fontSizes, spacing, useTheme } from '@/theme';
+import { ListHeader, ListToolbar } from '@/components/list-page';
+import { fontSizes, spacing, useTheme, workspaceMaxWidth } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -175,7 +168,7 @@ export function ClientList({ membership }: { membership: FirmMembership }) {
   if (!mayView) {
     return (
       <AppShell>
-        <Heading level={1}>Clients</Heading>
+        <ListHeader title="Clients" />
         <Text style={[styles.body, muted]}>
           Your firm has not given you access to its client list. Ask one of your firm’s
           administrators if you need it.
@@ -188,32 +181,30 @@ export function ClientList({ membership }: { membership: FirmMembership }) {
   const directoryEmpty = list.kind === 'ready' && list.clients.length === 0;
 
   return (
-    <AppShell>
-      <Heading level={1}>Clients</Heading>
-      <Text style={[styles.body, muted]}>
-        Everyone your firm acts for, with or without a case — start here to find a person, or to add
-        one and open their case.
-      </Text>
-
-      {mayAdd ? (
-        <View style={styles.actions}>
-          <Button size="lg" onPress={addClient}>
-            Add client
-          </Button>
-        </View>
-      ) : null}
+    // A list, so the workspace width: Linear's lists run the panel's width.
+    <AppShell maxContentWidth={workspaceMaxWidth}>
+      <ListHeader
+        title="Clients"
+        action={
+          mayAdd ? (
+            <Button size="sm" onPress={addClient}>
+              Add client
+            </Button>
+          ) : null
+        }
+      />
 
       {list.kind === 'loading' ? (
-        <Text aria-live="polite" style={[styles.body, muted]}>
+        <LiveStatus live="polite" tone={[styles.body, muted]}>
           Loading your clients…
-        </Text>
+        </LiveStatus>
       ) : list.kind === 'error' ? (
-        <Text
-          aria-live="assertive"
-          style={[styles.body, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
+        <LiveStatus
+          live="assertive"
+          tone={[styles.body, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
         >
           Could not load your client list.
-        </Text>
+        </LiveStatus>
       ) : directoryEmpty ? (
         <EmptyState.Root>
           <Heading level={2} size="body">
@@ -226,124 +217,128 @@ export function ClientList({ membership }: { membership: FirmMembership }) {
           </EmptyState.Description>
         </EmptyState.Root>
       ) : (
-        <>
-          <View style={styles.controls}>
-            <View style={styles.search}>
-              <Field.Root name="search">
-                <Field.Label>Search clients</Field.Label>
-                <Input
-                  type="search"
-                  value={query}
-                  onValueChange={(next) => {
-                    setQuery(next);
-                    setLimit(PAGE);
-                  }}
-                  autoCorrect={false}
-                  placeholder="Name or city"
-                />
-              </Field.Root>
-            </View>
-            <ToggleGroup.Root
-              aria-label="Show clients"
-              value={[show]}
-              // Single-select, and never empty: pressing the pressed one
-              // again reports `[]`, which keeps the current choice.
-              onValueChange={(next) => {
-                const picked = next[0] as Show | undefined;
-                if (picked !== undefined) {
-                  setShow(picked);
-                  setLimit(PAGE);
-                }
-              }}
-              style={styles.toggles}
-            >
-              <Toggle value="active">Active</Toggle>
-              <Toggle value="prospects">Prospects</Toggle>
-              <Toggle value="archived">Archived</Toggle>
-              <Toggle value="all">All</Toggle>
-            </ToggleGroup.Root>
-          </View>
+        // Linear's view tabs: which slice of one list, so `Tabs`, not toggles.
+        <Tabs.Root
+          value={show}
+          defaultValue="active"
+          onValueChange={(next) => {
+            setShow(next as Show);
+            setLimit(PAGE);
+          }}
+        >
+          <ListToolbar
+            start={
+              <Tabs.List aria-label="Show clients">
+                <Tabs.Tab value="active">Active</Tabs.Tab>
+                <Tabs.Tab value="prospects">Prospects</Tabs.Tab>
+                <Tabs.Tab value="archived">Archived</Tabs.Tab>
+                <Tabs.Tab value="all">All</Tabs.Tab>
+              </Tabs.List>
+            }
+            end={
+              <>
+                <LiveStatus live="polite" tone={[styles.count, muted]}>
+                  {visible.length === 1 ? '1 client' : `${visible.length} clients`}
+                </LiveStatus>
+                <View style={styles.search}>
+                  {/* The search pill names itself; a visible label would
+                      break the toolbar row, as it did. */}
+                  <Field.Root name="search">
+                    <Input
+                      type="search"
+                      aria-label="Search clients"
+                      value={query}
+                      onValueChange={(next) => {
+                        setQuery(next);
+                        setLimit(PAGE);
+                      }}
+                      autoCorrect={false}
+                      placeholder="Name or city"
+                    />
+                  </Field.Root>
+                </View>
+              </>
+            }
+          />
 
-          <Text aria-live="polite" style={[styles.count, muted]}>
-            {visible.length === 1 ? '1 client' : `${visible.length} clients`}
-          </Text>
-
-          {visible.length === 0 ? (
-            <Text style={[styles.body, muted]}>
-              {query.trim() === ''
-                ? show === 'archived'
-                  ? 'No archived clients.'
-                  : 'No active clients.'
-                : `No ${show === 'all' ? '' : `${show} `}clients match “${query.trim()}”.`}
-            </Text>
-          ) : (
-            <Table.Root dense>
-              <Table.Head>
-                <Table.Row>
-                  <Table.HeaderCell>Client</Table.HeaderCell>
-                  {maySeeCases ? <Table.HeaderCell>Cases</Table.HeaderCell> : null}
-                  <Table.HeaderCell width={160}>Lives in</Table.HeaderCell>
-                  <Table.HeaderCell width={110}>Status</Table.HeaderCell>
-                </Table.Row>
-              </Table.Head>
-              <Table.Body>
-                {visible.slice(0, limit).map((client) => (
-                  <Table.Row key={client.id}>
-                    <Table.Cell>
-                      <Link
-                        href={`/clients/${client.id}`}
-                        style={[
-                          styles.link,
-                          { color: theme.colors.primary, fontFamily: theme.typography.body },
-                        ]}
-                      >
-                        {sortName(client)}
-                      </Link>
-                    </Table.Cell>
-                    {maySeeCases ? (
-                      <Table.Cell>
-                        <RowCases clientId={client.id} load={casesFor} />
-                      </Table.Cell>
-                    ) : null}
-                    <Table.Cell width={160}>
-                      <Text style={[styles.meta, muted]}>{place(client) || '—'}</Text>
-                    </Table.Cell>
-                    <Table.Cell width={110}>
-                      <Badge
-                        intent={
-                          client.status !== 'active'
-                            ? 'neutral'
-                            : isProspect(client)
-                              ? 'warning'
-                              : 'success'
-                        }
-                        size="sm"
-                      >
-                        {client.status !== 'active'
-                          ? client.merged_into !== undefined
-                            ? 'Merged'
-                            : 'Archived'
-                          : isProspect(client)
-                            ? client.prospect_stage == null
-                              ? 'Prospect'
-                              : PROSPECT_STAGE_LABEL[client.prospect_stage]
-                            : 'Active'}
-                      </Badge>
-                    </Table.Cell>
+          <Tabs.Panel value={show}>
+            {visible.length === 0 ? (
+              <Text style={[styles.body, muted]}>
+                {query.trim() === ''
+                  ? show === 'archived'
+                    ? 'No archived clients.'
+                    : 'No active clients.'
+                  : `No ${show === 'all' ? '' : `${show} `}clients match “${query.trim()}”.`}
+              </Text>
+            ) : (
+              <Table.Root dense>
+                <Table.Head>
+                  <Table.Row>
+                    <Table.HeaderCell>Client</Table.HeaderCell>
+                    {maySeeCases ? <Table.HeaderCell>Cases</Table.HeaderCell> : null}
+                    <Table.HeaderCell width={160}>Lives in</Table.HeaderCell>
+                    <Table.HeaderCell width={110}>Status</Table.HeaderCell>
                   </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Root>
-          )}
+                </Table.Head>
+                <Table.Body>
+                  {visible.slice(0, limit).map((client) => (
+                    <Table.Row key={client.id}>
+                      <Table.Cell>
+                        <Link
+                          href={`/clients/${client.id}`}
+                          style={[
+                            styles.link,
+                            { color: theme.colors.ink, fontFamily: theme.typography.body },
+                          ]}
+                        >
+                          {sortName(client)}
+                        </Link>
+                      </Table.Cell>
+                      {maySeeCases ? (
+                        <Table.Cell>
+                          <RowCases clientId={client.id} load={casesFor} />
+                        </Table.Cell>
+                      ) : null}
+                      <Table.Cell width={160}>
+                        <Text style={[styles.meta, muted]}>{place(client) || '—'}</Text>
+                      </Table.Cell>
+                      <Table.Cell width={110}>
+                        <Badge
+                          intent={
+                            client.status !== 'active'
+                              ? 'neutral'
+                              : isProspect(client)
+                                ? 'warning'
+                                : 'success'
+                          }
+                          size="sm"
+                        >
+                          {client.status !== 'active'
+                            ? client.merged_into !== undefined
+                              ? 'Merged'
+                              : 'Archived'
+                            : isProspect(client)
+                              ? client.prospect_stage == null
+                                ? 'Prospect'
+                                : PROSPECT_STAGE_LABEL[client.prospect_stage]
+                              : 'Active'}
+                        </Badge>
+                      </Table.Cell>
+                    </Table.Row>
+                  ))}
+                </Table.Body>
+              </Table.Root>
+            )}
 
-          {visible.length > limit ? (
-            <View style={styles.actions}>
-              <Button size="lg" intent="secondary" onPress={() => setLimit(limit + PAGE)}>
-                {`Show more (${visible.length - limit} more)`}
-              </Button>
-            </View>
-          ) : null}
-        </>
+            {visible.length > limit ? (
+              <View style={styles.actions}>
+                <Button size="sm" intent="secondary" onPress={() => setLimit(limit + PAGE)}>
+                  {`Show more (${visible.length - limit} more)`}
+                </Button>
+              </View>
+            ) : null}
+          </Tabs.Panel>
+        </Tabs.Root>
       )}
     </AppShell>
   );
@@ -383,6 +378,7 @@ function RowCases({
   if (cases === null) return <Text style={[styles.meta, muted]}>Could not load cases</Text>;
   if (cases.length === 0) return <Text style={[styles.meta, muted]}>No cases</Text>;
 
+  // Linear's row meta: muted, not accent — still real links underneath.
   return (
     <View style={styles.rowCases}>
       {cases.slice(0, ROW_CASES).map(({ case: matter }) => (
@@ -392,7 +388,7 @@ function RowCases({
           aria-label={`Chapter ${matter.chapter} case in ${matter.district}, opened ${matter.createdAt.slice(0, 10)}`}
           style={[
             styles.caseLink,
-            { color: theme.colors.primary, fontFamily: theme.typography.body },
+            { color: theme.colors.muted, fontFamily: theme.typography.body },
           ]}
         >
           {`Ch. ${matter.chapter} · ${CASE_STATUS_LABEL[matter.status]}`}
@@ -403,7 +399,7 @@ function RowCases({
           href={`/clients/${clientId}`}
           style={[
             styles.caseLink,
-            { color: theme.colors.primary, fontFamily: theme.typography.body },
+            { color: theme.colors.muted, fontFamily: theme.typography.body },
           ]}
         >
           {`+${cases.length - ROW_CASES} more`}
@@ -414,24 +410,18 @@ function RowCases({
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
-  caseLink: { fontSize: fontSizes.label, lineHeight: 44 },
-  controls: {
-    alignItems: 'flex-end',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-  },
+  actions: { flexDirection: 'row', marginTop: spacing.md },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
+  caseLink: { fontSize: fontSizes.label, lineHeight: 36 },
   count: { fontSize: fontSizes.label },
   link: {
     fontSize: fontSizes.label,
-    fontWeight: '600',
-    // 44dp, the WCAG 2.5.5 target size — a text link is no exception.
-    lineHeight: 44,
+    // Linear's row title: 13/500 in ink — a row, not a blue link.
+    fontWeight: '500',
+    // 36dp, Linear's row height and above the WCAG 2.5.8 24dp target floor — a text link is no exception.
+    lineHeight: 36,
   },
   meta: { fontSize: fontSizes.label },
   rowCases: { columnGap: spacing.md, flexDirection: 'row', flexWrap: 'wrap' },
-  search: { flexBasis: 280, flexGrow: 1 },
-  toggles: { flexDirection: 'row' },
+  search: { width: 240 },
 });

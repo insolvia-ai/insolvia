@@ -22,6 +22,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 const STATE_INTENT: Record<FilingState, BadgeIntent> = {
   claimed: 'primary',
@@ -310,7 +311,7 @@ function ResolutionForm({
       ) : null}
       <View style={styles.actions}>
         <Button
-          size="lg"
+          size="sm"
           intent={chosen === 'filed' ? 'primary' : 'danger'}
           disabled={
             busy || !checked || (chosen === 'filed' && (caseNumber.trim() === '' || filedAt === ''))
@@ -321,9 +322,9 @@ function ResolutionForm({
         </Button>
       </View>
       {message === null ? null : (
-        <Text aria-live="polite" style={[styles.body, danger]}>
+        <LiveStatus live="polite" tone={[styles.body, danger]}>
           {message}
-        </Text>
+        </LiveStatus>
       )}
     </View>
   );
@@ -333,7 +334,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   agree: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
   badges: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   form: { gap: spacing.md },
   grow: { flex: 1 },
   radioGroup: { gap: spacing.sm },

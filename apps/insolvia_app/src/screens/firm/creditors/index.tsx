@@ -13,6 +13,7 @@ import { useApi } from '@/api/use-api';
 import { AppShell } from '@/components/app-shell';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -216,22 +217,22 @@ export function CreditorLibrary({ membership }: { membership: FirmMembership }) 
         once does not need retyping on every matter.
       </Text>
 
-      <Text
-        aria-live={status === 'Some answers need attention.' ? 'assertive' : 'polite'}
-        style={[styles.help, muted]}
+      <LiveStatus
+        live={status === 'Some answers need attention.' ? 'assertive' : 'polite'}
+        tone={[styles.help, muted]}
       >
         {status}
-      </Text>
+      </LiveStatus>
 
       {mode.kind === 'list' ? (
         <View style={styles.list}>
           {list.kind !== 'ready' ? (
-            <Text
-              aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
-              style={[styles.body, muted]}
+            <LiveStatus
+              live={list.kind === 'error' ? 'assertive' : 'polite'}
+              tone={[styles.body, muted]}
             >
               {list.kind === 'loading' ? 'Loading your firm’s creditor library…' : list.message}
-            </Text>
+            </LiveStatus>
           ) : list.creditors.length === 0 ? (
             <Text style={[styles.body, muted]}>Nothing in your library yet.</Text>
           ) : (
@@ -254,7 +255,7 @@ export function CreditorLibrary({ membership }: { membership: FirmMembership }) 
                   {mayChange ? (
                     <View style={styles.rowActions}>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         aria-label={`Edit ${creditor.name}`}
                         onPress={() => {
@@ -266,7 +267,7 @@ export function CreditorLibrary({ membership }: { membership: FirmMembership }) 
                         Edit
                       </Button>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         aria-label={`Remove ${creditor.name}`}
                         onPress={() => void remove(creditor.id)}
@@ -281,7 +282,7 @@ export function CreditorLibrary({ membership }: { membership: FirmMembership }) 
           )}
           {mayChange ? (
             <Button
-              size="lg"
+              size="sm"
               onPress={() => {
                 setErrors({});
                 setStatus('');
@@ -407,10 +408,10 @@ function CreditorForm({
       </Field.Root>
 
       <View style={styles.rowActions}>
-        <Button size="lg" disabled={saving} onPress={onSave}>
+        <Button size="sm" disabled={saving} onPress={onSave}>
           {mode.id === null ? 'Save creditor' : 'Save changes'}
         </Button>
-        <Button size="lg" intent="secondary" onPress={onCancel}>
+        <Button size="sm" intent="secondary" onPress={onCancel}>
           Cancel
         </Button>
       </View>
@@ -419,13 +420,13 @@ function CreditorForm({
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   checkboxLabel: { fontSize: fontSizes.body },
   checkboxRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
   form: { gap: spacing.md, marginTop: spacing.sm },
   help: { fontSize: fontSizes.label },
   list: { gap: spacing.md },
-  row: { borderBottomWidth: 1, gap: spacing.sm, paddingBottom: spacing.sm },
+  row: { borderBottomWidth: 0.5, gap: spacing.sm, paddingBottom: spacing.sm },
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   rowSummary: { fontSize: fontSizes.body },
 });

@@ -8,6 +8,7 @@ import { useApi } from '@/api/use-api';
 import { CaseColumn } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type State =
   | { readonly kind: 'loading' }
@@ -94,12 +95,12 @@ export function Team({ caseId, membership }: { caseId: string; membership: FirmM
       <Heading level={1}>Who is on this case</Heading>
 
       {notice === null ? null : (
-        <Text
-          aria-live="assertive"
-          style={[styles.error, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
+        <LiveStatus
+          live="assertive"
+          tone={[styles.error, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
         >
           {notice}
-        </Text>
+        </LiveStatus>
       )}
 
       {state.kind === 'ready' ? (
@@ -127,7 +128,7 @@ export function Team({ caseId, membership }: { caseId: string; membership: FirmM
                   </Text>
                   {mayChange ? (
                     <Button
-                      size="lg"
+                      size="sm"
                       intent="secondary"
                       disabled={busy}
                       /* The name says WHO, not just "Remove" — a list of
@@ -169,7 +170,7 @@ export function Team({ caseId, membership }: { caseId: string; membership: FirmM
                         </Text>
                         <Text style={[styles.meta, muted]}>{colleague.role}</Text>
                         <Button
-                          size="lg"
+                          size="sm"
                           disabled={busy}
                           aria-label={`Add ${colleague.displayName} to this case`}
                           onPress={() =>
@@ -188,12 +189,12 @@ export function Team({ caseId, membership }: { caseId: string; membership: FirmM
           ) : null}
         </>
       ) : (
-        <Text
-          aria-live={state.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
+        <LiveStatus
+          live={state.kind === 'error' ? 'assertive' : 'polite'}
+          tone={[styles.body, muted]}
         >
           {state.kind === 'loading' ? 'Loading who is on this case…' : state.message}
-        </Text>
+        </LiveStatus>
       )}
     </CaseColumn>
   );
@@ -202,7 +203,7 @@ export function Team({ caseId, membership }: { caseId: string; membership: FirmM
 const styles = StyleSheet.create({
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   error: {
     fontSize: fontSizes.label,

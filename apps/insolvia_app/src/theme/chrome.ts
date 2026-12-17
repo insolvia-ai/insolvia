@@ -1,41 +1,39 @@
-import { brandColors, brandFonts, brandRadii } from './brand-colors';
+import type { ColorScheme } from '@insolvia-ai/tokens';
+
+import { useTheme } from './theme';
 
 /**
- * The colours of the app's CHROME — the header, the case rail and the footer —
- * which are dark in BOTH schemes.
+ * The colours of the CHROME — the sidenav, the portal's band and the status
+ * strip under the panel.
  *
- * That is the composition rather than an oversight. In light mode the chrome
- * is near-black against an ivory page, which is what gives the frame a
- * permanent identity and keeps it from dissolving into the page now that no
- * colour is doing that job; in dark mode it is a step above the ground for
- * the same reason. It is the one place the app paints a colour the scheme did
- * not choose, so anything drawn on it takes its ink and its muted text from
- * HERE rather than from `theme.colors`, which would hand it near-black text
- * on near-black the moment somebody switched to light.
+ * The chrome FOLLOWS THE SCHEME: it is the active scheme's palette with `bg`
+ * swapped for `canvas`, the design system's ground for a sidenav — darker than
+ * the content panel in dark mode, greyer than it in light. The content sits in
+ * an inset panel on `bg` (see AppShell), so the two read as frame and page.
  *
- * Read from `brandColors.dark` rather than spelled out, so the one file that
- * owns the palette still owns this.
+ * A hook rather than a constant because the scheme is only known at render
+ * time; anything drawn on the chrome reads its colours here, at render.
  */
-export const chromeColors = brandColors.dark;
+export function useChromeColors(): ColorScheme {
+  const theme = useTheme();
+  return { ...theme.colors, bg: theme.colors.canvas };
+}
 
 /**
- * The theme the design system's leaves run under when they sit on the chrome.
- *
- * BOTH slots hold the dark palette, which is the same trick
- * `ThemePreferenceProvider` uses for an explicit scheme: the package's leaves
- * consult the OS themselves and cannot be redirected, so the way to pin them
- * is to make both answers the same one. Without it a `Sidebar.Item` in light
- * mode takes near-black ink from the active scheme and paints it on the
- * near-black rail, and an `Avatar` in the header does the same.
- *
- * Nesting is supported and the nearest provider wins outright — the package
- * says so explicitly — so this pins one region without touching the rest of
- * the app. Frozen and hoisted so it is one stable object for the module's
- * life, which is what keeps the leaves' `React.memo` boundaries intact.
+ * A card ON the content panel, as Linear draws one (measured from its
+ * automation tiles): the `raised` fill — lighter than the panel in dark,
+ * white on the grey panel in light — no border, a 0.5px ring and a soft drop
+ * shadow. `borderWidth: 0` so it overrides a style that still states one.
  */
-export const CHROME_THEME = Object.freeze({
-  light: brandColors.dark,
-  dark: brandColors.dark,
-  fonts: brandFonts,
-  radii: brandRadii,
-});
+export function useCardSurface() {
+  const theme = useTheme();
+  const dark = theme.scheme === 'dark';
+  return {
+    backgroundColor: theme.colors.raised,
+    borderRadius: theme.radii.lg,
+    borderWidth: 0,
+    boxShadow: dark
+      ? '0px 0px 0px 0.5px rgba(255, 255, 255, 0.083), 0px 0.5px 1px 1px rgba(0, 0, 0, 0.3)'
+      : '0px 0px 0px 0.5px rgba(0, 0, 0, 0.06), 0px 0.5px 1px 1px rgba(0, 0, 0, 0.04)',
+  } as const;
+}

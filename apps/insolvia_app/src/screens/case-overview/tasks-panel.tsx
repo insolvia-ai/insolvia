@@ -16,7 +16,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
-import { fontSizes, spacing, useTheme } from '@/theme';
+import { fontSizes, spacing, useCardSurface, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -75,6 +76,7 @@ function undefinedIfBlank(value: string): string | undefined {
  */
 export function TasksPanel({ caseId }: { caseId: string }) {
   const theme = useTheme();
+  const card = useCardSurface();
   const { call } = useApi();
   const membership = useMembership();
 
@@ -215,38 +217,29 @@ export function TasksPanel({ caseId }: { caseId: string }) {
   const muted = { color: theme.colors.muted, fontFamily: theme.typography.body };
 
   return (
-    <View
-      style={[
-        styles.section,
-        {
-          backgroundColor: theme.colors.card,
-          borderColor: theme.colors.line,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
+    <View style={[styles.section, card]}>
       <View style={[styles.head, { borderBottomColor: theme.colors.line }]}>
         <Heading level={2} size="body" style={styles.title}>
           Tasks
         </Heading>
       </View>
 
-      <Text
-        aria-live={status === 'Some answers need attention.' ? 'assertive' : 'polite'}
-        style={[styles.help, muted]}
+      <LiveStatus
+        live={status === 'Some answers need attention.' ? 'assertive' : 'polite'}
+        tone={[styles.help, muted]}
       >
         {status}
-      </Text>
+      </LiveStatus>
 
       {mode.kind === 'list' ? (
         <View style={styles.list}>
           {list.kind !== 'ready' ? (
-            <Text
-              aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
-              style={[styles.body, muted]}
+            <LiveStatus
+              live={list.kind === 'error' ? 'assertive' : 'polite'}
+              tone={[styles.body, muted]}
             >
               {list.kind === 'loading' ? 'Loading tasks…' : list.message}
-            </Text>
+            </LiveStatus>
           ) : list.tasks.length === 0 ? (
             <Text style={[styles.body, muted]}>No tasks yet.</Text>
           ) : (
@@ -301,7 +294,7 @@ export function TasksPanel({ caseId }: { caseId: string }) {
                   {mayChange ? (
                     <View style={styles.rowActions}>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         aria-label={`Edit ${task.subject}`}
                         onPress={() => {
@@ -313,7 +306,7 @@ export function TasksPanel({ caseId }: { caseId: string }) {
                         Edit
                       </Button>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         aria-label={`Remove ${task.subject}`}
                         onPress={() => void remove(task.id)}
@@ -328,7 +321,7 @@ export function TasksPanel({ caseId }: { caseId: string }) {
           )}
           {mayChange ? (
             <Button
-              size="lg"
+              size="sm"
               onPress={() => {
                 setErrors({});
                 setStatus('');
@@ -439,10 +432,10 @@ function TaskForm({
       </Field.Root>
 
       <View style={styles.rowActions}>
-        <Button size="lg" disabled={saving} onPress={onSave}>
+        <Button size="sm" disabled={saving} onPress={onSave}>
           {mode.id === null ? 'Add task' : 'Save changes'}
         </Button>
-        <Button size="lg" intent="secondary" onPress={onCancel}>
+        <Button size="sm" intent="secondary" onPress={onCancel}>
           Cancel
         </Button>
       </View>
@@ -451,18 +444,16 @@ function TaskForm({
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   form: { gap: spacing.md, marginTop: spacing.sm },
   head: {
-    borderBottomWidth: 1,
-    marginBottom: spacing.md,
-    paddingBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   help: { fontSize: fontSizes.label, marginBottom: spacing.sm },
   list: { gap: spacing.md },
   row: {
     alignItems: 'flex-start',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     flexDirection: 'row',
     gap: spacing.sm,
     paddingBottom: spacing.sm,
@@ -473,6 +464,6 @@ const styles = StyleSheet.create({
   rowMetaText: { fontSize: fontSizes.caption },
   rowSubject: { fontSize: fontSizes.body },
   rowSubjectDone: { textDecorationLine: 'line-through' },
-  section: { borderWidth: 1, marginTop: spacing.lg, padding: spacing.lg },
+  section: { borderWidth: 0.5, padding: spacing.md },
   title: { flexShrink: 0 },
 });

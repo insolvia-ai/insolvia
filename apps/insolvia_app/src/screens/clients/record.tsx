@@ -27,6 +27,7 @@ import {
 import { displayName, FILING_ROLE_LABEL } from '@/components/client-names';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { ClientForm, formFromClient, requestFromForm } from './client-form';
 import type { ClientFormState } from './client-form';
@@ -205,16 +206,16 @@ export function ClientRecord({
     return (
       <AppShell>
         <Heading level={1}>{record.kind === 'missing' ? 'Client not found' : 'Client'}</Heading>
-        <Text
-          aria-live={record.kind === 'loading' ? 'polite' : 'assertive'}
-          style={[styles.body, record.kind === 'error' ? danger : muted]}
+        <LiveStatus
+          live={record.kind === 'loading' ? 'polite' : 'assertive'}
+          tone={[styles.body, record.kind === 'error' ? danger : muted]}
         >
           {record.kind === 'loading'
             ? 'Loading the client…'
             : record.kind === 'missing'
               ? 'There is no such client in your firm.'
               : 'Could not load this client.'}
-        </Text>
+        </LiveStatus>
         <Link
           href="/clients"
           style={[styles.link, { color: theme.colors.primary, fontFamily: theme.typography.body }]}
@@ -375,7 +376,7 @@ export function ClientRecord({
         <View style={styles.actions}>
           {mayOpenCase && !archived ? (
             <Button
-              size="lg"
+              size="sm"
               onPress={() => router.push(`/cases/new?client=${encodeURIComponent(client.id)}`)}
             >
               Start a case for this client
@@ -384,7 +385,7 @@ export function ClientRecord({
           {mayEdit && !merged ? (
             <>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 disabled={busy}
                 onPress={() => {
@@ -396,7 +397,7 @@ export function ClientRecord({
                 Edit details
               </Button>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 disabled={busy}
                 onPress={() =>
@@ -407,7 +408,7 @@ export function ClientRecord({
               </Button>
               {archived ? null : (
                 <Button
-                  size="lg"
+                  size="sm"
                   intent="secondary"
                   disabled={busy}
                   onPress={() => {
@@ -440,12 +441,12 @@ export function ClientRecord({
         </Text>
       ) : null}
 
-      <Text
-        aria-live={statusIsProblem ? 'assertive' : 'polite'}
-        style={[styles.status, statusIsProblem ? danger : muted]}
+      <LiveStatus
+        live={statusIsProblem ? 'assertive' : 'polite'}
+        tone={[styles.status, statusIsProblem ? danger : muted]}
       >
         {status}
-      </Text>
+      </LiveStatus>
 
       <Heading level={2}>Details</Heading>
       {editing === null ? (
@@ -467,11 +468,11 @@ export function ClientRecord({
         <>
           <ClientForm value={editing} onChange={setEditing} errors={errors} headingLevel={3} />
           <View style={styles.actions}>
-            <Button size="lg" disabled={busy} onPress={() => void save(editing)}>
+            <Button size="sm" disabled={busy} onPress={() => void save(editing)}>
               Save changes
             </Button>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               onPress={() => {
                 setErrors({});
@@ -489,13 +490,13 @@ export function ClientRecord({
         <>
           <Heading level={2}>Cases</Heading>
           {cases.kind === 'loading' ? (
-            <Text aria-live="polite" style={[styles.body, muted]}>
+            <LiveStatus live="polite" tone={[styles.body, muted]}>
               Loading their cases…
-            </Text>
+            </LiveStatus>
           ) : cases.kind === 'error' ? (
-            <Text aria-live="assertive" style={[styles.body, danger]}>
+            <LiveStatus live="assertive" tone={[styles.body, danger]}>
               Could not load their cases.
-            </Text>
+            </LiveStatus>
           ) : cases.cases.length === 0 ? (
             <Text style={[styles.body, muted]}>No cases you can open for this client.</Text>
           ) : (
@@ -554,7 +555,7 @@ export function ClientRecord({
             and everything in them, are unchanged. You can restore them at any time.
           </AlertDialog.Description>
           <View style={styles.dialogActions}>
-            <Button size="lg" onPress={() => void setClientStatus('archived')}>
+            <Button size="sm" onPress={() => void setClientStatus('archived')}>
               Archive
             </Button>
             <AlertDialog.Close>Cancel</AlertDialog.Close>
@@ -571,18 +572,18 @@ const NOT_IN_FUNNEL = 'none';
 const styles = StyleSheet.create({
   funnel: { marginBottom: spacing.md, maxWidth: 420 },
   actions: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   caseMeta: { flexGrow: 1, fontSize: fontSizes.label },
   caseRow: {
     alignItems: 'center',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     columnGap: spacing.md,
     flexDirection: 'row',
     flexWrap: 'wrap',
   },
   cases: { gap: spacing.xs },
   detail: {
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     columnGap: spacing.md,
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -595,8 +596,8 @@ const styles = StyleSheet.create({
   link: {
     fontSize: fontSizes.label,
     fontWeight: '600',
-    // 44dp, the WCAG 2.5.5 target size — a text link is no exception.
-    lineHeight: 44,
+    // 36dp, Linear's row height and above the WCAG 2.5.8 24dp target floor — a text link is no exception.
+    lineHeight: 36,
   },
   status: { fontSize: fontSizes.label },
   titleRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },

@@ -179,12 +179,14 @@ Three rules:
 Two usage rules the package's API makes easy to drop, both asserted in
 `src/screens/home/index.test.tsx`:
 
-- **Decorative glyphs never enter the accessible name.** The package button is
-  children-based with no `icon` prop, so a trailing glyph is an
+- **Decorative glyphs never enter the accessible name.** A leading glyph goes
+  in the package button's `icon` prop (0.25.0); a trailing one is an
   `aria-hidden` `<Text>` child _and_ `aria-label` pins the name to the visible
   label (WCAG 2.5.3) — see the home screen's CTA.
-- **Buttons are `size="lg"`.** The package's `md` is 40dp, under the 44dp
-  WCAG 2.5.5 target-size floor this app enforces.
+- **Buttons are `size="sm"`**, which the package's default compact density
+  (design system 0.24.0+) draws as Linear’s 28dp pill; rows are 36dp, and lists group under `List.Group` header bars (0.25.0). The floor is WCAG 2.5.8's 24dp
+  target size; the app used to enforce 2.5.5's 44dp and gave that up for
+  Linear's density on 2026-12-16.
 
 ## `public/index.html` — the SPA shell, and its one sharp edge
 
@@ -207,29 +209,28 @@ below the `<title>` and why this paragraph is here rather than in the file.
 
 - **No hard-coded colors, radii, or spacing steps.** Everything comes through
   [`src/theme/`](src/theme/index.ts), and only the **semantic** color layer is
-  exported — the raw ink/brass/paper palette is unreachable on purpose.
+  exported — the raw palette is unreachable on purpose.
 
   Colours are now **two layers**: `@insolvia-ai/tokens` underneath, with
-  Insolvia's brand over the top. From tokens 0.5.0 the package's base theme is
-  deliberately unbranded (monochrome, square, sans headings), so the navy and
-  brass arrive as overrides from
+  Insolvia's brand over the top. From tokens 0.6.0 the package's DEFAULT
+  theme is the look Insolvia adopted (Linear's, measured from its CSS), so
+  the colour overrides are empty and every role is the package's; any
+  future difference arrives as an override from
   [`brand/colors.json`](../../brand/colors.json) at the repo root, via the
   GENERATED `src/theme/brand-colors.ts` — never edit that file, run
   `npm run tokens`. `themeFor()` does the layering for this app's own
   components; `ThemePreferenceProvider`'s `ThemeProvider` does it for the design
-  system's `.native` leaves, and it must pass the brand in _every_ arm now —
-  passing nothing renders the package's monochrome chrome next to our navy. The
+  system's `.native` leaves, forcing the user's chosen scheme through
+  `ThemeProvider`'s `scheme` prop (none under "follow device"). The
   decision is [ADR 0020](../../docs/adr/0020-the-brand-is-a-consumer-owned-override.md).
 
-  Font FAMILIES layer the same way as of `brand/fonts.json`: **Open Sans for
-  headings AND body** — the UI is one sans, and hierarchy comes from size,
-  weight and space — IBM Plex Mono for case numbers, amounts and form
-  references, and Cormorant Garamond for the **wordmark only** (a fourth role,
-  `typography.wordmark`, that the package does not know and only `Wordmark`
-  reads). A heading set in the serif is the regression `theme.test.ts` pins;
-  the brand file owns the reasoning. Two weights of Open Sans are loaded, 400
-  and 600, and **every heading and emphasised label is 600** — there is no
-  700 in the app except the wordmark's Cormorant. They reach the screen
+  Font FAMILIES layer the same way as of `brand/fonts.json`: **Inter for
+  headings, body AND the wordmark** — one sans, hierarchy from size, weight
+  and space — and IBM Plex Mono for case numbers, amounts and form
+  references. `typography.wordmark` is a fourth role the package does not
+  know and only `Wordmark` reads; `theme.test.ts` pins that all three are one
+  family. Inter is ONE variable file, so any weight renders; the app sets 500
+  on labels and nav rows and 600 on headings and the wordmark. They reach the screen
   through two seams and need both — `themeFor()` for this app's own
   components, and `ThemeProvider`'s `fonts` for the package's native leaves,
   whose `StyleSheet.create` runs at module load where no context reaches.
@@ -241,7 +242,7 @@ below the `<title>` and why this paragraph is here rather than in the file.
   **Every `Text` states a `fontFamily`**, including the package's leaves: from
   design system 0.22.0 `ThemeProvider`'s `fonts.body` reaches every control
   (before it, Button, Badge, Field and two dozen more rendered the browser's
-  system sans beside this app's Open Sans, which is what "the font isn't
+  system sans beside this app's brand face, which is what "the font isn't
   applied consistently" looked like). A bare `<Text>` in a screen with no
   family is therefore a bug, not a default — and `eslint.config.mjs` carries a
   local rule, `insolvia/text-states-family`, that fails the lint on one. It
@@ -250,23 +251,16 @@ below the `<title>` and why this paragraph is here rather than in the file.
 
   Corner radii layer the same way, from `brand/radii.json`, through the same
   two seams. The package states 0 at every step because a corner is a brand
-  decision; Insolvia now states small ones (10 on a card, 6 on a control) — the
-  warm-neutral palette has no colour separating a card from the page, so at 0
-  the hairlines read as a wireframe. `pill` is deliberately absent: the package
-  refuses to theme it.
+  decision; Insolvia states Linear's (12 on a card or panel, 8 on a control).
+  `pill` is deliberately absent: the package refuses to theme it.
 
-  **The chrome — header, case rail, footer — paints a colour the scheme did
-  not choose.** All three are dark in both schemes, so they read as one frame
-  around the page; `src/theme/chrome.ts` owns that decision as `chromeColors`
-  (the dark palette) and `CHROME_THEME` (a `ThemeProvider` value holding it in
-  BOTH slots, the same trick `ThemePreferenceProvider` uses for an explicit
-  scheme). Anything drawn on the chrome takes its ink from `chromeColors`,
-  never from `theme.colors`, and any package leaf on it — the rail's
-  `Sidebar` — sits under a nested `ThemeProvider theme={CHROME_THEME}`.
-  Without that a `Sidebar.Item` in light mode paints near-black ink on the
-  near-black rail. The account menu is NOT chrome, though it sits on it: its
-  avatar and its dropdown follow the scheme (a light disc on the black band in
-  light mode; a panel that matches the page it hangs over).
+  **The frame is Linear's, and it follows the scheme.** The sidenav sits on
+  the scheme's `canvas` and the
+  content sits in an INSET PANEL on `bg` — 12dp corner, 0.5px hairline, soft
+  shadow, 8dp off the window — in both `AppShell` and `PortalShell`.
+  `src/theme/chrome.ts`'s `useChromeColors()` is the sidenav's palette (the
+  scheme's, with `bg` swapped for `canvas`); anything drawn on it reads that.
+  Hairlines are 0.5px everywhere the app draws a rule.
 
   Font sizes are the one scale tokens do not carry yet; `theme/theme.ts`'s
   `fontSizes` is their single owner, so a literal `fontSize:` in a component is
@@ -280,10 +274,9 @@ below the `<title>` and why this paragraph is here rather than in the file.
   one.** `favicon.svg` is written by `npm run tokens`; `favicon.ico` and the
   four `icons/Icon-*.png` are cut by `scripts/render-brand-marks.sh` from
   [`brand/icon.svg`](../../brand/icon.svg), which is itself cut from the
-  display face. The tile is the letter "I" in Cormorant on near-black, and it
-  is **dark in both schemes** for the same reason the case rail is: it is
-  chrome, and at 16px it sits against a browser tab strip that follows the OS
-  rather than the page. `app.config.ts` deliberately sets no `favicon:` key —
+  display face. The tile is the letter "I" in Inter on near-black, and it
+  is **dark in both schemes**: at 16px it sits against a browser tab strip
+  that follows the OS rather than the page. `app.config.ts` deliberately sets no `favicon:` key —
   Expo's pipeline reshapes one source image into a single `.ico` and cannot
   express an SVG icon with an `.ico` fallback, so `public/index.html` links
   both itself.

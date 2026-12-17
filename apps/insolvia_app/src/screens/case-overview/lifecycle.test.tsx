@@ -69,7 +69,7 @@ interface Route {
  * match by method and fragment; the bare case URL is LAST because it is a
  * prefix of every other.
  */
-describe('the lifecycle panel', () => {
+describe('the case lifecycle on the overview', () => {
   let browser: FakeBrowser;
   const realFetch = globalThis.fetch;
 
@@ -214,8 +214,10 @@ describe('the lifecycle panel', () => {
       ],
     });
 
-    expect(await screen.findByText('In intake → Ready to file')).toBeTruthy();
-    expect(await screen.findByText('2026-08-05 · Alice Attorney')).toBeTruthy();
+    // One line of the activity feed: who, then what and when.
+    expect(
+      await screen.findByText(/moved it from In intake to Ready to file · 2026-08-05/),
+    ).toBeTruthy();
   });
 
   it('a case the filing service filed shows its number, the receipt and who filed it', async () => {
@@ -261,11 +263,12 @@ describe('the lifecycle panel', () => {
       },
     );
 
-    expect(await screen.findByText('Case 6:99-bk-10000, filed 2099-01-15')).toBeTruthy();
+    // The number in its docket field, the date in the details sidebar.
+    expect(await screen.findByDisplayValue('6:99-bk-10000')).toBeTruthy();
+    expect(screen.getAllByText('2099-01-15').length).toBeGreaterThan(0);
     expect(await screen.findByRole('button', { name: 'View the receipt' })).toBeTruthy();
-    expect(
-      await screen.findByText('2099-01-15 · Insolvia’s filing service · electronic filing'),
-    ).toBeTruthy();
+    expect(screen.getByText('Insolvia’s filing service')).toBeTruthy();
+    expect(screen.getByText(/· 2099-01-15 · electronic filing/)).toBeTruthy();
   });
 
   it('archives the case with a PUT', async () => {
@@ -283,7 +286,8 @@ describe('the lifecycle panel', () => {
     ]);
 
     const user = userEvent.setup();
-    await user.press(await screen.findByRole('button', { name: 'Archive case' }));
+    await user.press(await screen.findByRole('button', { name: 'More actions' }));
+    await user.press(await screen.findByRole('menuitem', { name: 'Archive case' }));
 
     await waitFor(() => {
       expect(sent(fetchMock, 'PUT', '/archived')).toBeDefined();
@@ -295,8 +299,9 @@ describe('the lifecycle panel', () => {
 
   it('offers delete only to a firm admin, and only before filing', async () => {
     signedIn(caseBody(CASE_ID));
-    await screen.findByRole('button', { name: 'Archive case' });
-    expect(screen.queryByRole('button', { name: 'Delete case' })).toBeNull();
+    await userEvent.press(await screen.findByRole('button', { name: 'More actions' }));
+    await screen.findByRole('menuitem', { name: 'Archive case' });
+    expect(screen.queryByRole('menuitem', { name: 'Delete case' })).toBeNull();
   });
 
   it('deletes after the admin confirms, and leaves for the case list', async () => {
@@ -314,7 +319,8 @@ describe('the lifecycle panel', () => {
     );
 
     const user = userEvent.setup();
-    await user.press(await screen.findByRole('button', { name: 'Delete case' }));
+    await user.press(await screen.findByRole('button', { name: 'More actions' }));
+    await user.press(await screen.findByRole('menuitem', { name: 'Delete case' }));
     await user.press(await screen.findByRole('button', { name: 'Delete' }));
 
     await waitFor(() => {
@@ -332,7 +338,8 @@ describe('the lifecycle panel', () => {
     ]);
 
     const user = userEvent.setup();
-    await user.press(await screen.findByRole('button', { name: 'Copy to a new case' }));
+    await user.press(await screen.findByRole('button', { name: 'More actions' }));
+    await user.press(await screen.findByRole('menuitem', { name: 'Copy to a new case' }));
 
     await waitFor(() => {
       expect(sent(fetchMock, 'POST', '/copy')).toBeDefined();

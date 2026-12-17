@@ -24,6 +24,7 @@ import { CaseColumn, useCase } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
 import { newRowId } from '@/screens/intake/row-id';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import {
   TREATMENT_FIELDS,
@@ -213,7 +214,7 @@ export function Plan({ caseId }: PlanProps) {
     });
 
   const saveButton = (
-    <Button size="lg" disabled={saving || !loaded} onPress={() => void persist()}>
+    <Button size="sm" disabled={saving || !loaded} onPress={() => void persist()}>
       Save and recalculate
     </Button>
   );
@@ -236,9 +237,9 @@ export function Plan({ caseId }: PlanProps) {
       <SummaryBanner calculation={calculation} />
       <View style={styles.actions}>
         {saveButton}
-        <Text aria-live="polite" style={[styles.status, muted]}>
+        <LiveStatus live="polite" tone={[styles.status, muted]}>
           {status}
-        </Text>
+        </LiveStatus>
       </View>
 
       <Section title="Payments">
@@ -334,7 +335,7 @@ export function Plan({ caseId }: PlanProps) {
               }
             />
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               onPress={() =>
                 setBody((current) =>
@@ -351,7 +352,7 @@ export function Plan({ caseId }: PlanProps) {
           </View>
         ))}
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           onPress={() =>
             setBody((current) => ({
@@ -408,7 +409,7 @@ export function Plan({ caseId }: PlanProps) {
               }
             />
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               onPress={() =>
                 setBody((current) =>
@@ -425,7 +426,7 @@ export function Plan({ caseId }: PlanProps) {
           </View>
         ))}
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           onPress={() =>
             setBody((current) => ({
@@ -704,9 +705,9 @@ function SummaryBanner({ calculation }: { readonly calculation: LoadState<PlanCa
   if (calculation.kind === 'error') {
     return (
       <View style={[styles.banner, { borderColor: theme.colors.line }]}>
-        <Text aria-live="assertive" style={[styles.note, danger]}>
+        <LiveStatus live="assertive" tone={[styles.note, danger]}>
           Could not calculate the plan.
-        </Text>
+        </LiveStatus>
       </View>
     );
   }
@@ -910,16 +911,16 @@ function ScenarioPanel({
       />
       <View style={styles.actions}>
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           disabled={blankToAbsent(payment) === undefined}
           onPress={() => void compare()}
         >
           Compare
         </Button>
-        <Text aria-live="polite" style={[styles.status, muted]}>
+        <LiveStatus live="polite" tone={[styles.status, muted]}>
           {message}
-        </Text>
+        </LiveStatus>
       </View>
       {result === null ? null : (
         <>
@@ -963,7 +964,7 @@ function ScenarioPanel({
             </Table.Body>
           </Table.Root>
           <View style={styles.actions}>
-            <Button size="lg" intent="secondary" onPress={() => onAdopt(alternative)}>
+            <Button size="sm" intent="secondary" onPress={() => onAdopt(alternative)}>
               Use this alternative
             </Button>
           </View>
@@ -979,7 +980,7 @@ const styles = StyleSheet.create({
   banner: {
     alignItems: 'flex-end',
     borderRadius: 8,
-    borderWidth: 1,
+    borderWidth: 0.5,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.lg,
@@ -990,9 +991,9 @@ const styles = StyleSheet.create({
   figureValue: { fontSize: fontSizes.section, marginTop: spacing.xs },
   intro: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
   note: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
-  row: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  row: { fontSize: fontSizes.body, lineHeight: 24 },
   rowGroup: { gap: spacing.sm },
-  section: { gap: spacing.sm, marginTop: spacing.md },
+  section: { gap: spacing.sm },
   status: { fontSize: fontSizes.label },
   trace: { gap: spacing.sm },
 });

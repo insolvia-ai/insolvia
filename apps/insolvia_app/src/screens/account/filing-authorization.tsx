@@ -8,6 +8,7 @@ import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { useSession } from '@/session';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { FilingCredentials } from './filing-credentials';
 
@@ -232,7 +233,7 @@ function FilingAuthorization({
               </Text>
             </View>
             <View style={styles.actions}>
-              <Button size="lg" onPress={() => void sign()} disabled={busy || !agreed}>
+              <Button size="sm" onPress={() => void sign()} disabled={busy || !agreed}>
                 {busy ? 'Signing…' : 'Sign authorization'}
               </Button>
             </View>
@@ -245,7 +246,7 @@ function FilingAuthorization({
             </Text>
             <View style={styles.actions}>
               <Button
-                size="lg"
+                size="sm"
                 onPress={() => void signIn('/account', { reauthenticate: true })}
                 disabled={busy}
               >
@@ -259,7 +260,7 @@ function FilingAuthorization({
       {signature !== null ? (
         <View style={styles.actions}>
           <Button
-            size="lg"
+            size="sm"
             intent="danger"
             disabled={busy}
             onPress={() => setConfirmWithdraw(true)}
@@ -270,9 +271,9 @@ function FilingAuthorization({
       ) : null}
 
       {notice === null ? null : (
-        <Text
-          aria-live="polite"
-          style={[
+        <LiveStatus
+          live="polite"
+          tone={[
             styles.body,
             {
               color: notice.tone === 'error' ? theme.colors.danger : theme.colors.muted,
@@ -281,7 +282,7 @@ function FilingAuthorization({
           ]}
         >
           {notice.message}
-        </Text>
+        </LiveStatus>
       )}
 
       <AlertDialog.Root
@@ -299,7 +300,7 @@ function FilingAuthorization({
           </AlertDialog.Description>
           <View style={styles.actions}>
             <Button
-              size="lg"
+              size="sm"
               intent="danger"
               disabled={busy}
               onPress={() => {
@@ -333,7 +334,7 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   caption: {
     fontSize: fontSizes.caption,
@@ -346,6 +347,5 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.md,
-    marginTop: spacing.lg,
   },
 });

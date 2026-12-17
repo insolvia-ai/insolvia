@@ -13,8 +13,8 @@ description: >-
   lockfiles must move together, and why a bump that skips `npm run tokens`
   leaves one app's colours behind (the sign-in page's style is
   insolvia-services' since 2026-10-12, and is updated there). Read it too when a surface suddenly
-  renders monochrome, or to change a brand colour: the package's base theme is
-  deliberately unbranded, and Insolvia's palette lives in brand/colors.json.
+  renders wrong, or to change a brand colour: Insolvia's overrides live in
+  brand/colors.json, empty since tokens 0.6.0 made the package default the brand.
 ---
 
 # Taking a design-system or tokens version
@@ -80,12 +80,14 @@ insolvia-services), and it fails on a bump that did not regenerate.
 
 **`brand/colors.json` is where Insolvia's colours live**
 ([ADR 0020](../../../docs/adr/0020-the-brand-is-a-consumer-owned-override.md)),
-and it is the thing to understand before touching any of this. From tokens 0.5.0 the design system's
-base theme is deliberately *unbranded*: monochrome chrome, square corners, no
-display face, with `primary`/`accent`/`brand` all resolving to neutral-12. That
-empty seam is the package's intent — a re-brand belongs to the consumer — so
-Insolvia's navy and brass are **overrides layered on top**, not package
-defaults.
+and it is the thing to understand before touching any of this. A re-brand
+belongs to the consumer, so Insolvia's colours are **overrides layered on top**
+of the package's theme. Since tokens 0.6.0 the package's DEFAULT theme is the
+look Insolvia adopted (Linear's, dense and dark-first), so `brand/colors.json`
+is deliberately **empty** and every role is the package's. Keep it that way
+unless Insolvia must differ from the package; that is when a role goes in.
+(From 0.5.0 to 0.5.x the base was unbranded monochrome and the file held
+Insolvia's navy and brass; ADR 0020 records that era.)
 
 `npm run tokens` renders that palette into the three surfaces that cannot read
 the JSON themselves:

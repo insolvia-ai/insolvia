@@ -8,6 +8,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { CaseColumn } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
+import { LiveStatus } from '@/components/live-status';
 import {
   DEFAULT_OUTPUT_OPTIONS,
   OutputOptionsPanel,
@@ -576,16 +577,16 @@ export function FilingPacket({ caseId }: { readonly caseId: string }) {
 
       {/* One always-present live region per urgency — the documents screen's
           rule, for the documents screen's reason. */}
-      <Text aria-live="polite" style={[styles.status, muted]}>
+      <LiveStatus live="polite" tone={muted}>
         {statusText}
-      </Text>
-      <Text aria-live="assertive" style={[styles.status, danger]}>
+      </LiveStatus>
+      <LiveStatus live="assertive" tone={danger}>
         {assertiveText}
-      </Text>
+      </LiveStatus>
 
       <View style={styles.actions}>
         <Button
-          size="lg"
+          size="sm"
           onPress={assemble}
           disabled={assembly.phase === 'running'}
           aria-label={`Assemble the Chapter ${chapter} filing packet for this case`}
@@ -638,7 +639,7 @@ export function FilingPacket({ caseId }: { readonly caseId: string }) {
                   </Text>
                   <View style={styles.actions}>
                     <Button
-                      size="lg"
+                      size="sm"
                       intent="secondary"
                       disabled={busyId === entry.id}
                       onPress={() => {
@@ -672,7 +673,7 @@ export function FilingPacket({ caseId }: { readonly caseId: string }) {
       </Text>
       <View style={styles.actions}>
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           onPress={() => {
             void runReview();
@@ -684,9 +685,9 @@ export function FilingPacket({ caseId }: { readonly caseId: string }) {
         </Button>
       </View>
       {/* The polite region the poll narrates into, always present. */}
-      <Text aria-live="polite" style={[styles.status, muted]}>
+      <LiveStatus live="polite" tone={muted}>
         {review.phase === 'running' ? 'Reviewing the packet — this can take a minute or two.' : ''}
-      </Text>
+      </LiveStatus>
 
       {review.phase === 'blocked' ? (
         <View>
@@ -742,7 +743,7 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   findingHeader: {
     alignItems: 'center',
@@ -772,9 +773,5 @@ const styles = StyleSheet.create({
   rowTitle: {
     fontSize: fontSizes.body,
     fontWeight: '600',
-  },
-  status: {
-    fontSize: fontSizes.label,
-    minHeight: fontSizes.label * 1.5,
   },
 });

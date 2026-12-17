@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useMe } from '@/api/me';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 /**
  * The session's `GET /v1/me` answer, collapsed, at the bottom of `/account`.
@@ -55,15 +56,12 @@ export function MePanel() {
           {state.kind === 'ready' ? (
             <PrincipalDetails principal={state.principal} />
           ) : (
-            <Text
-              aria-live={state.kind === 'error' ? 'assertive' : 'polite'}
-              style={[
-                styles.line,
-                { color: theme.colors.muted, fontFamily: theme.typography.body },
-              ]}
+            <LiveStatus
+              live={state.kind === 'error' ? 'assertive' : 'polite'}
+              tone={[styles.line, { color: theme.colors.muted, fontFamily: theme.typography.body }]}
             >
               {state.kind === 'loading' ? 'Checking your API session…' : state.message}
-            </Text>
+            </LiveStatus>
           )}
         </Collapsible.Panel>
       </Collapsible.Root>
@@ -107,7 +105,6 @@ const styles = StyleSheet.create({
   },
   panel: {
     gap: spacing.sm,
-    marginTop: spacing.lg,
   },
   rows: {
     gap: spacing.xs,

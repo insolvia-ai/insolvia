@@ -19,7 +19,8 @@ import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { KIND_LABELS, kindLabel } from '@/screens/documents';
-import { fontSizes, spacing, useTheme } from '@/theme';
+import { fontSizes, spacing, useCardSurface, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -66,6 +67,7 @@ const STATUS_BADGE = {
  */
 export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
   const theme = useTheme();
+  const card = useCardSurface();
   const { call } = useApi();
   const membership = useMembership();
   const [list, setList] = useState<ListState>({ kind: 'loading' });
@@ -162,38 +164,29 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
   const ink = { color: theme.colors.ink, fontFamily: theme.typography.body };
 
   return (
-    <View
-      style={[
-        styles.section,
-        {
-          backgroundColor: theme.colors.card,
-          borderColor: theme.colors.line,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
+    <View style={[styles.section, card]}>
       <View style={[styles.head, { borderBottomColor: theme.colors.line }]}>
         <Heading level={2} size="body">
           Requested documents
         </Heading>
       </View>
 
-      <Text
-        aria-live={status === 'Some answers need attention.' ? 'assertive' : 'polite'}
-        style={[styles.help, muted]}
+      <LiveStatus
+        live={status === 'Some answers need attention.' ? 'assertive' : 'polite'}
+        tone={[styles.help, muted]}
       >
         {status}
-      </Text>
+      </LiveStatus>
 
       {list.kind !== 'ready' ? (
-        <Text
-          aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
+        <LiveStatus
+          live={list.kind === 'error' ? 'assertive' : 'polite'}
+          tone={[styles.body, muted]}
         >
           {list.kind === 'loading'
             ? 'Loading requested documents…'
             : 'Could not load this case’s requested documents.'}
-        </Text>
+        </LiveStatus>
       ) : (
         <View style={styles.body}>
           <ProgressSummary value={list.value} />
@@ -228,7 +221,7 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
                     <View style={styles.rowActions}>
                       {request.status === 'waived' ? (
                         <Button
-                          size="lg"
+                          size="sm"
                           intent="secondary"
                           disabled={busy}
                           aria-label={`Request ${request.title} again`}
@@ -238,7 +231,7 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
                         </Button>
                       ) : (
                         <Button
-                          size="lg"
+                          size="sm"
                           intent="secondary"
                           disabled={busy}
                           aria-label={`Mark ${request.title} not needed`}
@@ -249,7 +242,7 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
                       )}
                       {request.status === 'received' ? (
                         <Button
-                          size="lg"
+                          size="sm"
                           intent="secondary"
                           disabled={busy}
                           aria-label={`Ask for ${request.title} again`}
@@ -259,7 +252,7 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
                         </Button>
                       ) : null}
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         disabled={busy}
                         aria-label={`Withdraw ${request.title}`}
@@ -276,11 +269,11 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
 
           {mayChange && draft === null ? (
             <View style={styles.actions}>
-              <Button size="lg" disabled={busy} onPress={applyChecklist}>
+              <Button size="sm" disabled={busy} onPress={applyChecklist}>
                 Request the checklist
               </Button>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 disabled={busy}
                 onPress={() => {
@@ -324,10 +317,10 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
                 {errors.description ? <Field.Error match>{errors.description}</Field.Error> : null}
               </Field.Root>
               <View style={styles.actions}>
-                <Button size="lg" disabled={busy} onPress={() => void add()}>
+                <Button size="sm" disabled={busy} onPress={() => void add()}>
                   Request it
                 </Button>
-                <Button size="lg" intent="secondary" disabled={busy} onPress={() => setDraft(null)}>
+                <Button size="sm" intent="secondary" disabled={busy} onPress={() => setDraft(null)}>
                   Cancel
                 </Button>
               </View>
@@ -435,6 +428,6 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
 });

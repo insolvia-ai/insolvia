@@ -19,12 +19,12 @@ import { useColorSchemeName } from './preference';
  * docs/adr/0004-react-native-replaces-flutter.md.
  *
  * Only the **semantic** color layer is reachable: `@insolvia-ai/tokens` does
- * not export the raw ink/brass/paper palette at all, so UI code cannot couple
+ * not export the raw palette at all, so UI code cannot couple
  * to it and a re-brand stays a one-file change.
  *
  * That one file is `brand/colors.json` at the repo root. From tokens 0.5.0 the
  * package's base theme is deliberately unbranded — monochrome chrome, square
- * corners, no display face — so Insolvia's navy and brass arrive as overrides
+ * corners, no display face — so Insolvia's palette arrives as overrides
  * layered here rather than as package defaults. `themeFor` does the layering;
  * `brand-colors.ts` next door is generated and must not be edited.
  */
@@ -66,33 +66,30 @@ export type BrandTypography = Typography & { readonly wordmark: string };
  * the moment marketing needs the same numbers.
  *
  * SIX STEPS, AND EACH PAIRS WITH A LINE HEIGHT IN `Heading` OR THE SCREEN
- * THAT USES IT. The steps were sized for a serif display face, which needed
- * 34px to hold its own against 16px body copy; the UI is one sans now
- * (brand/fonts.json), and Open Sans's tall x-height makes 28 read as large
- * as Cormorant's 34 did. The ratios are close to the platform scales this
- * app sits beside — 12 · 14 · 16 · 20 · 28 is within a pixel of Material's
- * label/body/title/headline steps and of macOS's caption/body/title steps —
- * so a control from the design system (whose own scale is 12/14/16/18) sits
- * on the same grid as the text around it.
+ * THAT USES IT. They are LINEAR'S, read from its computed styles (2026-12-16):
+ * 12 for metadata and tab labels, 13 for every row, control and menu item,
+ * 15 for reading text (its editor's --editor-font-size), 17 for a section
+ * heading, 24 for a page title. Dense on purpose — 13 is the size a list of
+ * creditors is actually read at.
  */
 export const fontSizes = {
-  /** 12 — captions, metadata, and tracked uppercase labels. */
+  /** 12 — captions, metadata, tab and pill labels. */
   caption: 12,
 
-  /** 14 — table cells, list rows, button and badge labels. */
-  label: 14,
+  /** 13 — table cells, list rows, nav rows, menu items, button labels. */
+  label: 13,
 
-  /** 16 — body copy, and the title of a card. */
-  body: 16,
+  /** 15 — body copy on a 24 line, and the title of a card. */
+  body: 15,
 
-  /** 20 — a section heading within a page. */
-  section: 20,
+  /** 15 — a section heading within a page (Linear's, at 600). */
+  section: 15,
 
-  /** 22 — the wordmark in the app header. Cormorant, not Open Sans. */
-  wordmark: 22,
+  /** 15 — the wordmark at the head of the sidenav. */
+  wordmark: 15,
 
-  /** 28 — the page's one display heading. */
-  display: 28,
+  /** 24 — the page's one display heading. */
+  display: 24,
 } as const;
 
 /**

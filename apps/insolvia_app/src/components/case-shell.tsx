@@ -83,7 +83,9 @@ interface Section {
 
 const SECTIONS: readonly Section[] = [
   { segment: '', label: 'Overview' },
-  { segment: 'intake', label: 'Intake' },
+  // "Questionnaire" under the Intake tab: the tab is the group, this page
+  // is the debtor's answers, section by section.
+  { segment: 'intake', label: 'Questionnaire' },
   { segment: 'petition', label: 'Petition' },
   { segment: 'income', label: 'Income' },
   { segment: 'means-test', label: 'Means test' },
@@ -100,6 +102,20 @@ const SECTIONS: readonly Section[] = [
   { segment: 'forms', label: 'Forms' },
   { segment: 'packet', label: 'Filing packet' },
   { segment: 'team', label: 'Team' },
+];
+
+/**
+ * The strip's tabs: the sections grouped by the work they serve, so a case
+ * shows five tabs rather than eleven. A group with more than one section
+ * opens a second row of its own pages. "Intake" keeps its name as a group
+ * because the end-to-end flows press it.
+ */
+const GROUPS: readonly { readonly label: string; readonly segments: readonly string[] }[] = [
+  { label: 'Overview', segments: [''] },
+  { label: 'Intake', segments: ['intake', 'petition', 'income', 'means-test', 'plan'] },
+  { label: 'Documents', segments: ['documents', 'extraction-review'] },
+  { label: 'Filing', segments: ['forms', 'creditor-matrix', 'packet'] },
+  { label: 'Team', segments: ['team'] },
 ];
 
 /**
@@ -274,6 +290,19 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
   // person.
   const subtitle = title === chapterAndDistrict(matter) ? null : chapterAndDistrict(matter);
 
+  const groups = GROUPS.map((group) => ({
+    label: group.label,
+    sections: group.segments
+      .map((segment) => visible.find((section) => section.segment === segment))
+      .filter((section): section is Section => section !== undefined),
+  })).filter((group) => group.sections.length > 0);
+  const activeGroup = groups.find((group) =>
+    group.sections.some((section) => section.segment === current),
+  );
+  const go = (segment: string) => {
+    router.push(segment === '' ? `/cases/${caseId}` : `/cases/${caseId}/${segment}`);
+  };
+
   return (
     <CaseContext.Provider value={{ caseId, matter, debtors, counts, mayReview, reload: load }}>
       <AppShell frame="workspace">
@@ -284,13 +313,10 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
             repository's tabs sit on the repository, not in the site's
             sidebar, and this is the same shape: context line, then the strip,
             then whichever section is open. */}
-        <View
-          style={[
-            styles.head,
-            { backgroundColor: theme.colors.card, borderBottomColor: theme.colors.line },
-          ]}
-        >
-          <View style={styles.context}>
+        {/* LINEAR'S TOPNAV: a 44dp breadcrumb bar on a hairline — "All
+            cases › Name" — then the sections as a row of pill tabs. */}
+        <View>
+          <View style={[styles.context, { borderBottomColor: theme.colors.line }]}>
             {/* A `link` and not a `Sidebar.Item` now that it has left the rail;
                 the same role, so the tests and the flows that press "All
                 cases" by name still find it. */}
@@ -300,20 +326,30 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
               onPress={() => {
                 router.push('/cases');
               }}
-              style={styles.back}
+              style={({ hovered }) => [
+                styles.back,
+                { borderRadius: theme.radii.sm },
+                hovered ? { backgroundColor: theme.colors.surfaceAlt } : null,
+              ]}
             >
               <Text
                 style={[
                   styles.backText,
-                  { color: theme.colors.muted, fontFamily: theme.typography.body },
+                  { color: theme.colors.ink, fontFamily: theme.typography.body },
                 ]}
               >
-                ← All cases
+                All cases
               </Text>
             </Pressable>
+            <Text aria-hidden style={[styles.crumbSeparator, { color: theme.colors.muted }]}>
+              ›
+            </Text>
             <Text
               numberOfLines={1}
-              style={[styles.title, { color: theme.colors.ink, fontFamily: theme.typography.body }]}
+              style={[
+                styles.title,
+                { color: theme.colors.brand, fontFamily: theme.typography.body },
+              ]}
             >
               {title}
             </Text>
@@ -340,9 +376,7 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
 
           {/* NAMED, and named something other than the rail's: both are
               `role="navigation"`, a landmark, and a screen reader offers
-              landmarks by name — "navigation, navigation" is the failure
-              this avoids. Links, not tabs: these change the route, and the
-              end-to-end flows press "Intake" as a link. */}
+              landmarks by name. Links, not tabs: these change the route. */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -350,99 +384,179 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
             role="navigation"
             aria-label="Case sections"
           >
-            {visible.map((section) => {
-              // The count rides in the LABEL rather than as a node beside it:
-              // the link's accessible name is its text, so a separately
-              // rendered badge would be invisible to a screen reader —
-              // "Extraction review" whether twelve records were waiting or
-              // none.
-              const badge = section.count === undefined ? null : counts[section.count];
-              const label =
-                badge === null || badge === 0 ? section.label : `${section.label} (${badge})`;
-              const active = section.segment === current;
-              // `aria-current` is web-only and outside RN's types; omitted
-              // rather than set to undefined when this is not the page.
-              const webAria = (active ? { 'aria-current': 'page' } : {}) as object;
+            {groups.map((group) => {
+              // A waiting review queue shows on its group, so it is seen from
+              // every page of the case, not only from Documents.
+              const waiting = group.sections.some((section) => section.count !== undefined)
+                ? counts.pendingReview
+                : null;
               return (
-                <Pressable
-                  key={section.segment}
-                  accessibilityRole="link"
-                  accessibilityLabel={label}
-                  {...webAria}
-                  onPress={() => {
-                    router.push(
-                      section.segment === ''
-                        ? `/cases/${caseId}`
-                        : `/cases/${caseId}/${section.segment}`,
-                    );
-                  }}
-                  style={[
-                    styles.section,
-                    { borderBottomColor: active ? theme.colors.primary : 'transparent' },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.sectionLabel,
-                      {
-                        color: active ? theme.colors.ink : theme.colors.muted,
-                        fontFamily: theme.typography.body,
-                      },
-                    ]}
-                  >
-                    {label}
-                  </Text>
-                </Pressable>
+                <StripLink
+                  key={group.label}
+                  label={
+                    waiting === null || waiting === 0 ? group.label : `${group.label} (${waiting})`
+                  }
+                  active={group === activeGroup}
+                  onPress={() => go(group.sections[0]?.segment ?? '')}
+                />
               );
             })}
           </ScrollView>
         </View>
 
-        <View style={styles.content}>{children}</View>
+        <View style={styles.content}>
+          {/* A group's pages: a segmented control at the top of the page,
+              not a second row of tabs, so it reads as "pages of the tab
+              above" rather than as more tabs. */}
+          {activeGroup !== undefined && activeGroup.sections.length > 1 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.subNav}
+              contentContainerStyle={[
+                styles.subSections,
+                {
+                  backgroundColor: theme.colors.card,
+                  borderColor: theme.colors.line,
+                  borderRadius: theme.radii.md,
+                },
+              ]}
+              role="navigation"
+              aria-label={`${activeGroup.label} pages`}
+            >
+              {activeGroup.sections.map((section) => {
+                // The count rides in the LABEL: the link's accessible name is
+                // its text, so a separate badge would be silent.
+                const badge = section.count === undefined ? null : counts[section.count];
+                return (
+                  <StripLink
+                    key={section.segment}
+                    label={
+                      badge === null || badge === 0 ? section.label : `${section.label} (${badge})`
+                    }
+                    active={section.segment === current}
+                    quiet
+                    onPress={() => go(section.segment)}
+                  />
+                );
+              })}
+            </ScrollView>
+          ) : null}
+          {children}
+        </View>
       </AppShell>
     </CaseContext.Provider>
   );
 }
 
+/**
+ * One link in the case's strip: a 24dp pill, the current one filled. `quiet`
+ * is a segment of a group's page control — square-cornered, inside a frame.
+ */
+function StripLink({
+  label,
+  active,
+  quiet = false,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  quiet?: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  // `aria-current` is web-only and outside RN's types; omitted rather than
+  // set to undefined when this is not the page.
+  const webAria = (active ? { 'aria-current': 'page' } : {}) as object;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      {...webAria}
+      onPress={onPress}
+      style={({ hovered }) => [
+        styles.section,
+        quiet ? { borderRadius: theme.radii.sm } : null,
+        active
+          ? { backgroundColor: theme.colors.surfaceAlt }
+          : hovered
+            ? { backgroundColor: theme.colors.card }
+            : null,
+      ]}
+    >
+      <Text
+        style={[
+          styles.sectionLabel,
+          {
+            color: active ? theme.colors.brand : theme.colors.muted,
+            fontFamily: theme.typography.body,
+            fontWeight: '500',
+          },
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   back: {
-    // A 44dp target that does not look like a button: the text rides in a
-    // tall line box, the way the footer's links do.
+    // A 24dp target (WCAG 2.5.8) that reads as a breadcrumb, not a button,
+    // until it is hovered.
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: 24,
+    paddingHorizontal: spacing.xs,
   },
   backText: {
     fontSize: fontSizes.label,
+    fontWeight: '500',
   },
   context: {
     alignItems: 'center',
+    // Linear's top bar: 44dp, a 0.5px hairline under it.
+    borderBottomWidth: 0.5,
     flexDirection: 'row',
-    gap: spacing.md,
-    paddingHorizontal: spacing.xl,
-  },
-  head: {
-    borderBottomWidth: 1,
-  },
-  section: {
-    alignItems: 'center',
-    // The package's Tab, in the same numbers, so this strip and the intake
-    // screen's tabs read as one family — minus the tab role, which these are
-    // not.
-    borderBottomWidth: 2,
-    justifyContent: 'center',
+    gap: spacing.sm,
     minHeight: 44,
     paddingHorizontal: spacing.md,
   },
-  sectionLabel: {
+  crumbSeparator: {
     fontSize: fontSizes.label,
-    fontWeight: '600',
+  },
+  section: {
+    alignItems: 'center',
+    // Linear's view tabs ("Active · Backlog · All issues"): a 24dp pill, the
+    // current one filled, the rest bare until hovered.
+    borderRadius: 999,
+    justifyContent: 'center',
+    minHeight: 24,
+    paddingHorizontal: 10,
+  },
+  sectionLabel: {
+    fontSize: fontSizes.caption,
+    fontWeight: '500',
   },
   sections: {
     flexDirection: 'row',
-    paddingHorizontal: spacing.lg,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
   },
   status: {
     flexDirection: 'row',
+  },
+  subNav: {
+    alignSelf: 'flex-start',
+    flexGrow: 0,
+    marginBottom: spacing.md,
+    maxWidth: '100%',
+  },
+  subSections: {
+    borderWidth: 0.5,
+    flexDirection: 'row',
+    gap: 2,
+    padding: 2,
   },
   subtitle: {
     fontSize: fontSizes.label,
@@ -450,14 +564,15 @@ const styles = StyleSheet.create({
   title: {
     flexShrink: 1,
     fontSize: fontSizes.label,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   content: {
     flex: 1,
     // Without this a long unbroken cell — a filename, an email — makes the
     // flex child refuse to shrink and pushes the rail off screen.
     minWidth: 0,
-    padding: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.lg,
   },
   column: {
     gap: spacing.md,

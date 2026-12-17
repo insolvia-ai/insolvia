@@ -7,7 +7,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { displayName, sortName } from '@/components/client-names';
 import { Heading } from '@/components/heading';
-import { fontSizes, spacing, useTheme } from '@/theme';
+import { fontSizes, spacing, useCardSurface, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 /**
  * The debtor section's link to the firm's client directory (ADR 0022, PR 5).
@@ -106,6 +107,7 @@ export function LinkedClient({
   onUpdateClient,
 }: LinkedClientProps) {
   const theme = useTheme();
+  const card = useCardSurface();
   const [confirming, setConfirming] = useState<Act | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -125,16 +127,7 @@ export function LinkedClient({
   };
 
   return (
-    <View
-      style={[
-        styles.panel,
-        {
-          borderColor: theme.colors.line,
-          backgroundColor: theme.colors.card,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
+    <View style={[styles.panel, card]}>
       <Heading level={3} size="body">
         {client === null ? 'Linked client' : `Client: ${displayName(client)}`}
       </Heading>
@@ -164,7 +157,7 @@ export function LinkedClient({
           </View>
           <View style={styles.actions}>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               disabled={busy || filed}
               onPress={() => setConfirming('recopy')}
@@ -172,7 +165,7 @@ export function LinkedClient({
               Re-copy from client
             </Button>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               disabled={busy}
               onPress={() => setConfirming('update')}
@@ -189,12 +182,12 @@ export function LinkedClient({
         </>
       )}
 
-      <Text
-        aria-live="polite"
-        style={[styles.line, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
+      <LiveStatus
+        live="polite"
+        tone={[styles.line, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
       >
         {error ?? ''}
-      </Text>
+      </LiveStatus>
 
       <AlertDialog.Root
         open={confirming !== null}
@@ -214,7 +207,7 @@ export function LinkedClient({
                 'with the client record’s. What was typed here is lost.'}
           </AlertDialog.Description>
           <View style={styles.dialogActions}>
-            <Button size="lg" onPress={() => void run(confirming ?? 'recopy')}>
+            <Button size="sm" onPress={() => void run(confirming ?? 'recopy')}>
               {confirming === 'update' ? 'Update client' : 'Re-copy'}
             </Button>
             <AlertDialog.Close>Cancel</AlertDialog.Close>
@@ -246,6 +239,7 @@ export interface LinkClientProps {
  */
 export function LinkClient({ caseId, role, taken, required, onLinked }: LinkClientProps) {
   const theme = useTheme();
+  const card = useCardSurface();
   const { call } = useApi();
   const [clients, setClients] = useState<readonly FirmClient[] | 'loading' | 'error'>('loading');
   const [choice, setChoice] = useState<string | null>(null);
@@ -335,16 +329,7 @@ export function LinkClient({ caseId, role, taken, required, onLinked }: LinkClie
   ];
 
   return (
-    <View
-      style={[
-        styles.panel,
-        {
-          borderColor: theme.colors.line,
-          backgroundColor: theme.colors.card,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
+    <View style={[styles.panel, card]}>
       <Heading level={3} size="body">
         {required ? 'Link a client' : 'Link a client (optional)'}
       </Heading>
@@ -379,7 +364,7 @@ export function LinkClient({ caseId, role, taken, required, onLinked }: LinkClie
         </>
       ) : null}
       <View style={styles.actions}>
-        <Button size="lg" disabled={busy} onPress={() => void link()}>
+        <Button size="sm" disabled={busy} onPress={() => void link()}>
           {choice === NEW_CLIENT ? 'Add and link client' : 'Link client'}
         </Button>
       </View>
@@ -393,9 +378,8 @@ const styles = StyleSheet.create({
   label: { fontWeight: '600' },
   line: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
   panel: {
-    borderWidth: 1,
+    borderWidth: 0.5,
     gap: spacing.sm,
-    marginBottom: spacing.lg,
     padding: spacing.md,
   },
   rows: { gap: spacing.xs },

@@ -263,10 +263,10 @@ export function EventForm({
       )}
 
       <View style={styles.actions}>
-        <Button size="lg" disabled={saving} onPress={onSave}>
+        <Button size="sm" disabled={saving} onPress={onSave}>
           {saveLabel}
         </Button>
-        <Button size="lg" intent="secondary" onPress={onCancel}>
+        <Button size="sm" intent="secondary" onPress={onCancel}>
           Cancel
         </Button>
       </View>

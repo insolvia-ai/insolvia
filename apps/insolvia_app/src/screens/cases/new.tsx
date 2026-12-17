@@ -12,6 +12,7 @@ import { sortName } from '@/components/client-names';
 import { CourtPicker } from '@/components/court-picker';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 const CHAPTERS: readonly { readonly value: CaseChapter; readonly label: string }[] = [
   { value: 7, label: 'Chapter 7' },
@@ -325,15 +326,15 @@ export function NewCase({ initialClientId }: { initialClientId?: string | undefi
             ) : null}
           </>
         ) : (
-          <Text
-            aria-live={clients.kind === 'error' ? 'assertive' : 'polite'}
-            style={[styles.body, clients.kind === 'error' ? danger : muted]}
+          <LiveStatus
+            live={clients.kind === 'error' ? 'assertive' : 'polite'}
+            tone={[styles.body, clients.kind === 'error' ? danger : muted]}
           >
             {clients.kind === 'loading'
               ? 'Loading your clients…'
               : 'Could not load your client directory — a case is opened for a client, so ' +
                 'opening one needs access to it. Ask a firm admin to grant “Clients”.'}
-          </Text>
+          </LiveStatus>
         )}
 
         {/*
@@ -365,9 +366,9 @@ export function NewCase({ initialClientId }: { initialClientId?: string | undefi
           ))}
         </RadioGroup.Root>
         {fieldErrors.chapter ? (
-          <Text aria-live="assertive" style={[styles.error, danger]}>
+          <LiveStatus live="assertive" tone={[styles.error, danger]}>
             {fieldErrors.chapter}
-          </Text>
+          </LiveStatus>
         ) : null}
 
         {courts.kind === 'ready' ? (
@@ -384,21 +385,21 @@ export function NewCase({ initialClientId }: { initialClientId?: string | undefi
             errors={fieldErrors}
           />
         ) : (
-          <Text
-            aria-live={courts.kind === 'error' ? 'assertive' : 'polite'}
-            style={[styles.body, courts.kind === 'error' ? danger : muted]}
+          <LiveStatus
+            live={courts.kind === 'error' ? 'assertive' : 'polite'}
+            tone={[styles.body, courts.kind === 'error' ? danger : muted]}
           >
             {courts.kind === 'loading'
               ? 'Loading the court registry…'
               : 'Could not load the court registry — a case cannot be opened until it loads.'}
-          </Text>
+          </LiveStatus>
         )}
 
         <View style={styles.actions}>
-          {/* size="lg" (48dp): the package's md is 40dp, under the 44dp
-              WCAG 2.5.5 target-size floor this app enforces. */}
+          {/* size="sm" (32dp): Linear's compact button, above the
+              WCAG 2.5.8 24dp target-size floor. */}
           <Button
-            size="lg"
+            size="sm"
             onPress={() => void submit()}
             disabled={submitting || courts.kind !== 'ready' || clients.kind !== 'ready'}
           >
@@ -416,9 +417,9 @@ export function NewCase({ initialClientId }: { initialClientId?: string | undefi
         </View>
 
         {formError === null ? null : (
-          <Text aria-live="assertive" style={[styles.error, danger]}>
+          <LiveStatus live="assertive" tone={[styles.error, danger]}>
             {formError}
-          </Text>
+          </LiveStatus>
         )}
       </View>
     </AppShell>
@@ -508,13 +509,13 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   cancel: {
     fontSize: fontSizes.label,
     fontWeight: '600',
-    // 44dp, the WCAG 2.5.5 target size — a text link is no exception.
-    lineHeight: 44,
+    // 36dp, Linear's row height and above the WCAG 2.5.8 24dp target floor — a text link is no exception.
+    lineHeight: 36,
   },
   chapterLabel: {
     fontSize: fontSizes.label,

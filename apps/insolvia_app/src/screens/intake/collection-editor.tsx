@@ -27,6 +27,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import type { ChoiceOption, CollectionSpec, FieldSpec } from './collections';
 import { COLLECTION_SPECS, labelize } from './collections';
@@ -495,9 +496,9 @@ export function CollectionEditor({ caseId, spec, initialForm }: CollectionEditor
       <Heading level={2}>{spec.title}</Heading>
       <Text style={[styles.help, muted]}>{spec.help}</Text>
 
-      <Text
-        aria-live={load.kind === 'error' ? 'assertive' : 'polite'}
-        style={[
+      <LiveStatus
+        live={load.kind === 'error' ? 'assertive' : 'polite'}
+        tone={[
           styles.help,
           load.kind === 'error'
             ? { color: theme.colors.danger, fontFamily: theme.typography.body }
@@ -509,7 +510,7 @@ export function CollectionEditor({ caseId, spec, initialForm }: CollectionEditor
           : load.kind === 'error'
             ? load.message
             : status}
-      </Text>
+      </LiveStatus>
 
       {load.kind !== 'ready' ? null : mode.kind === 'list' ? (
         <View style={styles.list}>
@@ -551,7 +552,7 @@ export function CollectionEditor({ caseId, spec, initialForm }: CollectionEditor
                   )}
                   <View style={styles.rowActions}>
                     <Button
-                      size="lg"
+                      size="sm"
                       intent="secondary"
                       aria-label={`Edit ${spec.recordName} ${index + 1}`}
                       onPress={() => {
@@ -570,7 +571,7 @@ export function CollectionEditor({ caseId, spec, initialForm }: CollectionEditor
                       Edit
                     </Button>
                     <Button
-                      size="lg"
+                      size="sm"
                       intent="secondary"
                       aria-label={`Remove ${spec.recordName} ${index + 1}`}
                       onPress={() => void remove(row.id)}
@@ -583,7 +584,7 @@ export function CollectionEditor({ caseId, spec, initialForm }: CollectionEditor
             })
           )}
           <Button
-            size="lg"
+            size="sm"
             onPress={() => {
               setErrors({});
               setStatus('');
@@ -691,11 +692,11 @@ export function CollectionEditor({ caseId, spec, initialForm }: CollectionEditor
             </View>
           ) : null}
           <View style={styles.rowActions}>
-            <Button size="lg" disabled={saving} onPress={() => void persist(mode)}>
+            <Button size="sm" disabled={saving} onPress={() => void persist(mode)}>
               {mode.id === null ? `Save ${spec.recordName}` : 'Save changes'}
             </Button>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               onPress={() => {
                 setErrors({});
@@ -1104,7 +1105,7 @@ function FieldControl({
                   </Text>
                 ) : null}
                 <Button
-                  size="lg"
+                  size="sm"
                   intent="secondary"
                   onPress={() => setRows(rows.filter((_, at) => at !== index))}
                 >
@@ -1124,7 +1125,7 @@ function FieldControl({
             </Text>
           ) : null}
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             onPress={() => setRows([...rows, { id: newRowId() }])}
           >
@@ -1169,7 +1170,7 @@ function FieldControl({
                 ) : null}
               </Field.Root>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 onPress={() => setItems(items.filter((_, at) => at !== index))}
               >
@@ -1177,7 +1178,7 @@ function FieldControl({
               </Button>
             </View>
           ))}
-          <Button size="lg" intent="secondary" onPress={() => setItems([...items, ''])}>
+          <Button size="sm" intent="secondary" onPress={() => setItems([...items, ''])}>
             {`Add ${field.label.toLowerCase()}`}
           </Button>
         </View>
@@ -1286,7 +1287,7 @@ const styles = StyleSheet.create({
   help: { fontSize: fontSizes.label },
   list: { gap: spacing.md },
   listItemRow: { gap: spacing.sm },
-  row: { borderBottomWidth: 1, gap: spacing.sm, paddingBottom: spacing.sm },
+  row: { borderBottomWidth: 0.5, gap: spacing.sm, paddingBottom: spacing.sm },
   rowActions: { flexDirection: 'row', gap: spacing.sm },
   rowHeader: {
     alignItems: 'center',

@@ -11,7 +11,8 @@ import { EMPTY_EVENT, EventForm, fromEvent, toDraft } from '@/components/event-f
 import type { EventFormState } from '@/components/event-form';
 import { Heading } from '@/components/heading';
 import { formatLong, formatTime } from '@/screens/calendar/dates';
-import { fontSizes, spacing, useTheme } from '@/theme';
+import { fontSizes, spacing, useCardSurface, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -40,8 +41,16 @@ type Mode =
  * a deadline somebody waved away should stay visible on the case that
  * waved it.
  */
-export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague[] }) {
+export function EventsPanel({
+  colleagues,
+  anchors = true,
+}: {
+  colleagues: readonly FirmColleague[];
+  /** The petition and § 341 dates. Off before filing: neither exists yet. */
+  anchors?: boolean;
+}) {
   const theme = useTheme();
+  const card = useCardSurface();
   const { call } = useApi();
   const { caseId, matter, reload } = useCase();
   const membership = useMembership();
@@ -173,66 +182,61 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
   };
 
   return (
-    <View
-      style={[
-        styles.section,
-        {
-          backgroundColor: theme.colors.card,
-          borderColor: theme.colors.line,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
+    <View style={[styles.section, card]}>
       <View style={[styles.sectionHead, { borderBottomColor: theme.colors.line }]}>
         <Heading level={2} size="body">
-          Events and deadlines
+          {anchors ? 'Dates and deadlines' : 'Events'}
         </Heading>
         <Text style={[styles.sectionMeta, muted]}>
-          {matter.filedAt === undefined
-            ? 'deadlines appear once the petition date is recorded'
-            : 'counted under Rule 9006(a) from the dates below'}
+          {!anchors
+            ? 'meetings and reminders'
+            : matter.filedAt === undefined
+              ? 'deadlines appear once the petition date is recorded'
+              : 'counted under Rule 9006(a) from the dates below'}
         </Text>
       </View>
 
-      <View style={styles.dates}>
-        <Field.Root name="filed_at" invalid={Boolean(dateErrors.filed_at)}>
-          <Field.Label>Petition filed on</Field.Label>
-          <DateInput
-            value={matter.filedAt ?? ''}
-            disabled={!mayEditCase}
-            onValueChange={(next, dateStatus) => {
-              if (dateStatus === 'incomplete') return;
-              if (next !== (matter.filedAt ?? '')) void saveDate('filed_at', next);
-            }}
-          />
-          <Field.Description>The order for relief in a voluntary case.</Field.Description>
-          {dateErrors.filed_at ? <Field.Error match>{dateErrors.filed_at}</Field.Error> : null}
-        </Field.Root>
-        <Field.Root name="meeting_341_at" invalid={Boolean(dateErrors.meeting_341_at)}>
-          <Field.Label>§ 341 meeting first set for</Field.Label>
-          <DateInput
-            value={matter.meeting341At ?? ''}
-            disabled={!mayEditCase}
-            onValueChange={(next, dateStatus) => {
-              if (dateStatus === 'incomplete') return;
-              if (next !== (matter.meeting341At ?? '')) void saveDate('meeting_341_at', next);
-            }}
-          />
-          <Field.Description>
-            The first date on the court’s notice — a continued meeting does not move it.
-          </Field.Description>
-          {dateErrors.meeting_341_at ? (
-            <Field.Error match>{dateErrors.meeting_341_at}</Field.Error>
-          ) : null}
-        </Field.Root>
-      </View>
+      {anchors ? (
+        <View style={styles.dates}>
+          <Field.Root name="filed_at" invalid={Boolean(dateErrors.filed_at)}>
+            <Field.Label>Petition filed on</Field.Label>
+            <DateInput
+              value={matter.filedAt ?? ''}
+              disabled={!mayEditCase}
+              onValueChange={(next, dateStatus) => {
+                if (dateStatus === 'incomplete') return;
+                if (next !== (matter.filedAt ?? '')) void saveDate('filed_at', next);
+              }}
+            />
+            <Field.Description>The order for relief in a voluntary case.</Field.Description>
+            {dateErrors.filed_at ? <Field.Error match>{dateErrors.filed_at}</Field.Error> : null}
+          </Field.Root>
+          <Field.Root name="meeting_341_at" invalid={Boolean(dateErrors.meeting_341_at)}>
+            <Field.Label>§ 341 meeting first set for</Field.Label>
+            <DateInput
+              value={matter.meeting341At ?? ''}
+              disabled={!mayEditCase}
+              onValueChange={(next, dateStatus) => {
+                if (dateStatus === 'incomplete') return;
+                if (next !== (matter.meeting341At ?? '')) void saveDate('meeting_341_at', next);
+              }}
+            />
+            <Field.Description>
+              The first date on the court’s notice — a continued meeting does not move it.
+            </Field.Description>
+            {dateErrors.meeting_341_at ? (
+              <Field.Error match>{dateErrors.meeting_341_at}</Field.Error>
+            ) : null}
+          </Field.Root>
+        </View>
+      ) : null}
 
-      <Text
-        aria-live={status.includes('attention') ? 'assertive' : 'polite'}
-        style={[styles.help, muted]}
+      <LiveStatus
+        live={status.includes('attention') ? 'assertive' : 'polite'}
+        tone={[styles.help, muted]}
       >
         {status}
-      </Text>
+      </LiveStatus>
 
       {mode.kind === 'form' ? (
         <EventForm
@@ -252,12 +256,12 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
       ) : (
         <View style={styles.list}>
           {list.kind !== 'ready' ? (
-            <Text
-              aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
-              style={[styles.body, muted]}
+            <LiveStatus
+              live={list.kind === 'error' ? 'assertive' : 'polite'}
+              tone={[styles.body, muted]}
             >
               {list.kind === 'loading' ? 'Loading events…' : list.message}
-            </Text>
+            </LiveStatus>
           ) : list.events.length === 0 ? (
             <Text style={[styles.body, muted]}>Nothing on this case’s calendar yet.</Text>
           ) : (
@@ -283,7 +287,7 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
                     <View style={styles.rowActions}>
                       {event.generated ? (
                         <Button
-                          size="lg"
+                          size="sm"
                           intent="secondary"
                           aria-label={`${event.dismissed ? 'Restore' : 'Dismiss'} ${event.title}`}
                           onPress={() => void dismiss(event)}
@@ -293,7 +297,7 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
                       ) : (
                         <>
                           <Button
-                            size="lg"
+                            size="sm"
                             intent="secondary"
                             aria-label={`Edit ${event.title}`}
                             onPress={() => {
@@ -305,7 +309,7 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
                             Edit
                           </Button>
                           <Button
-                            size="lg"
+                            size="sm"
                             intent="secondary"
                             aria-label={`Remove ${event.title}`}
                             onPress={() => void remove(event)}
@@ -323,7 +327,7 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
           {mayChange ? (
             <View style={styles.rowActions}>
               <Button
-                size="lg"
+                size="sm"
                 onPress={() => {
                   setErrors({});
                   setStatus('');
@@ -341,26 +345,24 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   dates: { gap: spacing.md, marginBottom: spacing.sm },
   dismissed: { textDecorationLine: 'line-through' },
   help: { fontSize: fontSizes.label, minHeight: fontSizes.label * 1.5 },
   list: { gap: spacing.sm },
-  row: { borderTopWidth: 1, gap: spacing.sm, paddingTop: spacing.sm },
+  row: { borderTopWidth: 0.5, gap: spacing.sm, paddingTop: spacing.sm },
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   rowBody: { gap: 2 },
   rowMeta: { fontSize: fontSizes.caption, lineHeight: fontSizes.caption * 1.5 },
   rowTitle: { fontSize: fontSizes.label, fontWeight: '600', lineHeight: fontSizes.label * 1.5 },
-  section: { borderWidth: 1, padding: spacing.lg },
+  section: { borderWidth: 0.5, padding: spacing.md },
   sectionHead: {
     alignItems: 'baseline',
-    borderBottomWidth: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,
     justifyContent: 'space-between',
-    marginBottom: spacing.md,
-    paddingBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   sectionMeta: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
 });

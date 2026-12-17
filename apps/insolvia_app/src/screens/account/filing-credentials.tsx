@@ -7,6 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type Notice = { readonly tone: 'saved' | 'error'; readonly message: string };
 
@@ -197,7 +198,7 @@ export function FilingCredentials({
             ) : null}
           </Field.Root>
           <View style={styles.actions}>
-            <Button size="lg" onPress={() => void enrol()} disabled={busy}>
+            <Button size="sm" onPress={() => void enrol()} disabled={busy}>
               {busy ? 'Saving…' : 'Save filing login'}
             </Button>
           </View>
@@ -205,9 +206,9 @@ export function FilingCredentials({
       ) : null}
 
       {notice === null ? null : (
-        <Text
-          aria-live="polite"
-          style={[
+        <LiveStatus
+          live="polite"
+          tone={[
             styles.body,
             {
               color: notice.tone === 'error' ? theme.colors.danger : theme.colors.muted,
@@ -216,7 +217,7 @@ export function FilingCredentials({
           ]}
         >
           {notice.message}
-        </Text>
+        </LiveStatus>
       )}
     </View>
   );
@@ -230,7 +231,7 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   caption: {
     fontSize: fontSizes.caption,
@@ -241,6 +242,5 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.md,
-    marginTop: spacing.lg,
   },
 });

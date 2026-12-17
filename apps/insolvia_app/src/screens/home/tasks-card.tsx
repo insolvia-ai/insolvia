@@ -6,8 +6,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useApi } from '@/api/use-api';
-import { Heading } from '@/components/heading';
+import { Section, SectionLink, SectionNote } from '@/components/section';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type Scope = 'mine' | 'firm';
 
@@ -90,51 +91,35 @@ export function TasksCard({ membership }: { membership: FirmMembership }) {
   const remaining = list.kind === 'ready' ? list.tasks.length - shown.length : 0;
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: theme.colors.card,
-          borderColor: theme.colors.line,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
-      <View style={[styles.head, { borderBottomColor: theme.colors.line }]}>
-        <Heading level={2} size="body" style={styles.title}>
-          Tasks
-        </Heading>
+    <Section
+      title="Tasks"
+      trailing={
         <Select
+          variant="chip"
           aria-label="Whose tasks"
           options={[...SCOPE_OPTIONS]}
           value={scope}
           onValueChange={(next) => setScope(next as Scope)}
         />
-      </View>
-
-      <Text aria-live="polite" style={[styles.help, muted]}>
+      }
+    >
+      {/* A live region that is always present, so an announcement is not lost. */}
+      <LiveStatus live="polite" tone={[styles.help, muted]}>
         {status}
-      </Text>
+      </LiveStatus>
 
       {list.kind !== 'ready' ? (
-        <Text
-          aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
-        >
+        <SectionNote live={list.kind === 'error' ? 'assertive' : 'polite'}>
           {list.kind === 'loading' ? 'Loading tasks…' : list.message}
-        </Text>
+        </SectionNote>
       ) : shown.length === 0 ? (
-        <Text style={[styles.body, muted]}>
+        <SectionNote>
           {scope === 'mine' ? 'Nothing assigned to you right now.' : 'No open tasks in the firm.'}
-        </Text>
+        </SectionNote>
       ) : (
         <View role="list" style={styles.list}>
           {shown.map((task) => (
-            <View
-              key={task.id}
-              role="listitem"
-              style={[styles.row, { borderColor: theme.colors.line }]}
-            >
+            <View key={task.id} role="listitem" style={styles.row}>
               <Checkbox.Root
                 aria-label={`Mark ${task.subject} done`}
                 checked={task.done}
@@ -146,6 +131,7 @@ export function TasksCard({ membership }: { membership: FirmMembership }) {
 
               <View style={styles.rowBody}>
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.rowSubject,
                     { color: theme.colors.ink, fontFamily: theme.typography.body },
@@ -162,13 +148,7 @@ export function TasksCard({ membership }: { membership: FirmMembership }) {
                       Overdue
                     </Badge>
                   ) : null}
-                  <Link
-                    href={`/cases/${task.caseId}`}
-                    style={[
-                      styles.rowLink,
-                      { color: theme.colors.primary, fontFamily: theme.typography.body },
-                    ]}
-                  >
+                  <Link href={`/cases/${task.caseId}`} style={[styles.rowLink, muted]}>
                     Open case
                   </Link>
                 </View>
@@ -178,49 +158,26 @@ export function TasksCard({ membership }: { membership: FirmMembership }) {
         </View>
       )}
 
-      <Link
-        href="/my-tasks"
-        style={[styles.expand, { color: theme.colors.primary, fontFamily: theme.typography.body }]}
-      >
+      <SectionLink href="/my-tasks">
         {remaining > 0 ? `See all your tasks (${remaining} more)` : 'See all your tasks'}
-      </Link>
-    </View>
+      </SectionLink>
+    </Section>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
-  card: { borderWidth: 1, padding: spacing.lg },
-  expand: {
-    fontSize: fontSizes.label,
-    fontWeight: '600',
-    marginTop: spacing.sm,
-    // 44dp, the WCAG 2.5.5 target size this app enforces.
-    lineHeight: 44,
-  },
-  head: {
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-    justifyContent: 'space-between',
-    marginBottom: spacing.md,
-    paddingBottom: spacing.md,
-  },
-  help: { fontSize: fontSizes.label, minHeight: fontSizes.label * 1.5 },
-  list: { gap: spacing.md },
+  list: {},
+  help: { fontSize: fontSizes.caption },
+  // Linear's row: 36dp, one line, no rule — title left, details right.
   row: {
-    alignItems: 'flex-start',
-    borderBottomWidth: 1,
+    alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.sm,
-    paddingBottom: spacing.sm,
+    minHeight: 36,
   },
-  rowBody: { flex: 1, gap: spacing.xs, minWidth: 0 },
-  rowLink: { fontSize: fontSizes.caption, textDecorationLine: 'underline' },
-  rowMeta: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  rowBody: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: spacing.md, minWidth: 0 },
+  rowLink: { fontSize: fontSizes.caption },
+  rowMeta: { alignItems: 'center', flexDirection: 'row', flexShrink: 0, gap: spacing.sm },
   rowMetaText: { fontSize: fontSizes.caption },
-  rowSubject: { fontSize: fontSizes.body },
-  title: { flexShrink: 0 },
+  rowSubject: { flex: 1, fontSize: fontSizes.label, fontWeight: '500', minWidth: 0 },
 });

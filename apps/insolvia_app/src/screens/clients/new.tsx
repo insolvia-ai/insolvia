@@ -9,6 +9,7 @@ import { useApi } from '@/api/use-api';
 import { AppShell } from '@/components/app-shell';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { ClientForm, EMPTY_CLIENT_FORM, requestFromForm } from './client-form';
 
@@ -99,11 +100,11 @@ export function AddClient({ membership }: { membership: FirmMembership }) {
       <View style={styles.actions}>
         {mayOpenCase ? (
           <>
-            <Button size="lg" disabled={saving} onPress={() => void save('case')}>
+            <Button size="sm" disabled={saving} onPress={() => void save('case')}>
               Save and start a case
             </Button>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               disabled={saving}
               onPress={() => void save('record')}
@@ -112,7 +113,7 @@ export function AddClient({ membership }: { membership: FirmMembership }) {
             </Button>
           </>
         ) : (
-          <Button size="lg" disabled={saving} onPress={() => void save('record')}>
+          <Button size="sm" disabled={saving} onPress={() => void save('record')}>
             Save client
           </Button>
         )}
@@ -126,9 +127,9 @@ export function AddClient({ membership }: { membership: FirmMembership }) {
           Cancel
         </Link>
       </View>
-      <Text
-        aria-live={status === 'Saving…' ? 'polite' : 'assertive'}
-        style={[
+      <LiveStatus
+        live={status === 'Saving…' ? 'polite' : 'assertive'}
+        tone={[
           styles.status,
           status === 'Saving…'
             ? muted
@@ -136,14 +137,14 @@ export function AddClient({ membership }: { membership: FirmMembership }) {
         ]}
       >
         {status}
-      </Text>
+      </LiveStatus>
     </AppShell>
   );
 }
 
 const styles = StyleSheet.create({
   actions: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
-  cancel: { fontSize: fontSizes.label, fontWeight: '600', lineHeight: 44 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
+  cancel: { fontSize: fontSizes.label, fontWeight: '600', lineHeight: 36 },
   status: { fontSize: fontSizes.label },
 });

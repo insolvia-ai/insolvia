@@ -14,6 +14,7 @@ import { Heading } from '@/components/heading';
 import { CollectionEditor } from '@/screens/intake/collection-editor';
 import { COLLECTION_SPECS } from '@/screens/intake/collections';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { creditorsBand, dollarBand } from './estimates';
 import { PetitionFields } from './petition-fields';
@@ -242,9 +243,9 @@ export function Petition() {
         proprietorships, and who signs.
       </Text>
 
-      <Text
-        aria-live={load.kind === 'error' ? 'assertive' : 'polite'}
-        style={[
+      <LiveStatus
+        live={load.kind === 'error' ? 'assertive' : 'polite'}
+        tone={[
           styles.status,
           load.kind === 'error'
             ? { color: theme.colors.danger, fontFamily: theme.typography.body }
@@ -256,7 +257,7 @@ export function Petition() {
           : load.kind === 'error'
             ? load.message
             : status}
-      </Text>
+      </LiveStatus>
 
       {load.kind === 'ready' ? (
         <>
@@ -281,7 +282,7 @@ export function Petition() {
               onManualChange: setManualLiabilities,
             }}
           />
-          <Button size="lg" disabled={saving} onPress={() => void persist()}>
+          <Button size="sm" disabled={saving} onPress={() => void persist()}>
             {petitionId === null ? 'Save petition' : 'Save changes'}
           </Button>
         </>

@@ -7,6 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { usePortalApi } from '@/api/use-portal-api';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type State =
   | { readonly kind: 'loading' }
@@ -69,7 +70,7 @@ export function QuestionnaireOverview({ firmName, caseId }: { firmName: string; 
           </View>
           {state.questionnaire.sections.length === 0 ? null : (
             <Button
-              size="lg"
+              size="sm"
               style={styles.start}
               onPress={() => router.push('/portal/questionnaire')}
             >
@@ -78,14 +79,14 @@ export function QuestionnaireOverview({ firmName, caseId }: { firmName: string; 
           )}
         </>
       ) : (
-        <Text
-          aria-live={state.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
+        <LiveStatus
+          live={state.kind === 'error' ? 'assertive' : 'polite'}
+          tone={[styles.body, muted]}
         >
           {state.kind === 'error'
             ? 'Your questionnaire could not be loaded. Reload the page to try again.'
             : 'Loading your questionnaire…'}
-        </Text>
+        </LiveStatus>
       )}
     </Card.Root>
   );
@@ -94,9 +95,11 @@ export function QuestionnaireOverview({ firmName, caseId }: { firmName: string; 
 const styles = StyleSheet.create({
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   card: {
+    // Linear's card edge: a 0.5px hairline over the package's 1px.
+    borderWidth: 0.5,
     gap: spacing.md,
     padding: spacing.lg,
   },

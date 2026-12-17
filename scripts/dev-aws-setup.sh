@@ -97,6 +97,7 @@ fi
 # DESTROYS the old per-machine pool, which the shared one replaces (run
 # scripts/dev-aws-seed.sh afterwards).
 require_shared_pool
+share_env_files
 
 terraform_init
 apply_args=(apply -input=false "${TF_VARS[@]}")
@@ -239,6 +240,7 @@ upsert_env "$app_env" EXPO_PUBLIC_COGNITO_CLIENT_ID "$web_client_id"
 # says "sign-in is not configured" and the staff app is unaffected.
 upsert_env "$app_env" EXPO_PUBLIC_COGNITO_PORTAL_CLIENT_ID "$portal_client_id"
 
+share_env_files
 ok "AWS development resources are ready; services/api/.env, services/admin/.env, services/mcp/.env, services/filing/.env and apps/insolvia_app/.env were updated."
 
 # If setup is reapplied while the API container is already running, replace it

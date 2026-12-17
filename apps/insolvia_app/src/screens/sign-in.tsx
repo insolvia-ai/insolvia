@@ -8,6 +8,7 @@ import { Heading } from '@/components/heading';
 import { StatusScreen } from '@/components/status-screen';
 import { safeReturnTo, useSession } from '@/session';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 /**
  * The sign-in entry point.
@@ -85,21 +86,21 @@ export function SignIn() {
       </Text>
 
       {/*
-        size="lg" (48dp) for the 44dp WCAG 2.5.5 floor. No decorative glyph and
+        size="sm" (32dp), Linear's compact button, above the 24dp WCAG 2.5.8 floor. No decorative glyph and
         no aria-label: the visible text IS the accessible name, and "Sign in" is
         the name the end-to-end suite matches on.
       */}
-      <Button size="lg" onPress={() => void signIn(requestedReturnTo)} style={styles.action}>
+      <Button size="sm" onPress={() => void signIn(requestedReturnTo)} style={styles.action}>
         Sign in
       </Button>
 
       {error === null ? null : (
-        <Text
-          aria-live="assertive"
-          style={[styles.error, { color: theme.colors.ink, fontFamily: theme.typography.body }]}
+        <LiveStatus
+          live="assertive"
+          tone={[styles.error, { color: theme.colors.ink, fontFamily: theme.typography.body }]}
         >
           {error}
-        </Text>
+        </LiveStatus>
       )}
     </AppShell>
   );
@@ -112,7 +113,7 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   error: {
     fontSize: fontSizes.label,

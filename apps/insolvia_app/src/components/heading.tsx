@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import type { StyleProp, TextProps, TextStyle } from 'react-native';
 
-import { fontSizes, useTheme } from '@/theme';
+import { fontSizes, spacing, useTheme } from '@/theme';
 
 /** Document-structure level. Emits `<h1>`–`<h6>` on web. */
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
@@ -91,29 +91,34 @@ const styles = StyleSheet.create({
   },
   // TRACKING BELONGS TO THE SIZE, NOT TO THE COMPONENT. Type is tightened as it
   // grows and left alone as it shrinks: at display size the letters of a sans
-  // drift apart and want pulling in (about -0.01em), at body size Open Sans's
+  // drift apart and want pulling in (about -0.01em), at body size Inter's
   // own spacing is already right for reading, and a single value for all
   // sizes is wrong at one end or the other.
   //
   // LEADING RUNS THE OTHER WAY. Without a `lineHeight` react-native-web falls
-  // back to `line-height: normal`, about 1.36 of the size for Open Sans at
+  // back to `line-height: normal`, about 1.2 of the size for Inter at
   // every size. Large text wants its lines close — the eye reads a two-line
   // title as one shape — and small text wants them open. Body-size headings
   // take body copy's 1.5, so a card title shares the rhythm of the rows under
   // it instead of sitting a few pixels short of them.
+  // Linear's page title, measured: 24/600 on a 32 line, -0.16 tracking.
   display: {
     fontSize: fontSizes.display,
-    letterSpacing: -0.3,
-    lineHeight: 34,
+    letterSpacing: -0.16,
+    lineHeight: 32,
   },
+  // Linear's section heading ("Activity" on an issue): 15/600 on a 23 line,
+  // with about 40dp above it. The page column's own 16dp gap supplies the
+  // rest, so a section reads as a new block, not as the next paragraph.
   section: {
     fontSize: fontSizes.section,
-    letterSpacing: -0.15,
-    lineHeight: 28,
+    letterSpacing: 0,
+    lineHeight: 23,
+    marginTop: spacing.lg,
   },
   body: {
     fontSize: fontSizes.body,
     letterSpacing: 0,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
 });

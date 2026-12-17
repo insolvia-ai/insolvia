@@ -27,8 +27,15 @@
 #
 # Modes:
 #   link     Symlink each missing file from the primary checkout. Offline,
-#            milliseconds. Never overwrites a real file; replaces a dangling
-#            symlink. The default.
+#            milliseconds. Replaces a dangling symlink. A REAL file here is
+#            handed to the primary when the primary has none (moved there,
+#            linked back), and relinked when it matches the primary's byte
+#            for byte; one that differs is left alone and reported. The
+#            default.
+#
+#            The hand-over is what lets a worktree provision the machine: a
+#            seed or setup run in a worktree writes the file here first, and
+#            without it every later worktree starts with nothing to link.
 #   check    Report per file, change nothing.
 #
 # Exits 0 in every mode — this is called from a SessionStart hook and must
@@ -82,11 +89,23 @@ state() {
 
 # --- linking ----------------------------------------------------------------
 link_from_primary() {
-  local rel linked=0 absent=0
+  local rel linked=0 absent=0 adopted=0
   while IFS= read -r rel; do
     [[ -n "$rel" ]] || continue
     case "$(state "$rel")" in
-      present) continue ;;
+      present)
+        [[ -L "$REPO_ROOT/$rel" ]] && continue
+        if [[ ! -e "$PRIMARY/$rel" ]]; then
+          mkdir -p "$(dirname "$PRIMARY/$rel")"
+          mv "$REPO_ROOT/$rel" "$PRIMARY/$rel" || continue
+          adopted=$((adopted + 1))
+        elif cmp -s "$REPO_ROOT/$rel" "$PRIMARY/$rel"; then
+          rm -f "$REPO_ROOT/$rel"
+        else
+          warn "$rel here differs from the primary checkout's — left as is; delete one and re-run to link"
+          continue
+        fi
+        ;;
       dangling) rm -f "$REPO_ROOT/$rel" ;;
     esac
     if [[ -f "$PRIMARY/$rel" ]]; then
@@ -95,6 +114,7 @@ link_from_primary() {
       absent=$((absent + 1))     # the primary has not been provisioned either
     fi
   done < <(targets)
+  [[ "$adopted" -gt 0 ]] && log "moved $adopted env file(s) only this worktree had into $PRIMARY"
   [[ "$linked" -gt 0 ]] && log "linked $linked env file(s) from $PRIMARY"
   [[ "$absent" -gt 0 ]] && warn "$absent env file(s) exist in neither checkout — run ./scripts/dev-aws-setup.sh in the primary checkout ($PRIMARY)"
   return 0

@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { CaseColumn } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
+import { LiveStatus } from '@/components/live-status';
 import { saveTextFile } from '@/screens/documents/browser';
 import { fontSizes, spacing, useTheme } from '@/theme';
 
@@ -174,16 +175,16 @@ export function CreditorMatrixScreen({ caseId }: { readonly caseId: string }) {
 
       {/* One always-present live region per urgency — the packet screen's
           rule, for the packet screen's reason. */}
-      <Text aria-live="polite" style={[styles.status, muted]}>
+      <LiveStatus live="polite" tone={muted}>
         {activity}
-      </Text>
-      <Text aria-live="assertive" style={[styles.status, danger]}>
+      </LiveStatus>
+      <LiveStatus live="assertive" tone={danger}>
         {actionError ?? ''}
-      </Text>
+      </LiveStatus>
 
       <View style={styles.actions}>
         <Button
-          size="lg"
+          size="sm"
           onPress={() => void generate()}
           disabled={generation.phase === 'running'}
           aria-label="Generate the creditor matrix for this case"
@@ -244,7 +245,7 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   group: {
     gap: spacing.xs,
@@ -263,9 +264,5 @@ const styles = StyleSheet.create({
   problemField: {
     fontSize: fontSizes.label,
     fontWeight: '600',
-  },
-  status: {
-    fontSize: fontSizes.label,
-    minHeight: fontSizes.label * 1.5,
   },
 });

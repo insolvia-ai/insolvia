@@ -39,6 +39,7 @@ import { COLLECTION_SPECS, labelize } from '@/screens/intake/collections';
 import { newRowId } from '@/screens/intake/row-id';
 import { formatFormDate } from '@/screens/petition/statutory-dates';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { inputBodyOf, overrideFor, verdictOf, withOverride } from './inputs';
 
@@ -364,16 +365,16 @@ export function MeansTest({ caseId }: MeansTestProps) {
   // because the page is long; the status is announced ONCE, beside the top
   // one, so a screen reader does not hear every save twice.
   const saveButton = (
-    <Button size="lg" disabled={saving || !inputsLoaded} onPress={() => void persist()}>
+    <Button size="sm" disabled={saving || !inputsLoaded} onPress={() => void persist()}>
       Save and recompute
     </Button>
   );
   const saveBar = (
     <View style={styles.actions}>
       {saveButton}
-      <Text aria-live="polite" style={[styles.status, muted]}>
+      <LiveStatus live="polite" tone={[styles.status, muted]}>
         {status}
-      </Text>
+      </LiveStatus>
     </View>
   );
 
@@ -581,7 +582,7 @@ export function MeansTest({ caseId }: MeansTestProps) {
               />
             </Field.Root>
             <Button
-              size="lg"
+              size="sm"
               intent="secondary"
               onPress={() =>
                 setBody((current) => {
@@ -598,7 +599,7 @@ export function MeansTest({ caseId }: MeansTestProps) {
           </View>
         ))}
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           onPress={() =>
             setBody((current) => ({
@@ -700,7 +701,7 @@ export function MeansTest({ caseId }: MeansTestProps) {
                 />
               </Field.Root>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 onPress={() =>
                   setBody((current) => {
@@ -719,7 +720,7 @@ export function MeansTest({ caseId }: MeansTestProps) {
             </View>
           ))}
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             onPress={() =>
               setBody((current) => ({
@@ -868,12 +869,12 @@ function VerdictBanner({ trace }: { readonly trace: LoadState<CaseMeansTest> }) 
   if (trace.kind === 'error') {
     return (
       <View style={[styles.banner, { borderColor: theme.colors.line }]}>
-        <Text
-          aria-live="assertive"
-          style={[styles.note, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
+        <LiveStatus
+          live="assertive"
+          tone={[styles.note, { color: theme.colors.danger, fontFamily: theme.typography.body }]}
         >
           Could not compute the means test.
-        </Text>
+        </LiveStatus>
       </View>
     );
   }
@@ -1108,7 +1109,7 @@ const styles = StyleSheet.create({
   banner: {
     alignItems: 'flex-end',
     borderRadius: 8,
-    borderWidth: 1,
+    borderWidth: 0.5,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.lg,
@@ -1122,10 +1123,10 @@ const styles = StyleSheet.create({
   grid: { gap: spacing.sm },
   gridRow: {},
   intro: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
-  link: { fontSize: fontSizes.label, minHeight: 44, paddingVertical: spacing.sm },
+  link: { fontSize: fontSizes.label, minHeight: 36, paddingVertical: spacing.sm },
   note: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
-  row: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
-  section: { gap: spacing.sm, marginTop: spacing.md },
+  row: { fontSize: fontSizes.body, lineHeight: 24 },
+  section: { gap: spacing.sm },
   status: { fontSize: fontSizes.label },
   trace: { gap: spacing.sm },
 });

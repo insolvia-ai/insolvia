@@ -107,11 +107,11 @@ describe('the client list', () => {
     await clientLink('Example, Jordan');
     const user = userEvent.setup();
 
-    await user.press(screen.getByRole('button', { name: 'Archived' }));
+    await user.press(screen.getByRole('tab', { name: 'Archived' }));
     expect(await clientLink('Gone, Casey')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Example, Jordan' })).toBeNull();
 
-    await user.press(screen.getByRole('button', { name: 'All' }));
+    await user.press(screen.getByRole('tab', { name: 'All' }));
     expect(await clientLink('Example, Jordan')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Gone, Casey' })).toBeTruthy();
   });
@@ -120,7 +120,7 @@ describe('the client list', () => {
     signedIn();
     await clientLink('Example, Jordan');
 
-    await userEvent.setup().press(screen.getByRole('button', { name: 'Prospects' }));
+    await userEvent.setup().press(screen.getByRole('tab', { name: 'Prospects' }));
 
     expect(await clientLink('Sample, Sam')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Example, Jordan' })).toBeNull();

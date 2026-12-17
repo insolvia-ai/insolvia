@@ -19,6 +19,7 @@ import { Heading } from '@/components/heading';
 import { openDownload, pickFile } from '@/screens/documents/browser';
 import type { PickedFile } from '@/screens/documents/browser';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 /**
  * Human labels for the API's `kind` claim. Keyed off `DOCUMENT_KINDS` so the
@@ -277,12 +278,12 @@ export function Documents({ caseId }: { readonly caseId: string }) {
         failed action share it without either having to remember to clear the
         other; whatever the user just did wins.
       */}
-      <Text aria-live="polite" style={[styles.status, muted]}>
+      <LiveStatus live="polite" tone={[styles.status, muted]}>
         {statusText}
-      </Text>
-      <Text aria-live="assertive" style={[styles.status, danger]}>
+      </LiveStatus>
+      <LiveStatus live="assertive" tone={[styles.status, danger]}>
         {actionError ?? (list.kind === 'error' ? list.message : '')}
-      </Text>
+      </LiveStatus>
 
       <Heading level={2}>Add a document</Heading>
 
@@ -309,10 +310,10 @@ export function Documents({ caseId }: { readonly caseId: string }) {
             the file input itself is created off-screen by `pickFile`. A bare
             <input type="file"> would take its accessible name from the browser
             ("Choose file"), which says nothing about which file or what for.
-            size="lg" (48dp) clears the 44dp WCAG 2.5.5 target-size floor.
+            size="sm" (32dp) clears the 24dp WCAG 2.5.8 target-size floor.
           */}
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             onPress={choose}
             aria-label="Choose a file to upload to this case"
@@ -350,7 +351,7 @@ export function Documents({ caseId }: { readonly caseId: string }) {
 
         <View style={styles.actions}>
           <Button
-            size="lg"
+            size="sm"
             onPress={upload}
             disabled={picked === null || uploading || fileRejected}
             aria-label={picked === null ? 'Upload the chosen file' : `Upload ${picked.name}`}
@@ -412,7 +413,7 @@ export function Documents({ caseId }: { readonly caseId: string }) {
             cannot be restored from here.
           </AlertDialog.Description>
           <View style={styles.dialogActions}>
-            <Button size="lg" onPress={confirmDelete}>
+            <Button size="sm" onPress={confirmDelete}>
               Delete document
             </Button>
             <AlertDialog.Close>Keep it</AlertDialog.Close>
@@ -521,7 +522,7 @@ function DocumentRow({
         */}
         {pending ? null : (
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             disabled={busy}
             onPress={() => onDownload(entry)}
@@ -531,7 +532,7 @@ function DocumentRow({
           </Button>
         )}
         <Button
-          size="lg"
+          size="sm"
           intent="ghost"
           disabled={busy}
           onPress={() => onDelete(entry)}
@@ -627,7 +628,7 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   caption: {
     fontSize: fontSizes.caption,
@@ -653,11 +654,9 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.md,
-    marginBottom: spacing.lg,
-    marginTop: spacing.sm,
   },
   list: {
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   listItem: {
     gap: spacing.xs,

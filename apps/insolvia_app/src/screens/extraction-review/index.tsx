@@ -8,6 +8,7 @@ import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { CaseColumn } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
+import { LiveStatus } from '@/components/live-status';
 import { openDownload } from '@/screens/documents/browser';
 import { fontSizes, spacing, useTheme } from '@/theme';
 
@@ -361,12 +362,12 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
         </Text>
       ) : null}
 
-      <Text aria-live="polite" style={[styles.status, muted]}>
+      <LiveStatus live="polite" tone={muted}>
         {activity}
-      </Text>
-      <Text aria-live="assertive" style={[styles.status, danger]}>
+      </LiveStatus>
+      <LiveStatus live="assertive" tone={danger}>
         {actionError ?? (queue.kind === 'error' ? queue.message : '')}
-      </Text>
+      </LiveStatus>
 
       <Heading level={2}>Awaiting review</Heading>
       {queue.kind === 'loading' ? <Text style={[styles.body, muted]}>Loading…</Text> : null}
@@ -437,7 +438,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
                 <View style={styles.actions}>
                   {candidate.documentId !== undefined && mayReadDocuments ? (
                     <Button
-                      size="lg"
+                      size="sm"
                       intent="secondary"
                       onPress={() => {
                         void openSource(candidate);
@@ -450,7 +451,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
                   {mayReview && !editing ? (
                     <>
                       <Button
-                        size="lg"
+                        size="sm"
                         disabled={busy}
                         onPress={() => {
                           void review(candidate, 'accept');
@@ -460,7 +461,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
                         {busy ? 'Saving…' : 'Accept'}
                       </Button>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         disabled={busy}
                         onPress={() => {
@@ -472,7 +473,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
                         Correct
                       </Button>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         disabled={busy}
                         onPress={() => {
@@ -487,7 +488,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
                   {mayReview && editing ? (
                     <>
                       <Button
-                        size="lg"
+                        size="sm"
                         disabled={busy}
                         onPress={() => {
                           void review(candidate, 'accept', applyDrafts(candidate.payload, drafts));
@@ -497,7 +498,7 @@ export function ExtractionReview({ caseId }: { readonly caseId: string }) {
                         {busy ? 'Saving…' : 'Accept with corrections'}
                       </Button>
                       <Button
-                        size="lg"
+                        size="sm"
                         intent="secondary"
                         disabled={busy}
                         onPress={() => {
@@ -529,11 +530,11 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   card: {
     borderRadius: spacing.xs,
-    borderWidth: 1,
+    borderWidth: 0.5,
     gap: spacing.xs / 2,
     padding: spacing.sm,
   },
@@ -563,9 +564,5 @@ const styles = StyleSheet.create({
   list: {
     gap: spacing.md,
     marginTop: spacing.sm,
-  },
-  status: {
-    fontSize: fontSizes.label,
-    minHeight: fontSizes.label * 1.5,
   },
 });

@@ -1,4 +1,4 @@
-import { Dropdown, ThemeProvider } from '@insolvia-ai/design-system';
+import { Dropdown } from '@insolvia-ai/design-system';
 import { usePathname, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -6,10 +6,12 @@ import type { View as ViewHandle } from 'react-native';
 
 import { useMembership } from '@/api/me';
 import { appEnvironment, environmentInfo } from '@/config/environment';
+import { Icon } from '@/components/icon';
+import type { IconName } from '@/components/icon';
 import { Tile } from '@/components/tile';
 import { onEscapeKey } from '@/platform/browser';
 import { useSession } from '@/session';
-import { chromeColors, fontSizes, spacing, useTheme, useThemePreference } from '@/theme';
+import { fontSizes, spacing, useChromeColors, useTheme, useThemePreference } from '@/theme';
 import type { ThemePreference } from '@/theme';
 
 export interface AccountMenuProps {
@@ -81,7 +83,10 @@ export function AccountMenu({ open, onOpenChange, collapsed = false }: AccountMe
   const { status, user, signOut } = useSession();
   const membership = useMembership();
   const theme = useTheme();
-  const { preference, setPreference, packageTheme } = useThemePreference();
+  const chrome = useChromeColors();
+  const { preference, setPreference } = useThemePreference();
+  // Linear's idle menu icon: 16dp in the muted ink.
+  const glyph = (name: IconName) => <Icon name={name} color={theme.colors.muted} size={16} />;
   const router = useRouter();
   const pathname = usePathname();
   const env = environmentInfo(appEnvironment);
@@ -113,12 +118,6 @@ export function AccountMenu({ open, onOpenChange, collapsed = false }: AccountMe
 
   return (
     <Dropdown.Root open={open} onOpenChange={onOpenChange}>
-      {/* THE HEADER IS CHROME; THIS IS NOT. Neither the avatar nor the menu
-          takes the chrome's dark palette: the disc follows the scheme like
-          every other control (a light disc on the black band in light mode,
-          which is what gives it an edge there), and the menu hangs over the
-          PAGE, where a dark panel dropping onto a light page would be a second
-          colour scheme two inches from the first. */}
       <Pressable
         ref={trigger}
         accessibilityRole="button"
@@ -138,7 +137,12 @@ export function AccountMenu({ open, onOpenChange, collapsed = false }: AccountMe
         onPress={() => {
           onOpenChange(!open);
         }}
-        style={[styles.trigger, collapsed ? styles.triggerCollapsed : styles.triggerExpanded]}
+        style={({ hovered, pressed }) => [
+          styles.trigger,
+          collapsed ? styles.triggerCollapsed : styles.triggerExpanded,
+          { borderRadius: theme.radii.md },
+          hovered || pressed || open ? { backgroundColor: chrome.card } : null,
+        ]}
       >
         {/* The person's initial on the identity tile — the same square the
             collapsed head shows the app's own "I" on — rather than a round
@@ -152,88 +156,80 @@ export function AccountMenu({ open, onOpenChange, collapsed = false }: AccountMe
         {collapsed ? null : (
           <Text
             numberOfLines={1}
-            style={[styles.name, { color: chromeColors.ink, fontFamily: theme.typography.body }]}
+            style={[styles.name, { color: chrome.ink, fontFamily: theme.typography.body }]}
           >
             {fullName === '' ? (email ?? '') : fullName}
           </Text>
         )}
       </Pressable>
 
-      {/* THE PANEL FOLLOWS THE SCHEME, THE ROW DOES NOT. The row sits inside
-          the rail's pinned dark theme; the panel hangs over the page, and a
-          dark panel on a light page is a second colour scheme two inches
-          from the first. The nearest provider wins outright, so the page's
-          own theme is handed back here, around the panel alone. */}
-      <ThemeProvider theme={packageTheme}>
-        <Dropdown.Content
-          // OPENS UPWARD: the trigger is the last thing in the rail, so the
-          // package's `top: 100%` would put the panel under the window's
-          // bottom edge. `Content` spreads `style` last, so the call site
-          // can win.
-          style={{ top: 'auto', bottom: '100%', left: 0, marginBottom: spacing.xs }}
-        >
-          {/* Identity, as a plain block rather than a `Dropdown.Item`. An item is
+      <Dropdown.Content
+        // OPENS UPWARD: the trigger is the last thing in the rail, so the
+        // package's `top: 100%` would put the panel under the window's
+        // bottom edge. `Content` spreads `style` last, so the call site
+        // can win. `left` matches the trigger's own `sm` margin, so the panel
+        // lines up with the row that opened it, as Linear's menus do.
+        style={{ top: 'auto', bottom: '100%', left: spacing.sm, marginBottom: spacing.xs }}
+      >
+        {/* Identity, as a plain block rather than a `Dropdown.Item`. An item is
             a `menuitem` — focusable, activatable — and a name you cannot press
             must not pretend to be one. */}
-          <View style={styles.identity}>
-            {fullName === '' ? null : (
-              <Text
-                style={[
-                  styles.name,
-                  { color: theme.colors.ink, fontFamily: theme.typography.body },
-                ]}
-              >
-                {fullName}
-              </Text>
-            )}
-            {email === null ? null : (
-              <Text
-                style={[
-                  styles.email,
-                  { color: theme.colors.muted, fontFamily: theme.typography.body },
-                ]}
-              >
-                {email}
-              </Text>
-            )}
-            {/* Spelled out rather than the old pill's all-caps abbreviation, so
-              the visible text and the announced text are the same string. */}
+        <View style={styles.identity}>
+          {fullName === '' ? null : (
+            <Text
+              style={[styles.name, { color: theme.colors.ink, fontFamily: theme.typography.body }]}
+            >
+              {fullName}
+            </Text>
+          )}
+          {email === null ? null : (
             <Text
               style={[
                 styles.email,
                 { color: theme.colors.muted, fontFamily: theme.typography.body },
               ]}
             >
-              {env.label} environment · {env.host}
+              {email}
             </Text>
-          </View>
+          )}
+          {/* Spelled out rather than the old pill's all-caps abbreviation, so
+              the visible text and the announced text are the same string. */}
+          <Text
+            style={[styles.email, { color: theme.colors.muted, fontFamily: theme.typography.body }]}
+          >
+            {env.label} environment · {env.host}
+          </Text>
+        </View>
 
-          <Dropdown.Divider />
+        <Dropdown.Divider />
+        <Dropdown.Item
+          icon={glyph('user')}
+          onSelect={() => {
+            router.push('/account');
+          }}
+        >
+          Your account
+        </Dropdown.Item>
+
+        <Dropdown.Divider />
+        <Dropdown.Label>Appearance</Dropdown.Label>
+        {APPEARANCES.map(({ value, label, icon }) => (
           <Dropdown.Item
+            key={value}
+            icon={glyph(icon)}
             onSelect={() => {
-              router.push('/account');
+              setPreference(value);
             }}
           >
-            Your account
+            {preference === value ? `${label} ✓` : label}
           </Dropdown.Item>
+        ))}
 
-          <Dropdown.Divider />
-          <Dropdown.Label>Appearance</Dropdown.Label>
-          {APPEARANCES.map(({ value, label }) => (
-            <Dropdown.Item
-              key={value}
-              onSelect={() => {
-                setPreference(value);
-              }}
-            >
-              {preference === value ? `${label} ✓` : label}
-            </Dropdown.Item>
-          ))}
-
-          <Dropdown.Divider />
-          <Dropdown.Item onSelect={signOut}>Sign out</Dropdown.Item>
-        </Dropdown.Content>
-      </ThemeProvider>
+        <Dropdown.Divider />
+        <Dropdown.Item icon={glyph('log-out')} onSelect={signOut}>
+          Sign out
+        </Dropdown.Item>
+      </Dropdown.Content>
     </Dropdown.Root>
   );
 }
@@ -245,10 +241,14 @@ export function AccountMenu({ open, onOpenChange, collapsed = false }: AccountMe
  * switches to dark in the evening needs, and a plain light/dark pair cannot
  * express it. Its label says what it does rather than naming a mechanism.
  */
-const APPEARANCES: ReadonlyArray<{ readonly value: ThemePreference; readonly label: string }> = [
-  { value: 'system', label: 'Follow device' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
+const APPEARANCES: ReadonlyArray<{
+  readonly value: ThemePreference;
+  readonly label: string;
+  readonly icon: IconName;
+}> = [
+  { value: 'system', label: 'Follow device', icon: 'monitor' },
+  { value: 'light', label: 'Light', icon: 'sun' },
+  { value: 'dark', label: 'Dark', icon: 'moon' },
 ];
 
 /**
@@ -277,17 +277,17 @@ const styles = StyleSheet.create({
   name: {
     flexShrink: 1,
     fontSize: fontSizes.label,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   trigger: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.sm,
-    // The 44dp WCAG 2.5.5 floor this app enforces; the avatar itself is 32.
+    // 32dp, Linear's account row — above WCAG 2.5.8's 24dp floor.
     // The row lands the avatar on the rail's one left edge: `sm` margin plus
     // `sm` padding, the same sum a `Sidebar.Item` reaches its icon with.
     marginHorizontal: spacing.sm,
-    minHeight: 44,
+    minHeight: 32,
     paddingHorizontal: spacing.sm,
   },
   triggerCollapsed: {
@@ -295,6 +295,6 @@ const styles = StyleSheet.create({
     width: 48,
   },
   triggerExpanded: {
-    width: 240,
+    width: 228,
   },
 });

@@ -12,7 +12,7 @@ import {
   tokenEndpointResponse,
 } from '@/session/testing';
 import type { FakeBrowser } from '@/session/testing';
-import { brandColors } from '@/theme/brand-colors';
+import { colors } from '@insolvia-ai/tokens';
 
 let mockAuthConfig: AuthConfig | null = null;
 
@@ -252,10 +252,10 @@ describe('the account menu', () => {
 
     it('moves the DESIGN SYSTEM’s components, not only our own', async () => {
       // Remove the `ThemeProvider` from `ThemePreferenceProvider` and this is
-      // the test that fails while everything else still passes. It asserts the
-      // BRAND value, not the tokens default: from tokens 0.5.0 the package's
-      // base theme is deliberately unbranded, so a `ThemeProvider` that passed
-      // nothing would render the package's monochrome primary here.
+      // the test that fails while everything else still passes: the package's
+      // leaves would stay on the device scheme when the user picks Dark. The
+      // two primaries differ (the light one is darkened for contrast), which
+      // is what makes the switch observable here.
       //
       // "New case" (the dashboard's quick action) stands in for the home
       // screen's old "Start a case" CTA here — both are the design system's
@@ -267,13 +267,13 @@ describe('the account menu', () => {
       const user = userEvent.setup();
 
       const cta = await screen.findByRole('button', { name: 'New case' });
-      expect(flattenedBackground(cta)).toBe(brandColors.light.primary);
+      expect(flattenedBackground(cta)).toBe(colors.light.primary);
 
       await openMenu(user);
       await user.press(screen.getByRole('menuitem', { name: 'Dark' }));
 
       expect(flattenedBackground(screen.getByRole('button', { name: 'New case' }))).toBe(
-        brandColors.dark.primary,
+        colors.dark.primary,
       );
       // Choosing closes the menu, like every other item; reopening shows the
       // tick moved.

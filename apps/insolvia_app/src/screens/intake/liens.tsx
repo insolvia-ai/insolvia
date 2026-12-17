@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { COLLECTION_SPECS } from './collections';
 
@@ -294,9 +295,9 @@ export function AssetLiensPanel({
       <Heading level={3} size="body">
         Liens on this property
       </Heading>
-      <Text aria-live="polite" style={[styles.note, muted]}>
+      <LiveStatus live="polite" tone={[styles.note, muted]}>
         {status}
-      </Text>
+      </LiveStatus>
       {linked.length === 0 ? (
         <Text style={[styles.note, muted]}>No secured claim is linked to this property yet.</Text>
       ) : (
@@ -324,7 +325,7 @@ export function AssetLiensPanel({
       )}
       <View style={styles.actions}>
         <Button
-          size="lg"
+          size="sm"
           intent="secondary"
           onPress={() => onAddSecuredClaim({ claim_class: 'secured', asset_id: assetId })}
         >
@@ -349,7 +350,7 @@ export function AssetLiensPanel({
             />
           </Field.Root>
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             disabled={chosen === null}
             onPress={() => void link()}

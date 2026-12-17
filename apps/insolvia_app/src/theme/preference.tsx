@@ -1,6 +1,5 @@
 import type { ColorSchemeName } from '@insolvia-ai/tokens';
 import { ThemeProvider } from '@insolvia-ai/design-system';
-import type { ThemeOverrides } from '@insolvia-ai/design-system';
 import type { ReactNode } from 'react';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
@@ -29,15 +28,6 @@ interface ThemePreferenceValue {
   /** What that resolves to right now, with the OS consulted for `system`. */
   readonly scheme: ColorSchemeName;
   readonly setPreference: (next: ThemePreference) => void;
-  /**
-   * The value this provider hands the design system's `ThemeProvider` — the
-   * brand, in the slots the preference decides. Exposed so a component that
-   * sits INSIDE a pinned region (the account row on the dark rail) can hand a
-   * surface that hangs over the page (its menu) the page's own theme back:
-   * nesting is supported and the nearest provider wins outright, so the way
-   * out of a pin is another provider holding this.
-   */
-  readonly packageTheme: ThemeOverrides;
 }
 
 const ThemePreferenceContext = createContext<ThemePreferenceValue | null>(null);
@@ -71,31 +61,13 @@ function storedPreference(): ThemePreference {
  *
  * 1. **This app's own components** read `useTheme()`, which reads the resolved
  *    scheme from here instead of asking the OS.
- * 2. **The package's components** are handed a `ThemeProvider` whose `light`
- *    and `dark` slots BOTH hold the chosen scheme's palette. Its leaves still
- *    ask the OS which slot to read — and now both answers are the same one.
+ * 2. **The package's components** are handed a `ThemeProvider` with the
+ *    chosen scheme in its `scheme` prop (design system 0.24.0's seam for
+ *    exactly this), and none under `system`, so the leaves consult the OS.
  *
- * That second half is the trick worth understanding before changing it. It is
- * not a hack around the package so much as the only seam the package offers,
- * used to its limit: overrides are per-scheme, so making the two schemes
- * identical is what makes the OS scheme stop mattering.
- *
- * `brandColors[scheme]` carries the derived states (`primaryHover`, …)
- * alongside their base roles, which matters: on native those are pre-computed
- * rather than blended at use, so an override that moved `primary` without them
- * would leave its hover behind. It is otherwise PARTIAL on purpose — every
- * role Insolvia does not claim falls through to the package's own default,
- * which is what keeps a tokens release able to improve them.
- *
- * ## Why there is no longer a no-override case
- *
- * There used to be one: `system` passed a frozen `{}`, letting the package's
- * leaves use their own defaults. That was correct while those defaults WERE
- * Insolvia's — the app and the package shipped the same palette. From tokens
- * 0.5.0 they do not: the base theme is deliberately unbranded, so passing
- * nothing now renders the design system's monochrome chrome next to this app's
- * navy. The brand is therefore supplied in every case, and `system` differs
- * only in letting the two slots hold DIFFERENT schemes so the OS still decides.
+ * The brand rides along in every case — colours (empty since tokens 0.6.0,
+ * whose default theme is Insolvia's), fonts and radii — so a role Insolvia
+ * does state reaches the package's leaves too.
  *
  * ## Placement
  *
@@ -120,56 +92,29 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
     writeTo(persistentStore(), STORAGE_KEY, next);
   }, []);
 
-  // `system` hands each slot its own scheme and lets the package's leaves ask
-  // the OS, exactly as they would unthemed. An explicit preference puts the
-  // CHOSEN scheme in BOTH slots — the leaves still ask the OS, and now both
-  // answers are the same one, which is what makes the OS scheme stop mattering.
-  //
-  // Both arms are memoised on the two inputs that decide them, so the object
-  // identity is stable across renders. That still matters for the package's
-  // `React.memo` boundaries even though neither arm can be the old frozen-empty
-  // fast path any more.
-  //
-  // `fonts` and `radii` ride along in BOTH arms. The package's native leaves read the type
-  // families through this context rather than out of `@insolvia-ai/tokens`
-  // (their `StyleSheet.create` runs once at module load, where no context can
-  // reach), so a brand stated only in `themeFor` would give the app's own
-  // components Insolvia's faces and every package Button, Badge and Table the
-  // system sans. Families do not vary by scheme, so it is the same object in
-  // both arms.
-  const overrides = useMemo(
-    () =>
-      preference === 'system'
-        ? BRAND_BY_OS_SCHEME
-        : {
-            light: brandColors[scheme],
-            dark: brandColors[scheme],
-            fonts: brandFonts,
-            radii: brandRadii,
-          },
-    [preference, scheme],
-  );
+  // ONE brand object, and the scheme forced through the package's own seam
+  // (`ThemeProvider`'s `scheme`, design system 0.24.0): `system` names none,
+  // so the leaves follow the OS; an explicit preference names it. `fonts`
+  // and `radii` ride along because the package's native leaves read them
+  // through this context, not from `@insolvia-ai/tokens`.
+  const forced = preference === 'system' ? undefined : scheme;
 
   const value = useMemo<ThemePreferenceValue>(
-    () => ({ preference, scheme, setPreference, packageTheme: overrides }),
-    [preference, scheme, setPreference, overrides],
+    () => ({ preference, scheme, setPreference }),
+    [preference, scheme, setPreference],
   );
 
   return (
     <ThemePreferenceContext.Provider value={value}>
-      <ThemeProvider theme={overrides}>{children}</ThemeProvider>
+      <ThemeProvider theme={BRAND} scheme={forced}>
+        {children}
+      </ThemeProvider>
     </ThemePreferenceContext.Provider>
   );
 }
 
-/**
- * The brand with each slot holding its own scheme — the `system` preference,
- * where the package's leaves consult the OS and get the right half either way.
- *
- * Hoisted and frozen so the `system` arm is one stable object for the life of
- * the module rather than a fresh literal per render.
- */
-const BRAND_BY_OS_SCHEME = Object.freeze({
+/** The brand, hoisted and frozen so it is one stable object for the module. */
+const BRAND = Object.freeze({
   light: brandColors.light,
   dark: brandColors.dark,
   fonts: brandFonts,

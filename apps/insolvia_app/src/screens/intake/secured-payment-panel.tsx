@@ -22,6 +22,7 @@ import {
   withoutSecuredPayment,
 } from '@/screens/means-test/inputs';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 import { newRowId } from './row-id';
 
@@ -251,12 +252,12 @@ export function ClaimSecuredPaymentPanel({
         {rowError('cure_total') ? <Field.Error match>{rowError('cure_total')}</Field.Error> : null}
       </Field.Root>
       <View style={styles.actions}>
-        <Button size="lg" intent="secondary" onPress={save}>
+        <Button size="sm" intent="secondary" onPress={save}>
           Save means-test payment
         </Button>
         {existing === undefined ? null : (
           <Button
-            size="lg"
+            size="sm"
             intent="secondary"
             onPress={() => {
               setBucket(null);
@@ -269,9 +270,9 @@ export function ClaimSecuredPaymentPanel({
           </Button>
         )}
       </View>
-      <Text aria-live="polite" style={[styles.note, muted]}>
+      <LiveStatus live="polite" tone={[styles.note, muted]}>
         {status}
-      </Text>
+      </LiveStatus>
     </View>
   );
 }

@@ -182,16 +182,16 @@ export function PortalQuestionnaireScreen() {
 
       <View style={styles.nav}>
         {index > 0 ? (
-          <Button size="lg" intent="secondary" onPress={() => goTo(index - 1)}>
+          <Button size="sm" intent="secondary" onPress={() => goTo(index - 1)}>
             Previous section
           </Button>
         ) : null}
         {index < sections.length - 1 ? (
-          <Button size="lg" onPress={() => goTo(index + 1)}>
+          <Button size="sm" onPress={() => goTo(index + 1)}>
             Next section
           </Button>
         ) : (
-          <Button size="lg" onPress={() => router.push('/portal')}>
+          <Button size="sm" onPress={() => router.push('/portal')}>
             Back to your portal
           </Button>
         )}
@@ -330,10 +330,10 @@ function QuestionCard({
               </View>
               {answer.status === 'pending' && editing?.answerId !== answer.id ? (
                 <View style={styles.actions}>
-                  <Button size="lg" intent="secondary" onPress={() => start(answer)}>
+                  <Button size="sm" intent="secondary" onPress={() => start(answer)}>
                     Change
                   </Button>
-                  <Button size="lg" intent="secondary" onPress={() => void withdraw(answer)}>
+                  <Button size="sm" intent="secondary" onPress={() => void withdraw(answer)}>
                     Withdraw
                   </Button>
                 </View>
@@ -347,7 +347,7 @@ function QuestionCard({
         canAdd ? (
           <View style={styles.actions}>
             <Button
-              size="lg"
+              size="sm"
               intent={answers.length === 0 ? 'primary' : 'secondary'}
               onPress={() => start()}
             >
@@ -380,10 +380,10 @@ function QuestionCard({
             />
           ))}
           <View style={styles.actions}>
-            <Button size="lg" onPress={() => void save()} disabled={busy}>
+            <Button size="sm" onPress={() => void save()} disabled={busy}>
               Save
             </Button>
-            <Button size="lg" intent="secondary" onPress={() => setEditing(null)} disabled={busy}>
+            <Button size="sm" intent="secondary" onPress={() => setEditing(null)} disabled={busy}>
               Cancel
             </Button>
           </View>
@@ -483,9 +483,11 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    lineHeight: 24,
   },
   card: {
+    // Linear's card edge: a 0.5px hairline over the package's 1px.
+    borderWidth: 0.5,
     gap: spacing.md,
     padding: spacing.lg,
   },

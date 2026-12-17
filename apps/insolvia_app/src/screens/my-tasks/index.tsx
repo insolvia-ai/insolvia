@@ -9,6 +9,7 @@ import { useApi } from '@/api/use-api';
 import { AppShell } from '@/components/app-shell';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type ListState =
   | { readonly kind: 'loading' }
@@ -98,17 +99,17 @@ export function MyTasks({ membership }: { membership: FirmMembership }) {
         Assigned to you, across every case you can reach — soonest due first.
       </Text>
 
-      <Text aria-live="polite" style={[styles.help, muted]}>
+      <LiveStatus live="polite" tone={[styles.help, muted]}>
         {status}
-      </Text>
+      </LiveStatus>
 
       {list.kind !== 'ready' ? (
-        <Text
-          aria-live={list.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
+        <LiveStatus
+          live={list.kind === 'error' ? 'assertive' : 'polite'}
+          tone={[styles.body, muted]}
         >
           {list.kind === 'loading' ? 'Loading your tasks…' : list.message}
-        </Text>
+        </LiveStatus>
       ) : list.tasks.length === 0 ? (
         <Text style={[styles.body, muted]}>Nothing assigned to you right now.</Text>
       ) : (
@@ -171,12 +172,12 @@ export function MyTasks({ membership }: { membership: FirmMembership }) {
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
+  body: { fontSize: fontSizes.body, lineHeight: 24 },
   help: { fontSize: fontSizes.label, minHeight: fontSizes.label * 1.5 },
   list: { gap: spacing.md, marginTop: spacing.sm },
   row: {
     alignItems: 'flex-start',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     flexDirection: 'row',
     gap: spacing.sm,
     paddingBottom: spacing.sm,

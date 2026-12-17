@@ -4,13 +4,15 @@ import type {
   FirmQuestionnaireSection,
   QuestionnaireSectionId,
 } from '@insolvia-ai/api-client';
-import { AlertDialog, Button, Field, Switch, Textarea } from '@insolvia-ai/design-system';
+import { AlertDialog, Button, Switch, Textarea } from '@insolvia-ai/design-system';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
+import { SettingsField, SettingsGroup, SettingsRow } from '@/components/settings';
 import { fontSizes, spacing, useTheme } from '@/theme';
+import { LiveStatus } from '@/components/live-status';
 
 type Notice = { readonly tone: 'error' | 'saved'; readonly message: string };
 
@@ -165,14 +167,14 @@ export function QuestionnaireSettings({
       </Text>
 
       {state.kind !== 'ready' || draft === null ? (
-        <Text
-          aria-live={state.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
+        <LiveStatus
+          live={state.kind === 'error' ? 'assertive' : 'polite'}
+          tone={[styles.body, muted]}
         >
           {state.kind === 'error'
             ? 'Could not load the client questionnaire.'
             : 'Loading the client questionnaire…'}
-        </Text>
+        </LiveStatus>
       ) : (
         <>
           <Text style={[styles.caption, muted]}>
@@ -200,11 +202,11 @@ export function QuestionnaireSettings({
 
           {editable ? (
             <View style={styles.actions}>
-              <Button size="lg" onPress={() => void save()} disabled={busy}>
+              <Button size="sm" onPress={() => void save()} disabled={busy}>
                 {busy ? 'Saving…' : 'Save questionnaire'}
               </Button>
               <Button
-                size="lg"
+                size="sm"
                 intent="secondary"
                 disabled={busy || state.questionnaire.isDefault}
                 onPress={() => setConfirmReset(true)}
@@ -234,7 +236,7 @@ export function QuestionnaireSettings({
           </AlertDialog.Description>
           <View style={styles.actions}>
             <Button
-              size="lg"
+              size="sm"
               intent="danger"
               disabled={busy}
               onPress={() => {
@@ -274,50 +276,59 @@ function SectionSettings({
   muted: TextColour;
 }) {
   const label = `Show ${section.title.toLowerCase()} to clients`;
+  // One group per section, Linear's settings shape: the section's title and
+  // what it covers on the left, its switch on the right, then its
+  // instructions full-width beneath.
   return (
-    <View style={styles.section}>
-      <Heading level={3}>{section.title}</Heading>
-      <Text style={[styles.caption, muted]}>{section.covers}</Text>
-
-      {section.switchable ? (
-        <View style={styles.switchRow}>
-          <Switch.Root
-            aria-label={label}
-            checked={value.enabled}
-            disabled={!editable}
-            onCheckedChange={(enabled) => onChange({ ...value, enabled })}
-          >
-            <Switch.Thumb />
-          </Switch.Root>
-          <Text style={[styles.body, ink]}>
-            {value.enabled ? 'Shown to clients' : 'Hidden from clients — staff only'}
-          </Text>
-        </View>
-      ) : (
-        <Text style={[styles.body, ink]}>Always shown to clients</Text>
-      )}
-      {switchError ? (
-        <Text aria-live="assertive" style={[styles.caption, ink]}>
-          {switchError}
-        </Text>
-      ) : null}
-
+    <SettingsGroup>
+      <SettingsRow
+        label={
+          <Heading level={3} size="body" style={styles.rowTitle}>
+            {section.title}
+          </Heading>
+        }
+        hint={section.covers}
+      >
+        {section.switchable ? (
+          <View style={styles.switchRow}>
+            <Text style={[styles.caption, muted]}>
+              {value.enabled ? 'Shown to clients' : 'Hidden from clients — staff only'}
+            </Text>
+            <Switch.Root
+              aria-label={label}
+              checked={value.enabled}
+              disabled={!editable}
+              onCheckedChange={(enabled) => onChange({ ...value, enabled })}
+            >
+              <Switch.Thumb />
+            </Switch.Root>
+          </View>
+        ) : (
+          <Text style={[styles.caption, muted]}>Always shown to clients</Text>
+        )}
+        {switchError ? (
+          <LiveStatus live="assertive" tone={[styles.caption, ink]}>
+            {switchError}
+          </LiveStatus>
+        ) : null}
+      </SettingsRow>
       {editable ? (
-        <Field.Root name={`instructions-${section.id}`} invalid={Boolean(error)}>
-          <Field.Label>Instructions for your client</Field.Label>
+        <SettingsField
+          stacked
+          name={`instructions-${section.id}`}
+          label="Instructions for your client"
+          hint="Leave as it is, or empty it, to use our default instructions."
+          error={error}
+        >
           <Textarea
             value={value.instructions}
             onValueChange={(instructions) => onChange({ ...value, instructions })}
           />
-          <Field.Description>
-            Leave as it is, or empty it, to use our default instructions.
-          </Field.Description>
-          {error ? <Field.Error match>{error}</Field.Error> : null}
-        </Field.Root>
+        </SettingsField>
       ) : (
-        <Text style={[styles.body, ink]}>{value.instructions}</Text>
+        <SettingsRow label="Instructions for your client" hint={value.instructions} />
       )}
-    </View>
+    </SettingsGroup>
   );
 }
 
@@ -328,25 +339,21 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.xs,
   },
+  // A section's explanation under its heading, at Linear's hint size.
   body: {
-    fontSize: fontSizes.body,
-    lineHeight: fontSizes.body * 1.5,
+    fontSize: fontSizes.label,
+    lineHeight: 20,
   },
+  rowTitle: { fontSize: fontSizes.label, lineHeight: 18 },
   caption: {
     fontSize: fontSizes.caption,
     lineHeight: fontSizes.caption * 1.5,
   },
   form: {
     gap: spacing.md,
-    marginBottom: spacing.lg,
-    marginTop: spacing.sm,
   },
-  section: {
-    gap: spacing.sm,
-  },
-  sections: {
-    gap: spacing.lg,
-  },
+  // Each group carries its own bottom margin.
+  sections: {},
   switchRow: {
     alignItems: 'center',
     flexDirection: 'row',

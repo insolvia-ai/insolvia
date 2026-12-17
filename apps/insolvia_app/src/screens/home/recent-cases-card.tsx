@@ -8,7 +8,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { caseTitle, chapterAndDistrict } from '@/components/case-shell';
 import { CASE_STATUS_INTENT, CASE_STATUS_LABEL } from '@/components/case-status';
-import { Heading } from '@/components/heading';
+import { Section, SectionNote } from '@/components/section';
 import { MAX_RECENT_CASES, recentCaseIds } from '@/components/recent-cases';
 import { fontSizes, spacing, useTheme } from '@/theme';
 
@@ -112,39 +112,17 @@ export function RecentCasesCard() {
   const muted = { color: theme.colors.muted, fontFamily: theme.typography.body };
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: theme.colors.card,
-          borderColor: theme.colors.line,
-          borderRadius: theme.radii.lg,
-        },
-      ]}
-    >
-      <View style={[styles.head, { borderBottomColor: theme.colors.line }]}>
-        <Heading level={2} size="body" style={styles.title}>
-          Recent cases
-        </Heading>
-      </View>
-
+    <Section title="Recent cases">
       {state.kind !== 'ready' ? (
-        <Text
-          aria-live={state.kind === 'error' ? 'assertive' : 'polite'}
-          style={[styles.body, muted]}
-        >
+        <SectionNote live={state.kind === 'error' ? 'assertive' : 'polite'}>
           {state.kind === 'loading' ? 'Loading your cases…' : state.message}
-        </Text>
+        </SectionNote>
       ) : state.rows.length === 0 ? (
-        <Text style={[styles.body, muted]}>No cases yet. Open one to see it here next time.</Text>
+        <SectionNote>No cases yet. Open one to see it here next time.</SectionNote>
       ) : (
         <View role="list" style={styles.list}>
           {state.rows.map(({ matter, debtors }) => (
-            <View
-              key={matter.id}
-              role="listitem"
-              style={[styles.row, { borderColor: theme.colors.line }]}
-            >
+            <View key={matter.id} role="listitem" style={styles.row}>
               <Link
                 href={`/cases/${matter.id}`}
                 aria-label={`${caseTitle(matter, debtors)} — ${CASE_STATUS_LABEL[matter.status]}`}
@@ -152,6 +130,7 @@ export function RecentCasesCard() {
               >
                 <View style={styles.rowBody}>
                   <Text
+                    numberOfLines={1}
                     style={[
                       styles.rowTitle,
                       { color: theme.colors.ink, fontFamily: theme.typography.body },
@@ -159,7 +138,7 @@ export function RecentCasesCard() {
                   >
                     {caseTitle(matter, debtors)}
                   </Text>
-                  <Text style={[styles.rowMeta, muted]}>
+                  <Text numberOfLines={1} style={[styles.rowMeta, muted]}>
                     {chapterAndDistrict(matter)} ·{' '}
                     {isFiledStatus(matter.status)
                       ? `Filed${matter.filedAt == null ? '' : ` ${matter.filedAt.slice(0, 10)}`}`
@@ -174,31 +153,16 @@ export function RecentCasesCard() {
           ))}
         </View>
       )}
-    </View>
+    </Section>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: fontSizes.body, lineHeight: fontSizes.body * 1.5 },
-  card: { borderWidth: 1, padding: spacing.lg },
-  head: {
-    borderBottomWidth: 1,
-    marginBottom: spacing.md,
-    paddingBottom: spacing.md,
-  },
-  list: { gap: spacing.sm },
-  row: {
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    gap: spacing.md,
-    justifyContent: 'space-between',
-    minHeight: 44,
-    paddingVertical: spacing.sm,
-  },
-  rowBody: { flex: 1, gap: 2, minWidth: 0 },
+  list: {},
+  // Linear's row: 36dp, one line, no rule — title, then details, then status.
+  row: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, minHeight: 36 },
+  rowBody: { alignItems: 'baseline', flex: 1, flexDirection: 'row', gap: spacing.sm, minWidth: 0 },
   rowLink: { flex: 1, minWidth: 0 },
-  rowMeta: { fontSize: fontSizes.caption },
-  rowTitle: { fontSize: fontSizes.body, fontWeight: '600' },
-  title: { flexShrink: 0 },
+  rowMeta: { flexShrink: 1, fontSize: fontSizes.caption, minWidth: 0 },
+  rowTitle: { flexShrink: 0, fontSize: fontSizes.label, fontWeight: '500' },
 });
