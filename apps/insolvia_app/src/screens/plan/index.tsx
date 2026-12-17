@@ -992,7 +992,7 @@ const styles = StyleSheet.create({
   note: { fontSize: fontSizes.label, lineHeight: fontSizes.label * 1.5 },
   row: { fontSize: fontSizes.body, lineHeight: 24 },
   rowGroup: { gap: spacing.sm },
-  section: { gap: spacing.sm, marginTop: spacing.md },
+  section: { gap: spacing.sm },
   status: { fontSize: fontSizes.label },
   trace: { gap: spacing.sm },
 });

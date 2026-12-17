@@ -346,6 +346,5 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.md,
-    marginTop: spacing.lg,
   },
 });

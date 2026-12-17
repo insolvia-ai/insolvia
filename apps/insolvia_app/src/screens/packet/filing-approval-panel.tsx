@@ -481,7 +481,6 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.md,
-    marginTop: spacing.lg,
   },
   status: {
     gap: spacing.xs,

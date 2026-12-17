@@ -83,7 +83,9 @@ interface Section {
 
 const SECTIONS: readonly Section[] = [
   { segment: '', label: 'Overview' },
-  { segment: 'intake', label: 'Intake' },
+  // "Questionnaire" under the Intake tab: the tab is the group, this page
+  // is the debtor's answers, section by section.
+  { segment: 'intake', label: 'Questionnaire' },
   { segment: 'petition', label: 'Petition' },
   { segment: 'income', label: 'Income' },
   { segment: 'means-test', label: 'Means test' },
@@ -400,12 +402,25 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
               );
             })}
           </ScrollView>
+        </View>
 
+        <View style={styles.content}>
+          {/* A group's pages: a segmented control at the top of the page,
+              not a second row of tabs, so it reads as "pages of the tab
+              above" rather than as more tabs. */}
           {activeGroup !== undefined && activeGroup.sections.length > 1 ? (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={[styles.sections, styles.subSections]}
+              style={styles.subNav}
+              contentContainerStyle={[
+                styles.subSections,
+                {
+                  backgroundColor: theme.colors.card,
+                  borderColor: theme.colors.line,
+                  borderRadius: theme.radii.md,
+                },
+              ]}
               role="navigation"
               aria-label={`${activeGroup.label} pages`}
             >
@@ -427,9 +442,8 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
               })}
             </ScrollView>
           ) : null}
+          {children}
         </View>
-
-        <View style={styles.content}>{children}</View>
       </AppShell>
     </CaseContext.Provider>
   );
@@ -437,8 +451,7 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
 
 /**
  * One link in the case's strip: a 24dp pill, the current one filled. `quiet`
- * is the second row's — the same shape, a step smaller in weight, so the two
- * rows read as tabs and the pages under one of them.
+ * is a segment of a group's page control — square-cornered, inside a frame.
  */
 function StripLink({
   label,
@@ -463,8 +476,9 @@ function StripLink({
       onPress={onPress}
       style={({ hovered }) => [
         styles.section,
+        quiet ? { borderRadius: theme.radii.sm } : null,
         active
-          ? { backgroundColor: quiet ? theme.colors.card : theme.colors.surfaceAlt }
+          ? { backgroundColor: theme.colors.surfaceAlt }
           : hovered
             ? { backgroundColor: theme.colors.card }
             : null,
@@ -476,7 +490,7 @@ function StripLink({
           {
             color: active ? theme.colors.brand : theme.colors.muted,
             fontFamily: theme.typography.body,
-            fontWeight: quiet ? '400' : '500',
+            fontWeight: '500',
           },
         ]}
       >
@@ -532,8 +546,17 @@ const styles = StyleSheet.create({
   status: {
     flexDirection: 'row',
   },
+  subNav: {
+    alignSelf: 'flex-start',
+    flexGrow: 0,
+    marginBottom: spacing.lg,
+    maxWidth: '100%',
+  },
   subSections: {
-    paddingTop: 0,
+    borderWidth: 0.5,
+    flexDirection: 'row',
+    gap: 2,
+    padding: 2,
   },
   subtitle: {
     fontSize: fontSizes.label,
