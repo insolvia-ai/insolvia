@@ -387,21 +387,20 @@ describe('the case rail', () => {
     expect(router.getPathname()).toBe(`/cases/${CASE_ID}/forms`);
   });
 
-  it('offers every section of a case in one place', async () => {
-    ready();
+  it('groups a case’s sections into five tabs, and opens a group’s pages under it', async () => {
+    const router = ready();
     await screen.findByText('Filing readiness');
 
-    for (const label of [
-      'Overview',
-      'Intake',
-      'Documents',
-      'Extraction review',
-      'Creditor matrix',
-      'Forms',
-      'Filing packet',
-      'Team',
-    ]) {
+    for (const label of ['Overview', 'Intake', 'Documents', 'Filing', 'Team']) {
       expect(screen.getByLabelText(label)).toBeTruthy();
+    }
+    // A group's pages show only while that group is open.
+    expect(screen.queryByLabelText('Creditor matrix')).toBeNull();
+
+    await userEvent.press(screen.getByLabelText('Filing'));
+    expect(router.getPathname()).toBe(`/cases/${CASE_ID}/forms`);
+    for (const label of ['Forms', 'Creditor matrix', 'Filing packet']) {
+      expect(await screen.findByLabelText(label)).toBeTruthy();
     }
   });
 

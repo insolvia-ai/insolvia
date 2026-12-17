@@ -103,6 +103,20 @@ const SECTIONS: readonly Section[] = [
 ];
 
 /**
+ * The strip's tabs: the sections grouped by the work they serve, so a case
+ * shows five tabs rather than eleven. A group with more than one section
+ * opens a second row of its own pages. "Intake" keeps its name as a group
+ * because the end-to-end flows press it.
+ */
+const GROUPS: readonly { readonly label: string; readonly segments: readonly string[] }[] = [
+  { label: 'Overview', segments: [''] },
+  { label: 'Intake', segments: ['intake', 'petition', 'income', 'means-test', 'plan'] },
+  { label: 'Documents', segments: ['documents', 'extraction-review'] },
+  { label: 'Filing', segments: ['forms', 'creditor-matrix', 'packet'] },
+  { label: 'Team', segments: ['team'] },
+];
+
+/**
  * A debtor's name as one string, or null when intake has not supplied one.
  *
  * Parts are joined in the order the forms print them and blanks are dropped,
@@ -274,6 +288,19 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
   // person.
   const subtitle = title === chapterAndDistrict(matter) ? null : chapterAndDistrict(matter);
 
+  const groups = GROUPS.map((group) => ({
+    label: group.label,
+    sections: group.segments
+      .map((segment) => visible.find((section) => section.segment === segment))
+      .filter((section): section is Section => section !== undefined),
+  })).filter((group) => group.sections.length > 0);
+  const activeGroup = groups.find((group) =>
+    group.sections.some((section) => section.segment === current),
+  );
+  const go = (segment: string) => {
+    router.push(segment === '' ? `/cases/${caseId}` : `/cases/${caseId}/${segment}`);
+  };
+
   return (
     <CaseContext.Provider value={{ caseId, matter, debtors, counts, mayReview, reload: load }}>
       <AppShell frame="workspace">
@@ -347,9 +374,7 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
 
           {/* NAMED, and named something other than the rail's: both are
               `role="navigation"`, a landmark, and a screen reader offers
-              landmarks by name — "navigation, navigation" is the failure
-              this avoids. Links, not tabs: these change the route, and the
-              end-to-end flows press "Intake" as a link. */}
+              landmarks by name. Links, not tabs: these change the route. */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -357,61 +382,107 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
             role="navigation"
             aria-label="Case sections"
           >
-            {visible.map((section) => {
-              // The count rides in the LABEL rather than as a node beside it:
-              // the link's accessible name is its text, so a separately
-              // rendered badge would be invisible to a screen reader —
-              // "Extraction review" whether twelve records were waiting or
-              // none.
-              const badge = section.count === undefined ? null : counts[section.count];
-              const label =
-                badge === null || badge === 0 ? section.label : `${section.label} (${badge})`;
-              const active = section.segment === current;
-              // `aria-current` is web-only and outside RN's types; omitted
-              // rather than set to undefined when this is not the page.
-              const webAria = (active ? { 'aria-current': 'page' } : {}) as object;
+            {groups.map((group) => {
+              // A waiting review queue shows on its group, so it is seen from
+              // every page of the case, not only from Documents.
+              const waiting = group.sections.some((section) => section.count !== undefined)
+                ? counts.pendingReview
+                : null;
               return (
-                <Pressable
-                  key={section.segment}
-                  accessibilityRole="link"
-                  accessibilityLabel={label}
-                  {...webAria}
-                  onPress={() => {
-                    router.push(
-                      section.segment === ''
-                        ? `/cases/${caseId}`
-                        : `/cases/${caseId}/${section.segment}`,
-                    );
-                  }}
-                  style={({ hovered }) => [
-                    styles.section,
-                    active
-                      ? { backgroundColor: theme.colors.surfaceAlt }
-                      : hovered
-                        ? { backgroundColor: theme.colors.card }
-                        : null,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.sectionLabel,
-                      {
-                        color: active ? theme.colors.brand : theme.colors.muted,
-                        fontFamily: theme.typography.body,
-                      },
-                    ]}
-                  >
-                    {label}
-                  </Text>
-                </Pressable>
+                <StripLink
+                  key={group.label}
+                  label={
+                    waiting === null || waiting === 0 ? group.label : `${group.label} (${waiting})`
+                  }
+                  active={group === activeGroup}
+                  onPress={() => go(group.sections[0]?.segment ?? '')}
+                />
               );
             })}
           </ScrollView>
+
+          {activeGroup !== undefined && activeGroup.sections.length > 1 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={[styles.sections, styles.subSections]}
+              role="navigation"
+              aria-label={`${activeGroup.label} pages`}
+            >
+              {activeGroup.sections.map((section) => {
+                // The count rides in the LABEL: the link's accessible name is
+                // its text, so a separate badge would be silent.
+                const badge = section.count === undefined ? null : counts[section.count];
+                return (
+                  <StripLink
+                    key={section.segment}
+                    label={
+                      badge === null || badge === 0 ? section.label : `${section.label} (${badge})`
+                    }
+                    active={section.segment === current}
+                    quiet
+                    onPress={() => go(section.segment)}
+                  />
+                );
+              })}
+            </ScrollView>
+          ) : null}
         </View>
 
         <View style={styles.content}>{children}</View>
       </AppShell>
     </CaseContext.Provider>
+  );
+}
+
+/**
+ * One link in the case's strip: a 24dp pill, the current one filled. `quiet`
+ * is the second row's — the same shape, a step smaller in weight, so the two
+ * rows read as tabs and the pages under one of them.
+ */
+function StripLink({
+  label,
+  active,
+  quiet = false,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  quiet?: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  // `aria-current` is web-only and outside RN's types; omitted rather than
+  // set to undefined when this is not the page.
+  const webAria = (active ? { 'aria-current': 'page' } : {}) as object;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      {...webAria}
+      onPress={onPress}
+      style={({ hovered }) => [
+        styles.section,
+        active
+          ? { backgroundColor: quiet ? theme.colors.card : theme.colors.surfaceAlt }
+          : hovered
+            ? { backgroundColor: theme.colors.card }
+            : null,
+      ]}
+    >
+      <Text
+        style={[
+          styles.sectionLabel,
+          {
+            color: active ? theme.colors.brand : theme.colors.muted,
+            fontFamily: theme.typography.body,
+            fontWeight: quiet ? '400' : '500',
+          },
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -460,6 +531,9 @@ const styles = StyleSheet.create({
   },
   status: {
     flexDirection: 'row',
+  },
+  subSections: {
+    paddingTop: 0,
   },
   subtitle: {
     fontSize: fontSizes.label,
