@@ -250,12 +250,10 @@ describe('the case overview', () => {
     ready();
     await screen.findByText('Filing readiness');
 
-    // THREE, and each earns its place: the rail's title, the page's own <h1>
-    // (the same name deliberately — that is what tells you which case you are
-    // in on the other six screens), and the meta line under it. FOUR was the
-    // defect: the rail printed its title and then repeated it directly
-    // underneath.
-    expect(screen.getAllByText('Chapter 7 · NDCA')).toHaveLength(3);
+    // TWO: the rail's title and the page's own <h1>, the same name on
+    // purpose. The page no longer repeats it in a meta line — chapter and
+    // district are rows in the details sidebar.
+    expect(screen.getAllByText('Chapter 7 · NDCA')).toHaveLength(2);
   });
 
   it('keeps the chapter and district once a debtor DOES name the case', async () => {
@@ -267,9 +265,8 @@ describe('the case overview', () => {
     });
     await screen.findByText('Filing readiness');
 
-    // The rail's identity line and the page's meta line. The title is a person
-    // now, so it is no longer one of them.
-    expect(screen.getAllByText('Chapter 7 · NDCA')).toHaveLength(2);
+    // Once, in the rail; the title is a person now.
+    expect(screen.getAllByText('Chapter 7 · NDCA')).toHaveLength(1);
   });
 
   it('reports what each section actually holds', async () => {
@@ -492,9 +489,8 @@ describe('the case overview’s readiness and totals', () => {
       ),
     );
 
+    // The overview carries the total; the breakdown is the means test's.
     expect(await screen.findByText('22912.66')).toBeTruthy();
-    expect(screen.getByText('14500.00')).toBeTruthy();
-    expect(screen.getByText('8412.66')).toBeTruthy();
   });
 
   it('claims nothing about readiness when the summary could not be read', async () => {

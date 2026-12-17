@@ -1,14 +1,14 @@
 import type { CaseSummary, FirmColleague, InsolviaApiClient, Note } from '@insolvia-ai/api-client';
-import { permits } from '@insolvia-ai/api-client';
 import { Badge, Button } from '@insolvia-ai/design-system';
+import { isFiledStatus } from '@insolvia-ai/api-client';
 import { Link, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
-import { caseTitle, chapterAndDistrict, useCase } from '@/components/case-shell';
+import { caseTitle, useCase } from '@/components/case-shell';
+import { CASE_STATUS_INTENT, CASE_STATUS_LABEL } from '@/components/case-status';
 import { Heading } from '@/components/heading';
 import { NotesPanel } from '@/components/notes-panel';
 import {
@@ -22,8 +22,14 @@ import {
 
 import { DocumentRequestsPanel } from './document-requests-panel';
 import { EventsPanel } from './events-panel';
-import { LifecyclePanel } from './lifecycle-panel';
-import { PortalPanel } from './portal-panel';
+import {
+  CaseActions,
+  DocketFields,
+  HistoryActivity,
+  LifecycleStatus,
+  RecordFiling,
+  useLifecycle,
+} from './lifecycle';
 import { filingStages, stagesComplete } from './stages';
 import type { Stage, StageState } from './stages';
 import { TasksPanel } from './tasks-panel';
@@ -74,23 +80,6 @@ export function sourceLabel(source: string): string {
 }
 
 /**
- * A total for a stat tile: `8412.66` → `$8.4k`.
- *
- * PRESENTATION ONLY, and only ever narrowing. The exact figure is what the
- * schedules print and what the table below it shows; a tile is for the glance,
- * and `$74,182.10` at 24px in a 2×2 grid is a number nobody reads. Parsing is
- * tolerant because the value is a decimal STRING from the server (see
- * `CaseTotals`) and an unparseable one must not take the screen down.
- */
-export function abbreviateMoney(value: string): string {
-  const amount = Number.parseFloat(value);
-  if (!Number.isFinite(amount)) return '—';
-  if (Math.abs(amount) >= 1_000_000) return `$${(amount / 1_000_000).toFixed(1)}m`;
-  if (Math.abs(amount) >= 1_000) return `$${(amount / 1_000).toFixed(1)}k`;
-  return `$${Math.round(amount)}`;
-}
-
-/**
  * `/cases/<id>` — the case's own page.
  *
  * **This route did not exist.** `/cases/<id>` was a 404: there were six case
@@ -113,13 +102,6 @@ export function CaseOverview() {
   const { caseId, matter, debtors, counts: shellCounts, mayReview } = useCase();
   const { call } = useApi();
   const { width } = useWindowDimensions();
-  const membership = useMembership();
-  // The client portal panel (ADR 0023) — a courtesy, never a control, the
-  // `permits` rule every gated surface follows: `client_portal` is hidden by
-  // default, so most firm users never see the panel, and the API re-checks
-  // every call it makes.
-  const portalLevel = membership?.permissions.client_portal;
-  const mayViewPortal = portalLevel !== undefined && permits(portalLevel, 'view_only');
 
   const [counts, setCounts] = useState<Counts>(NOTHING);
   const [colleagues, setColleagues] = useState<readonly FirmColleague[]>([]);
@@ -222,161 +204,215 @@ export function CaseOverview() {
 
   const stacked = width < railBreakpoint;
   const waiting = shellCounts.pendingReview !== null && shellCounts.pendingReview > 0;
+  const life = useLifecycle(colleagues);
+  const filed = isFiledStatus(matter.status);
+  const muted = { color: theme.colors.muted, fontFamily: theme.typography.body };
+  // Done stages fold into the count: what the page shows is what is LEFT.
+  // An idle review queue is "nothing waiting", not work left; every other
+  // idle stage ("No creditors yet") is.
+  const counted = stages.filter((stage) => !(stage.key === 'review' && stage.state === 'idle'));
+  const open = counted.filter((stage) => stage.state !== 'done');
 
   return (
     <>
-      {/* ── Identity ───────────────────────────────────────────────────── */}
+      {/* ── Header: the case once, and the one next move ───────────────── */}
       <View style={styles.head}>
-        <Heading level={1}>{caseTitle(matter, debtors)}</Heading>
-        <Text
-          style={[styles.meta, { color: theme.colors.muted, fontFamily: theme.typography.body }]}
-        >
-          {chapterAndDistrict(matter)} · opened {matter.createdAt.slice(0, 10)} by {openedBy}
-        </Text>
-        {waiting ? (
-          <Link
-            href={`/cases/${caseId}/extraction-review`}
-            aria-label={`Review ${shellCounts.pendingReview} extracted records`}
-            style={[
-              styles.alert,
-              { color: theme.colors.warning, fontFamily: theme.typography.body },
-            ]}
-          >
-            {shellCounts.pendingReview} records waiting on review
-          </Link>
-        ) : null}
+        <View style={styles.headRow}>
+          <Heading level={1}>{caseTitle(matter, debtors)}</Heading>
+          <CaseActions life={life} />
+        </View>
+        <LifecycleStatus life={life} />
       </View>
 
       <View style={[styles.columns, stacked ? styles.columnsStacked : null]}>
         <View style={styles.main}>
-          {/* ── The spine ───────────────────────────────────────────────── */}
-          <Section
-            title="Filing readiness"
-            meta={
-              summary === null
-                ? 'checking…'
-                : `${stagesComplete(stages)} of ${stages.length} stages complete`
-            }
-          >
-            <View style={styles.spine}>
-              {stages.map((stage, index) => (
-                <StageRow
-                  key={stage.key}
-                  stage={stage}
-                  last={index === stages.length - 1}
-                  caseId={caseId}
-                />
-              ))}
-            </View>
-          </Section>
+          {filed ? (
+            <>
+              {/* After filing, the court's calendar is the work. */}
+              <EventsPanel colleagues={colleagues} />
+              <TasksPanel caseId={caseId} />
+              <DocumentRequestsPanel caseId={caseId} />
+            </>
+          ) : (
+            <>
+              {/* ── Before filing: what is left, in one place ─────────────── */}
+              <Section
+                title="Filing readiness"
+                meta={
+                  summary === null
+                    ? 'checking…'
+                    : `${stagesComplete(counted)} of ${counted.length} ready`
+                }
+              >
+                {open.length === 0 ? (
+                  <Text style={[styles.note, muted]}>Every stage is complete.</Text>
+                ) : (
+                  <View>
+                    {open.map((stage, index) => (
+                      <StageRow
+                        key={stage.key}
+                        stage={stage}
+                        last={index === open.length - 1}
+                        caseId={caseId}
+                      />
+                    ))}
+                  </View>
+                )}
 
-          {/* ── What the gate is waiting on ─────────────────────────────── */}
-          {summary !== null && !summary.readyToFile ? (
-            <Section title="Needs a human" meta="what the filing gate is waiting on">
-              <View style={styles.stack}>
-                {summary.problems.slice(0, PROBLEMS_SHOWN).map((problem, index) => (
-                  <Blocker
-                    key={`${problem.source}-${problem.field ?? index}`}
-                    label={sourceLabel(problem.source)}
-                    message={problem.message}
-                  />
-                ))}
-              </View>
-              {summary.problems.length > PROBLEMS_SHOWN ? (
-                <Text
-                  style={[
-                    styles.note,
-                    { color: theme.colors.muted, fontFamily: theme.typography.body },
-                  ]}
-                >
-                  …and {summary.problems.length - PROBLEMS_SHOWN} more, listed in full on the filing
-                  packet screen.
-                </Text>
-              ) : null}
-              <View style={styles.actions}>
-                {waiting ? (
+                {summary !== null && !summary.readyToFile && summary.problems.length > 0 ? (
+                  <View style={styles.blockers}>
+                    <Heading level={3} size="body">
+                      Needs a human
+                    </Heading>
+                    {summary.problems.slice(0, PROBLEMS_SHOWN).map((problem, index) => (
+                      <Blocker
+                        key={`${problem.source}-${problem.field ?? index}`}
+                        label={sourceLabel(problem.source)}
+                        message={problem.message}
+                      />
+                    ))}
+                    {summary.problems.length > PROBLEMS_SHOWN ? (
+                      <Text style={[styles.note, muted]}>
+                        …and {summary.problems.length - PROBLEMS_SHOWN} more, listed in full on the
+                        filing packet screen.
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                <View style={styles.actions}>
+                  {waiting ? (
+                    <Button
+                      size="sm"
+                      onPress={() => {
+                        router.push(`/cases/${caseId}/extraction-review`);
+                      }}
+                    >
+                      Review {String(shellCounts.pendingReview)} records
+                    </Button>
+                  ) : null}
                   <Button
                     size="sm"
+                    intent="secondary"
                     onPress={() => {
-                      router.push(`/cases/${caseId}/extraction-review`);
+                      router.push(`/cases/${caseId}/packet`);
                     }}
                   >
-                    Review {String(shellCounts.pendingReview)} records
+                    Filing packet
                   </Button>
-                ) : null}
-                <Button
-                  size="sm"
-                  intent="secondary"
-                  onPress={() => {
-                    router.push(`/cases/${caseId}/packet`);
-                  }}
-                >
-                  Filing packet
-                </Button>
-              </View>
-            </Section>
-          ) : null}
+                </View>
+              </Section>
 
-          {/* ── Lifecycle (issue 14.3 / #355) ────────────────────────────── */}
-          <LifecyclePanel colleagues={colleagues} />
+              {matter.status === 'ready_to_file' && life.mayEdit ? (
+                <Section title="Record the filing" meta="once the court has the petition">
+                  <RecordFiling life={life} />
+                </Section>
+              ) : null}
 
-          {/* ── Notes (issue 14.5 / #357) ───────────────────────────────── */}
-          <Section title="Notes" meta={`${notes.length} on this case`}>
-            <NotesPanel caseId={caseId} notes={notes} onChanged={() => void loadNotes()} />
+              <TasksPanel caseId={caseId} />
+              <DocumentRequestsPanel caseId={caseId} />
+              <EventsPanel colleagues={colleagues} anchors={false} />
+            </>
+          )}
+
+          {/* ── Activity: the case's moves and its notes, together ─────── */}
+          <Section
+            title="Activity"
+            meta={`${notes.length} ${notes.length === 1 ? 'note' : 'notes'}`}
+          >
+            <View style={styles.activity}>
+              <HistoryActivity life={life} />
+              <NotesPanel caseId={caseId} notes={notes} onChanged={() => void loadNotes()} />
+            </View>
           </Section>
-
-          {/* ── Events and deadlines (issue 14.6 / #358) ───────────────── */}
-          <EventsPanel colleagues={colleagues} />
-
-          {/* ── Tasks (issue #356 / 14.4) ──────────────────────────────── */}
-          <TasksPanel caseId={caseId} />
-
-          {/* ── Requested documents (ADR 0023 PR 5 / #364) ─────────────── */}
-          <DocumentRequestsPanel caseId={caseId} />
-
-          {/* ── Client portal (ADR 0023 / #361) ─────────────────────────── */}
-          {mayViewPortal ? (
-            <Section title="Client portal" meta="who can sign in to see this case">
-              <PortalPanel caseId={caseId} debtors={debtors} />
-            </Section>
-          ) : null}
         </View>
 
-        {/* ── At a glance ─────────────────────────────────────────────── */}
+        {/* ── Details: the case's facts, one row each ──────────────────── */}
         <View style={stacked ? styles.asideStacked : styles.aside}>
-          <Section title="At a glance">
-            <View style={styles.tiles}>
-              <Tile
-                value={counts.creditors === null ? '—' : String(counts.creditors)}
-                label="Creditors"
-              />
-              <Tile
-                value={summary === null ? '—' : abbreviateMoney(summary.totals.liabilities)}
-                label="Liabilities"
-              />
-              <Tile
-                value={counts.documents === null ? '—' : String(counts.documents)}
-                label="Documents"
-              />
-              <Tile
-                value={counts.people === null ? '—' : String(counts.people)}
-                label="On the case"
-              />
+          <Section title="Details">
+            <Property label="Status">
+              <View style={styles.badges}>
+                <Badge intent={CASE_STATUS_INTENT[matter.status]} size="sm">
+                  {CASE_STATUS_LABEL[matter.status]}
+                </Badge>
+                {matter.archivedAt !== undefined ? (
+                  <Badge intent="neutral" size="sm">
+                    Archived
+                  </Badge>
+                ) : null}
+              </View>
+            </Property>
+            <Property label="Chapter" value={String(matter.chapter)} />
+            <Property label="District" value={matter.district} />
+            <Property label="Opened" value={`${matter.createdAt.slice(0, 10)} · ${openedBy}`} />
+            <Property
+              label="On the case"
+              value={counts.people === null ? '—' : String(counts.people)}
+            />
+            {filed && matter.filedAt != null ? (
+              <Property label="Filed" value={matter.filedAt} />
+            ) : null}
+            <View style={styles.docket}>
+              <DocketFields life={life} />
             </View>
           </Section>
 
-          <Section title="Assets and liabilities">
-            <View style={styles.figures}>
-              <Figure label="Assets" value={summary?.totals.assets} />
-              <Figure label="Secured claims" value={summary?.totals.secured} />
-              <Figure label="Priority unsecured" value={summary?.totals.priorityUnsecured} />
-              <Figure label="Nonpriority unsecured" value={summary?.totals.nonpriorityUnsecured} />
-              <Figure label="Total liabilities" value={summary?.totals.liabilities} emphasis />
-            </View>
+          <Section title="Totals">
+            <Property
+              label="Creditors"
+              value={counts.creditors === null ? '—' : String(counts.creditors)}
+            />
+            <Property
+              label="Documents"
+              value={counts.documents === null ? '—' : String(counts.documents)}
+            />
+            <Property label="Assets" value={summary?.totals.assets} mono />
+            <Property label="Total liabilities" value={summary?.totals.liabilities} mono />
           </Section>
         </View>
       </View>
     </>
+  );
+}
+
+/** One fact in the details sidebar: a muted label, its value at the right. */
+function Property({
+  label,
+  value,
+  mono = false,
+  children,
+}: {
+  label: string;
+  value?: string | undefined;
+  mono?: boolean;
+  children?: ReactNode;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.property}>
+      <Text
+        style={[
+          styles.propertyLabel,
+          { color: theme.colors.muted, fontFamily: theme.typography.body },
+        ]}
+      >
+        {label}
+      </Text>
+      {children ?? (
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.propertyValue,
+            {
+              color: theme.colors.ink,
+              fontFamily: mono ? theme.typography.mono : theme.typography.body,
+            },
+          ]}
+        >
+          {value ?? '—'}
+        </Text>
+      )}
+    </View>
   );
 }
 
@@ -521,68 +557,6 @@ function Blocker({ label, message }: { label: string; message: string }) {
   );
 }
 
-/** One number, big, in a grid whose 1px gaps show the rule colour through. */
-function Tile({ value, label }: { value: string; label: string }) {
-  const theme = useTheme();
-  return (
-    <View style={styles.tile}>
-      <Text
-        style={[
-          styles.tileValue,
-          { color: theme.colors.ink, fontFamily: theme.typography.heading },
-        ]}
-      >
-        {value}
-      </Text>
-      <Text
-        style={[styles.tileLabel, { color: theme.colors.muted, fontFamily: theme.typography.body }]}
-      >
-        {label}
-      </Text>
-    </View>
-  );
-}
-
-/** One exact figure. Rendered as the server sent it — no arithmetic here. */
-function Figure({
-  label,
-  value,
-  emphasis = false,
-}: {
-  label: string;
-  value?: string | undefined;
-  emphasis?: boolean;
-}) {
-  const theme = useTheme();
-  return (
-    <View style={[styles.figure, { borderTopColor: theme.colors.line }]}>
-      <Text
-        style={[
-          styles.figureLabel,
-          {
-            color: emphasis ? theme.colors.ink : theme.colors.muted,
-            fontFamily: theme.typography.body,
-          },
-        ]}
-      >
-        {label}
-      </Text>
-      <Text
-        style={[
-          styles.figureValue,
-          {
-            color: theme.colors.ink,
-            fontFamily: theme.typography.mono,
-            fontWeight: emphasis ? '600' : '400',
-          },
-        ]}
-      >
-        {value ?? '—'}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
@@ -590,12 +564,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.md,
   },
-  alert: {
-    fontSize: fontSizes.label,
-    fontWeight: '600',
-    // 36dp, Linear's row height and above the WCAG 2.5.8 24dp target floor this app enforces on anything pressable.
-    lineHeight: 36,
-  },
+  activity: { gap: spacing.md },
   aside: {
     gap: spacing.md,
     width: ASIDE_WIDTH,
@@ -604,77 +573,70 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     width: '100%',
   },
+  badges: { flexDirection: 'row', gap: spacing.xs },
   blocker: {
-    // Inside a card already, so this drops its own fill and border and keeps
-    // only the severity stripe. A card within a card is two objects where
-    // there is one.
+    // Inside a card already, so only the severity stripe marks it.
     borderLeftWidth: 2,
     gap: spacing.xs,
-    paddingBottom: spacing.sm,
     paddingLeft: spacing.md,
   },
   blockerText: {
     fontSize: fontSizes.label,
-    lineHeight: fontSizes.label * 1.5,
+    lineHeight: 20,
   },
   blockerTop: {
     flexDirection: 'row',
   },
+  blockers: { gap: spacing.sm, marginTop: spacing.md },
   columns: {
     flexDirection: 'row',
     // Linear's tile gutter: 16dp between cards, both ways.
     gap: spacing.md,
-    // THE ONE SCREEN THAT ASKS FOR MORE than the default reading measure, and
-    // it says so here rather than making the shell decide for all six. This is
-    // exactly the two columns below — the capped spine plus the aside — so on
-    // a wide display the pair stays together instead of drifting apart.
     maxWidth: contentMaxWidth + spacing.md + ASIDE_WIDTH,
   },
   columnsStacked: {
     flexDirection: 'column',
   },
-  figure: {
-    borderTopWidth: 0.5,
-    flexDirection: 'row',
-    gap: spacing.md,
-    justifyContent: 'space-between',
-    paddingVertical: spacing.sm,
-  },
-  figureLabel: {
-    fontSize: fontSizes.label,
-    lineHeight: fontSizes.label * 1.5,
-  },
-  figureValue: {
-    fontSize: fontSizes.label,
-    fontVariant: ['tabular-nums'],
-    lineHeight: fontSizes.label * 1.5,
-  },
-  figures: {},
+  docket: { marginTop: spacing.md },
   head: {
     gap: spacing.xs,
-    // A section step, not a block step: the page title and its meta line are
-    // the frame the cards sit in, and they need more air than two cards need
-    // from each other or the first card reads as part of the title.
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
+    // Above the columns: react-native-web gives every view its own stacking
+    // layer, so the "⋯" menu would otherwise open under the Details card.
+    zIndex: 1,
+  },
+  headRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    justifyContent: 'space-between',
   },
   main: {
     flex: 1,
     gap: spacing.md,
-    // CAPPED AT THE READING MEASURE, and that is what this column is: every row
-    // in it puts a label at one edge and its state at the other — "Documents"
-    // and "—", "Total liabilities" and its figure. Left to stretch on a wide
-    // display those two ends drift a thousand pixels apart and stop reading as
-    // one row. The workspace around it still uses the full frame; the tables on
-    // the sibling screens want that width and this column does not.
+    // Capped at the reading measure: every row puts a label at one edge and
+    // its state at the other, and on a wide display the two drift apart.
     maxWidth: contentMaxWidth,
     minWidth: 0,
   },
-  meta: {
-    fontSize: fontSizes.label,
-  },
   note: {
-    fontSize: fontSizes.caption,
-    marginTop: spacing.sm,
+    fontSize: fontSizes.label,
+    lineHeight: 20,
+  },
+  property: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.md,
+    justifyContent: 'space-between',
+    minHeight: 32,
+  },
+  propertyLabel: { fontSize: fontSizes.label, fontWeight: '500' },
+  propertyValue: {
+    flexShrink: 1,
+    fontSize: fontSizes.label,
+    fontVariant: ['tabular-nums'],
+    textAlign: 'right',
   },
   section: {
     borderWidth: 0.5,
@@ -683,8 +645,6 @@ const styles = StyleSheet.create({
   sectionHead: {
     alignItems: 'baseline',
     flexDirection: 'row',
-    // Wraps rather than crushing the meta against the title in the 300px
-    // aside; on the wide main column both still sit on one line.
     flexWrap: 'wrap',
     gap: spacing.md,
     justifyContent: 'space-between',
@@ -692,15 +652,10 @@ const styles = StyleSheet.create({
   },
   sectionMeta: {
     fontSize: fontSizes.label,
-    lineHeight: fontSizes.label * 1.5,
+    lineHeight: 20,
   },
   sectionTitle: {
-    // The row wraps; the title must never be the thing that shrinks.
     flexShrink: 0,
-  },
-  spine: {},
-  stack: {
-    gap: spacing.sm,
   },
   stage: {
     alignItems: 'flex-start',
@@ -716,7 +671,7 @@ const styles = StyleSheet.create({
   stageLabel: {
     fontSize: fontSizes.label,
     fontWeight: '600',
-    lineHeight: fontSizes.label * 1.5,
+    lineHeight: 20,
   },
   stageLabelLink: {
     textDecorationLine: 'underline',
@@ -738,8 +693,7 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.caption,
     fontVariant: ['tabular-nums'],
     fontWeight: '600',
-    // The label's line box, so the two sit on one baseline without a nudge.
-    lineHeight: fontSizes.label * 1.5,
+    lineHeight: 20,
   },
   stageNote: {
     fontSize: fontSizes.caption,
@@ -749,36 +703,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'stretch',
     width: 11,
-  },
-  tile: {
-    flexBasis: '46%',
-    flexGrow: 1,
-    gap: spacing.xs,
-    paddingVertical: spacing.sm,
-  },
-  tileLabel: {
-    fontSize: fontSizes.caption,
-    fontWeight: '600',
-    // Tracked caps: 0.6px on 12px is 5%, the low end of the 5–12% a run of
-    // capitals needs to stop the letters touching. 10px with 0.8 was both
-    // under the smallest step of the scale and over-tracked for it.
-    letterSpacing: 0.6,
-    lineHeight: fontSizes.caption * 1.5,
-    textTransform: 'uppercase',
-  },
-  tileValue: {
-    // A tile is the glance, so its figure takes the display step — the same
-    // size as the page title, one weight down from bold, tabular so a column
-    // of them lines up.
-    fontSize: fontSizes.display,
-    fontVariant: ['tabular-nums'],
-    fontWeight: '600',
-    letterSpacing: -0.3,
-    lineHeight: 34,
-  },
-  tiles: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
   },
 });

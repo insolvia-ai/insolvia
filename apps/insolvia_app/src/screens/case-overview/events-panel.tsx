@@ -40,7 +40,14 @@ type Mode =
  * a deadline somebody waved away should stay visible on the case that
  * waved it.
  */
-export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague[] }) {
+export function EventsPanel({
+  colleagues,
+  anchors = true,
+}: {
+  colleagues: readonly FirmColleague[];
+  /** The petition and § 341 dates. Off before filing: neither exists yet. */
+  anchors?: boolean;
+}) {
   const theme = useTheme();
   const card = useCardSurface();
   const { call } = useApi();
@@ -177,47 +184,51 @@ export function EventsPanel({ colleagues }: { colleagues: readonly FirmColleague
     <View style={[styles.section, card]}>
       <View style={[styles.sectionHead, { borderBottomColor: theme.colors.line }]}>
         <Heading level={2} size="body">
-          Events and deadlines
+          {anchors ? 'Dates and deadlines' : 'Events'}
         </Heading>
         <Text style={[styles.sectionMeta, muted]}>
-          {matter.filedAt === undefined
-            ? 'deadlines appear once the petition date is recorded'
-            : 'counted under Rule 9006(a) from the dates below'}
+          {!anchors
+            ? 'meetings and reminders'
+            : matter.filedAt === undefined
+              ? 'deadlines appear once the petition date is recorded'
+              : 'counted under Rule 9006(a) from the dates below'}
         </Text>
       </View>
 
-      <View style={styles.dates}>
-        <Field.Root name="filed_at" invalid={Boolean(dateErrors.filed_at)}>
-          <Field.Label>Petition filed on</Field.Label>
-          <DateInput
-            value={matter.filedAt ?? ''}
-            disabled={!mayEditCase}
-            onValueChange={(next, dateStatus) => {
-              if (dateStatus === 'incomplete') return;
-              if (next !== (matter.filedAt ?? '')) void saveDate('filed_at', next);
-            }}
-          />
-          <Field.Description>The order for relief in a voluntary case.</Field.Description>
-          {dateErrors.filed_at ? <Field.Error match>{dateErrors.filed_at}</Field.Error> : null}
-        </Field.Root>
-        <Field.Root name="meeting_341_at" invalid={Boolean(dateErrors.meeting_341_at)}>
-          <Field.Label>§ 341 meeting first set for</Field.Label>
-          <DateInput
-            value={matter.meeting341At ?? ''}
-            disabled={!mayEditCase}
-            onValueChange={(next, dateStatus) => {
-              if (dateStatus === 'incomplete') return;
-              if (next !== (matter.meeting341At ?? '')) void saveDate('meeting_341_at', next);
-            }}
-          />
-          <Field.Description>
-            The first date on the court’s notice — a continued meeting does not move it.
-          </Field.Description>
-          {dateErrors.meeting_341_at ? (
-            <Field.Error match>{dateErrors.meeting_341_at}</Field.Error>
-          ) : null}
-        </Field.Root>
-      </View>
+      {anchors ? (
+        <View style={styles.dates}>
+          <Field.Root name="filed_at" invalid={Boolean(dateErrors.filed_at)}>
+            <Field.Label>Petition filed on</Field.Label>
+            <DateInput
+              value={matter.filedAt ?? ''}
+              disabled={!mayEditCase}
+              onValueChange={(next, dateStatus) => {
+                if (dateStatus === 'incomplete') return;
+                if (next !== (matter.filedAt ?? '')) void saveDate('filed_at', next);
+              }}
+            />
+            <Field.Description>The order for relief in a voluntary case.</Field.Description>
+            {dateErrors.filed_at ? <Field.Error match>{dateErrors.filed_at}</Field.Error> : null}
+          </Field.Root>
+          <Field.Root name="meeting_341_at" invalid={Boolean(dateErrors.meeting_341_at)}>
+            <Field.Label>§ 341 meeting first set for</Field.Label>
+            <DateInput
+              value={matter.meeting341At ?? ''}
+              disabled={!mayEditCase}
+              onValueChange={(next, dateStatus) => {
+                if (dateStatus === 'incomplete') return;
+                if (next !== (matter.meeting341At ?? '')) void saveDate('meeting_341_at', next);
+              }}
+            />
+            <Field.Description>
+              The first date on the court’s notice — a continued meeting does not move it.
+            </Field.Description>
+            {dateErrors.meeting_341_at ? (
+              <Field.Error match>{dateErrors.meeting_341_at}</Field.Error>
+            ) : null}
+          </Field.Root>
+        </View>
+      ) : null}
 
       <Text
         aria-live={status.includes('attention') ? 'assertive' : 'polite'}

@@ -249,14 +249,14 @@ describe('the events panel', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/events'))).toBe(false);
   });
 
-  it('says deadlines wait on the petition date until it is recorded', async () => {
+  it('before filing, lists the case’s events without the petition and § 341 dates', async () => {
+    // Neither date exists until the court has the petition; the overview's
+    // "Record the filing" card asks for the filed date at that moment.
     signedIn([listing([])]);
 
-    expect(
-      await screen.findByText('deadlines appear once the petition date is recorded'),
-    ).toBeTruthy();
-    expect(screen.getByLabelText('Petition filed on')).toBeTruthy();
-    expect(screen.getByLabelText('§ 341 meeting first set for')).toBeTruthy();
+    expect(await screen.findByText('meetings and reminders')).toBeTruthy();
+    expect(screen.queryByLabelText('Petition filed on')).toBeNull();
+    expect(screen.queryByLabelText('§ 341 meeting first set for')).toBeNull();
   });
 
   it('adds a hand-made event and returns to the list', async () => {
