@@ -3,14 +3,14 @@ import type { Case, FirmColleague } from '@insolvia-ai/api-client';
 import { Button, List, Tabs } from '@insolvia-ai/design-system';
 import { Link, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { AppShell } from '@/components/app-shell';
 import { CASE_STATUS_LABEL } from '@/components/case-status';
-import { Heading } from '@/components/heading';
-import { fontSizes, spacing, useTheme, workspaceMaxWidth } from '@/theme';
+import { ListHeader, ListToolbar } from '@/components/list-page';
+import { fontSizes, useTheme, workspaceMaxWidth } from '@/theme';
 
 /** Which list: the working list, or the archive (issue #355). */
 type CaseView = 'working' | 'archived';
@@ -89,17 +89,16 @@ export function Cases() {
   return (
     // A list, so the workspace width: Linear's lists run the panel's width.
     <AppShell maxContentWidth={workspaceMaxWidth}>
-      <Heading level={1}>Your cases</Heading>
-
-      {mayOpen ? (
-        <View style={styles.actions}>
-          {/* size="sm" (32dp): Linear's compact button, above the
-              WCAG 2.5.8 24dp target-size floor. */}
-          <Button size="sm" onPress={() => router.push('/cases/new')}>
-            New case
-          </Button>
-        </View>
-      ) : null}
+      <ListHeader
+        title="Cases"
+        action={
+          mayOpen ? (
+            <Button size="sm" onPress={() => router.push('/cases/new')}>
+              New case
+            </Button>
+          ) : null
+        }
+      />
 
       {/* Linear's view tabs: which slice of one list, so `Tabs`, not toggles. */}
       <Tabs.Root
@@ -107,10 +106,14 @@ export function Cases() {
         defaultValue="working"
         onValueChange={(next) => setView(next as CaseView)}
       >
-        <Tabs.List aria-label="Show cases" style={styles.tabs}>
-          <Tabs.Tab value="working">Working</Tabs.Tab>
-          <Tabs.Tab value="archived">Archived</Tabs.Tab>
-        </Tabs.List>
+        <ListToolbar
+          start={
+            <Tabs.List aria-label="Show cases">
+              <Tabs.Tab value="working">Working</Tabs.Tab>
+              <Tabs.Tab value="archived">Archived</Tabs.Tab>
+            </Tabs.List>
+          }
+        />
         <Tabs.Panel value={view}>
           {list.kind === 'ready' ? (
             <CaseList cases={list.cases} colleagues={colleagues} archived={view === 'archived'} />
@@ -212,11 +215,6 @@ const STATUS_ORDER: readonly Case['status'][] = [
 ];
 
 const styles = StyleSheet.create({
-  tabs: { marginBottom: spacing.md },
-  actions: {
-    flexDirection: 'row',
-    marginTop: spacing.xs,
-  },
   body: {
     fontSize: fontSizes.body,
     lineHeight: 24,

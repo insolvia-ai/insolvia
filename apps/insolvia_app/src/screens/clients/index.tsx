@@ -10,6 +10,7 @@ import { AppShell } from '@/components/app-shell';
 import { CASE_STATUS_LABEL, PROSPECT_STAGE_LABEL } from '@/components/case-status';
 import { sortName } from '@/components/client-names';
 import { Heading } from '@/components/heading';
+import { ListHeader, ListToolbar } from '@/components/list-page';
 import { fontSizes, spacing, useTheme, workspaceMaxWidth } from '@/theme';
 
 type ListState =
@@ -166,7 +167,7 @@ export function ClientList({ membership }: { membership: FirmMembership }) {
   if (!mayView) {
     return (
       <AppShell>
-        <Heading level={1}>Clients</Heading>
+        <ListHeader title="Clients" />
         <Text style={[styles.body, muted]}>
           Your firm has not given you access to its client list. Ask one of your firm’s
           administrators if you need it.
@@ -181,19 +182,16 @@ export function ClientList({ membership }: { membership: FirmMembership }) {
   return (
     // A list, so the workspace width: Linear's lists run the panel's width.
     <AppShell maxContentWidth={workspaceMaxWidth}>
-      <Heading level={1}>Clients</Heading>
-      <Text style={[styles.body, muted]}>
-        Everyone your firm acts for, with or without a case — start here to find a person, or to add
-        one and open their case.
-      </Text>
-
-      {mayAdd ? (
-        <View style={styles.actions}>
-          <Button size="sm" onPress={addClient}>
-            Add client
-          </Button>
-        </View>
-      ) : null}
+      <ListHeader
+        title="Clients"
+        action={
+          mayAdd ? (
+            <Button size="sm" onPress={addClient}>
+              Add client
+            </Button>
+          ) : null
+        }
+      />
 
       {list.kind === 'loading' ? (
         <Text aria-live="polite" style={[styles.body, muted]}>
@@ -227,35 +225,42 @@ export function ClientList({ membership }: { membership: FirmMembership }) {
             setLimit(PAGE);
           }}
         >
-          <View style={styles.controls}>
-            <View style={styles.search}>
-              <Field.Root name="search">
-                <Field.Label>Search clients</Field.Label>
-                <Input
-                  type="search"
-                  value={query}
-                  onValueChange={(next) => {
-                    setQuery(next);
-                    setLimit(PAGE);
-                  }}
-                  autoCorrect={false}
-                  placeholder="Name or city"
-                />
-              </Field.Root>
-            </View>
-            <Tabs.List aria-label="Show clients" style={styles.toggles}>
-              <Tabs.Tab value="active">Active</Tabs.Tab>
-              <Tabs.Tab value="prospects">Prospects</Tabs.Tab>
-              <Tabs.Tab value="archived">Archived</Tabs.Tab>
-              <Tabs.Tab value="all">All</Tabs.Tab>
-            </Tabs.List>
-          </View>
+          <ListToolbar
+            start={
+              <Tabs.List aria-label="Show clients">
+                <Tabs.Tab value="active">Active</Tabs.Tab>
+                <Tabs.Tab value="prospects">Prospects</Tabs.Tab>
+                <Tabs.Tab value="archived">Archived</Tabs.Tab>
+                <Tabs.Tab value="all">All</Tabs.Tab>
+              </Tabs.List>
+            }
+            end={
+              <>
+                <Text aria-live="polite" style={[styles.count, muted]}>
+                  {visible.length === 1 ? '1 client' : `${visible.length} clients`}
+                </Text>
+                <View style={styles.search}>
+                  {/* The search pill names itself; a visible label would
+                      break the toolbar row, as it did. */}
+                  <Field.Root name="search">
+                    <Input
+                      type="search"
+                      aria-label="Search clients"
+                      value={query}
+                      onValueChange={(next) => {
+                        setQuery(next);
+                        setLimit(PAGE);
+                      }}
+                      autoCorrect={false}
+                      placeholder="Name or city"
+                    />
+                  </Field.Root>
+                </View>
+              </>
+            }
+          />
 
           <Tabs.Panel value={show}>
-            <Text aria-live="polite" style={[styles.count, muted]}>
-              {visible.length === 1 ? '1 client' : `${visible.length} clients`}
-            </Text>
-
             {visible.length === 0 ? (
               <Text style={[styles.body, muted]}>
                 {query.trim() === ''
@@ -404,15 +409,9 @@ function RowCases({
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  actions: { flexDirection: 'row', marginTop: spacing.md },
   body: { fontSize: fontSizes.body, lineHeight: 24 },
   caseLink: { fontSize: fontSizes.label, lineHeight: 36 },
-  controls: {
-    alignItems: 'flex-end',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-  },
   count: { fontSize: fontSizes.label },
   link: {
     fontSize: fontSizes.label,
@@ -423,6 +422,5 @@ const styles = StyleSheet.create({
   },
   meta: { fontSize: fontSizes.label },
   rowCases: { columnGap: spacing.md, flexDirection: 'row', flexWrap: 'wrap' },
-  search: { flexBasis: 280, flexGrow: 1 },
-  toggles: { flexDirection: 'row' },
+  search: { width: 240 },
 });
