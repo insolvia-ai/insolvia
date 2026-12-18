@@ -49,6 +49,13 @@ not here.
   short body (`Closes #N` / `Refs #N`, what you verified locally) — no `pr`
   skill template, no staging/prod sections, no offer to turn on Auto-fix — and
   merge it yourself with `gh pr merge --squash` as soon as the checks pass.
+  Three of those checks run on your machine, not in CI, and must be posted
+  green on the PR's **head commit** before you merge: `Local e2e`
+  (`e2e/scripts/dev-test.sh`), `Local integration`
+  (`services/api/scripts/dev-test-integration.sh`) and `Agent review`
+  (`scripts/dev-review.sh`, against [`REVIEW.md`](REVIEW.md)). Each posts only
+  from a clean, pushed tree, so commit and push first and re-run after every
+  new commit; [`scripts/README.md`](scripts/README.md) owns how each runs.
   The branch must be up to date with `main` to merge (rebase, push, wait);
   never `--admin`. Auto-merge is off for this repo. Dependent PRs are a
   `gh stack` (stacked PRs are enabled; `gh pr merge` refuses a stack, land it

@@ -118,3 +118,7 @@ storybook-static/
 .claude/skills/design-system-*
 .claude/skills/expo-*
 .claude/skills/eas-*
+
+# The local agent review (scripts/dev-review.sh): the review that gated each
+# commit, by SHA. Anchored: one known path.
+/.review/
