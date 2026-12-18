@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 #
-# Run the E2E suite against THIS MACHINE's local stack instead of staging.
+# Run the E2E suite locally — by default in THIS CHECKOUT's isolated stack
+# (scripts/isolated-stack.sh: API, Postgres, S3, the app's web build and the
+# browser in Docker, nothing published), so several worktrees run it at once
+# and your dev stack stays yours. `--dev-stack` runs it against the stack
+# scripts/dev-up.sh is serving on :3000/:8080 instead, which is what
+# `--headed` needs (a container has no screen).
 #
 # CI runs these against deployed staging, post-deploy, in app-staging.yml,
 # and the `smoke` project against production in app-prod.yml. Those remain
@@ -45,9 +50,10 @@
 # reasoning that keeps E2E out of the required PR checks (e2e/CLAUDE.md).
 #
 # Usage:
-#   ./e2e/scripts/dev-test.sh                 # both projects, headless
-#   ./e2e/scripts/dev-test.sh --headed        # watch it drive the browser
+#   ./e2e/scripts/dev-test.sh                 # both projects, isolated stack
 #   ./e2e/scripts/dev-test.sh --project smoke # only the unauthenticated half
+#   ./e2e/scripts/dev-test.sh --dev-stack     # against ./scripts/dev-up.sh's stack
+#   ./e2e/scripts/dev-test.sh --headed        # watch it drive the browser (dev stack)
 #
 # Anything after the script's own flag passes through to `playwright test`.
 # The password comes from E2E_TEST_USER_PASSWORD if exported, else from
@@ -68,10 +74,12 @@ die()  { printf '\033[1;31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
 log()  { printf '\033[1;34m[e2e]\033[0m %s\n' "$*"; }
 
 HEADED=0
+DEV_STACK=0
 PASSTHROUGH=()
 for arg in "$@"; do
   case "$arg" in
-    --headed) HEADED=1 ;;
+    --headed) HEADED=1 DEV_STACK=1 ;;
+    --dev-stack) DEV_STACK=1 ;;
     *) PASSTHROUGH+=("$arg") ;;
   esac
 done
@@ -121,6 +129,23 @@ if [[ -z "${E2E_COGNITO_PORTAL_CLIENT_ID:-}" ]]; then
   E2E_COGNITO_PORTAL_CLIENT_ID="$(read_env EXPO_PUBLIC_COGNITO_PORTAL_CLIENT_ID)"
 fi
 export E2E_COGNITO_DOMAIN E2E_COGNITO_CLIENT_ID E2E_COGNITO_PORTAL_CLIENT_ID
+
+# ── The isolated stack (default) ────────────────────────────────────────────
+# The container reads the variables above from this environment; its URLs are
+# the stack's own localhost (scripts/isolated-stack/compose.yml).
+# A FULL run (no filter) is recorded on the commit as the `Local e2e` status
+# the ruleset requires (scripts/github-post-status.sh: clean tree only).
+if [[ "$DEV_STACK" -eq 0 ]]; then
+  post() { [[ ${#PASSTHROUGH[@]} -eq 0 ]] && "$REPO_ROOT/scripts/github-post-status.sh" "Local e2e" "$@"; true; }
+  post pending "running in the isolated stack"
+  "$REPO_ROOT/scripts/isolated-stack.sh" up || { post error "the isolated stack did not start"; exit 1; }
+  log "running Playwright in the isolated stack"
+  rc=0
+  "$REPO_ROOT/scripts/isolated-stack.sh" compose --profile runner run --rm playwright \
+    "${PASSTHROUGH[@]+"${PASSTHROUGH[@]}"}" || rc=$?
+  if [[ "$rc" -eq 0 ]]; then post success "every project passed (isolated stack)"; else post failure "Playwright exited $rc"; fi
+  exit "$rc"
+fi
 export E2E_BASE_URL="$BASE_URL"
 export E2E_API_URL="$API_URL"
 

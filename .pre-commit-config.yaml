@@ -20,6 +20,9 @@ repos:
       - id: trailing-whitespace
         exclude: ^services/api/tests/unit/goldens/creditor_matrix/.*\.txt$
       - id: check-yaml
+        # Syntax only: Compose files use custom tags (`!reset`,
+        # scripts/isolated-stack/compose.yml) a plain YAML loader rejects.
+        args: [--unsafe]
       - id: check-merge-conflict
 
   # The JS/TS half.

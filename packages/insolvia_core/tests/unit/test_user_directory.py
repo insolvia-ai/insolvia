@@ -30,6 +30,14 @@ def test_distinct_addresses_each_get_their_own_subject():
     assert set(directory.subjects) == {"a@example.test", "b@example.test"}
 
 
+def test_an_account_the_pool_already_holds_is_a_conflict_not_a_new_subject():
+    # The development server's case: the shared dev pool's seeded people.
+    directory = MemoryUserDirectory({"seeded@example.test": "pool-subject"})
+    with pytest.raises(ConflictError):
+        directory.create_user("Seeded@Example.Test")
+    assert directory.subjects == {"seeded@example.test": "pool-subject"}
+
+
 def test_resending_to_an_unknown_address_is_not_found():
     with pytest.raises(NotFoundError):
         MemoryUserDirectory().resend_invite("nobody@example.test")
