@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { AppShell } from '@/components/app-shell';
@@ -368,7 +369,7 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
                 (`alignSelf: 'flex-start'`, so it hugs its content); a box of
                 its own height is what lets the row centre it. */}
             <View style={styles.status}>
-              <Badge intent={CASE_STATUS_INTENT[matter.status]} size="sm">
+              <Badge style={badgeInRow} intent={CASE_STATUS_INTENT[matter.status]} size="sm">
                 {CASE_STATUS_LABEL[matter.status]}
               </Badge>
             </View>

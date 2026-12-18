@@ -5,6 +5,7 @@ import { Link } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useApi } from '@/api/use-api';
 import { caseTitle, chapterAndDistrict } from '@/components/case-shell';
 import { CASE_STATUS_INTENT, CASE_STATUS_LABEL } from '@/components/case-status';
@@ -146,7 +147,7 @@ export function RecentCasesCard() {
                   </Text>
                 </View>
               </Link>
-              <Badge intent={CASE_STATUS_INTENT[matter.status]} size="sm">
+              <Badge style={badgeInRow} intent={CASE_STATUS_INTENT[matter.status]} size="sm">
                 {CASE_STATUS_LABEL[matter.status]}
               </Badge>
             </View>

@@ -23,6 +23,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { usePortalApi } from '@/api/use-portal-api';
 import { Heading } from '@/components/heading';
 import { PortalShell } from '@/components/portal-shell';
@@ -38,7 +39,7 @@ import {
   summary,
   valueFrom,
 } from './answer-form';
-import { firstPortalCase } from './portal-case';
+import { findPortalCase } from './portal-case';
 
 type Loaded = {
   readonly me: PortalMe;
@@ -70,7 +71,7 @@ const ROLE_LABEL = { debtor_1: 'Debtor 1', debtor_2: 'Debtor 2' } as const satis
 >;
 
 /**
- * `/portal/questionnaire` — the client's questionnaire, one section at a
+ * `/portal/cases/<caseId>/questionnaire` — the client's questionnaire, one section at a
  * time (ADR 0023 PR 4). The section is in the URL (`?section=`), so a
  * reload or a link lands where the client was.
  *
@@ -87,13 +88,14 @@ const ROLE_LABEL = { debtor_1: 'Debtor 1', debtor_2: 'Debtor 2' } as const satis
 export function PortalQuestionnaireScreen() {
   const { call } = usePortalApi();
   const router = useRouter();
-  const params = useLocalSearchParams<{ section?: string }>();
+  const params = useLocalSearchParams<{ caseId: string; section?: string }>();
+  const caseId = params.caseId;
   const [state, setState] = useState<State>({ kind: 'loading' });
 
   const load = useCallback(async () => {
     try {
       const result = await call(async (client) => {
-        const portalCase = await firstPortalCase(client);
+        const portalCase = await findPortalCase(client, caseId);
         if (portalCase === null) return null;
         const [me, questionnaire, answers] = await Promise.all([
           client.getPortalMe(),
@@ -107,7 +109,7 @@ export function PortalQuestionnaireScreen() {
     } catch {
       setState({ kind: 'error' });
     }
-  }, [call]);
+  }, [call, caseId]);
 
   useEffect(() => {
     void load();
@@ -191,8 +193,8 @@ export function PortalQuestionnaireScreen() {
             Next section
           </Button>
         ) : (
-          <Button size="sm" onPress={() => router.push('/portal')}>
-            Back to your portal
+          <Button size="sm" onPress={() => router.push(`/portal/cases/${portalCase.id}`)}>
+            Back to your case
           </Button>
         )}
       </View>
@@ -321,7 +323,7 @@ function QuestionCard({
             <View role="listitem" key={answer.id} style={styles.answer}>
               <View style={styles.answerLine}>
                 <InkText>{summary(question, answer.value) || 'Answered'}</InkText>
-                <Badge intent={STATUS[answer.status].intent} size="sm">
+                <Badge style={badgeInRow} intent={STATUS[answer.status].intent} size="sm">
                   {STATUS[answer.status].label}
                 </Badge>
                 {roles.length > 1 ? (

@@ -603,6 +603,38 @@ def test_revoking_is_logged_under_the_client_and_twice_is_a_409(client, access_l
     assert firm_portal(client, pat_client, "revoke").status_code == 409
 
 
+@pytest.mark.parametrize(
+    ("caller", "status"), [(BOB, 403), (ERIN, 403), (DANA, 200), (CAROL, 404)]
+)
+def test_reading_a_clients_access_needs_client_portal_and_clients(
+    client, caller, status
+):
+    client_id = client_of(client, open_case(client))
+
+    response = client.get(f"/v1/firm/clients/{client_id}/portal", headers=staff(caller))
+
+    assert response.status_code == status
+
+
+def test_a_clients_access_is_null_until_invited_and_then_its_status(client, access_log):
+    case_id = open_case(client)
+    pat_client = client_of(client, case_id)
+    url = f"/v1/firm/clients/{pat_client}/portal"
+
+    assert client.get(url, headers=staff(ALICE)).json() == {
+        "clientId": pat_client,
+        "portal": None,
+    }
+    invited_subject(client, case_id)
+    portal_row = client.get(url, headers=staff(ALICE)).json()["portal"]
+    assert (portal_row["status"], portal_row["email"]) == (
+        "invited",
+        "pat@example.test",
+    )
+    row = access_log.events[-1]
+    assert (row.client_id, row.action) == (pat_client, "client.read")
+
+
 def test_a_client_never_invited_is_a_404_to_revoke(client):
     never = client_of(client, open_case(client))
 

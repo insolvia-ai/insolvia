@@ -6478,6 +6478,15 @@ export const vMergeClientV1FirmClientsClientIdMergePostPath = v.object({
  */
 export const vMergeClientV1FirmClientsClientIdMergePostResponse = vMergedClients;
 
+export const vGetClientPortalV1FirmClientsClientIdPortalGetPath = v.object({
+    client_id: v.string()
+});
+
+/**
+ * Successful Response
+ */
+export const vGetClientPortalV1FirmClientsClientIdPortalGetResponse = vClientPortal;
+
 export const vInvitePortalClientV1FirmClientsClientIdPortalInvitationPostPath = v.object({
     client_id: v.string()
 });

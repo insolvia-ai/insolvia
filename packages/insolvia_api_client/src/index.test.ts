@@ -9105,6 +9105,61 @@ describe('the client portal endpoints', () => {
     expect(revoked.portal?.status).toBe('revoked');
   });
 
+  test("reads the client's login, null before the first invitation", async () => {
+    const { stub, client } = portalClient(() =>
+      jsonResponse({ clientId: FIRM_CLIENT_ID, portal: null }, 200),
+    );
+
+    const read = await client.getClientPortal(FIRM_CLIENT_ID);
+
+    const seen = stub.lastRequest();
+    expect(seen.method).toBe('GET');
+    expect(seen.url).toBe(`${BASE_URL}/v1/firm/clients/${FIRM_CLIENT_ID}/portal`);
+    expect(read.portal).toBeNull();
+  });
+
+  test('hides a case from a client with a PUT of a boolean', async () => {
+    const { stub, client } = portalClient(() =>
+      jsonResponse({ clientId: FIRM_CLIENT_ID, hidden: true }, 200),
+    );
+
+    await client.setPortalCaseHidden(CASE_ID, FIRM_CLIENT_ID, true);
+
+    const seen = stub.lastRequest();
+    expect(seen.method).toBe('PUT');
+    expect(seen.url).toBe(`${BASE_URL}/v1/cases/${CASE_ID}/portal/clients/${FIRM_CLIENT_ID}`);
+    expect(JSON.parse(seen.body)).toEqual({ hidden: true });
+  });
+
+  test('shares a login with a PUT naming the client, and a refusal is a 409', async () => {
+    const { stub, client } = portalClient(() =>
+      jsonResponse({ clientId: FIRM_CLIENT_ID, sharedLogin: true }, 200),
+    );
+
+    await client.sharePortalLogin(CASE_ID, FIRM_CLIENT_ID);
+
+    const seen = stub.lastRequest();
+    expect(seen.method).toBe('PUT');
+    expect(seen.url).toBe(`${BASE_URL}/v1/cases/${CASE_ID}/portal/shared-login`);
+    expect(JSON.parse(seen.body)).toEqual({ clientId: FIRM_CLIENT_ID });
+
+    const { client: refusing } = portalClient(() =>
+      jsonResponse({ error: 'ConflictError', message: 'the other debtor has access' }, 409),
+    );
+    const error = await rejection(refusing.sharePortalLogin(CASE_ID, FIRM_CLIENT_ID));
+    expect((error as ApiException).statusCode).toBe(409);
+  });
+
+  test('ends a shared login with a DELETE', async () => {
+    const { stub, client } = portalClient(() => new Response(null, { status: 204 }));
+
+    await client.unsharePortalLogin(CASE_ID);
+
+    const seen = stub.lastRequest();
+    expect(seen.method).toBe('DELETE');
+    expect(seen.url).toBe(`${BASE_URL}/v1/cases/${CASE_ID}/portal/shared-login`);
+  });
+
   // Copied from api/routes/portal.py.
   const PORTAL_ME = {
     subject: CLIENT_SUBJECT,

@@ -15,6 +15,7 @@ import type { SelectOption } from '@insolvia-ai/design-system';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
@@ -206,7 +207,11 @@ export function DocumentRequestsPanel({ caseId }: { caseId: string }) {
                   <View style={styles.rowBody}>
                     <Text style={[styles.rowTitle, ink]}>{request.title}</Text>
                     <View style={styles.rowMeta}>
-                      <Badge intent={STATUS_BADGE[request.status].intent} size="sm">
+                      <Badge
+                        style={badgeInRow}
+                        intent={STATUS_BADGE[request.status].intent}
+                        size="sm"
+                      >
                         {STATUS_BADGE[request.status].label}
                       </Badge>
                       <Text style={[styles.caption, muted]}>

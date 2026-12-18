@@ -15,6 +15,7 @@ import type { BadgeIntent } from '@insolvia-ai/design-system';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useMembership } from '@/api/me';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
@@ -298,7 +299,7 @@ function ApprovalBody({
       {approval != null ? (
         <View style={styles.status}>
           <View style={styles.badges}>
-            <Badge intent={STATUS_INTENT[approval.status]} size="sm">
+            <Badge style={badgeInRow} intent={STATUS_INTENT[approval.status]} size="sm">
               {STATUS_LABEL[approval.status]}
             </Badge>
           </View>
@@ -361,7 +362,7 @@ function ApprovalBody({
       <View role="list" style={styles.list}>
         {basis.checklist.map((item) => (
           <View role="listitem" key={item.id} style={styles.badges}>
-            <Badge intent={CHECKLIST_INTENT[item.status]} size="sm">
+            <Badge style={badgeInRow} intent={CHECKLIST_INTENT[item.status]} size="sm">
               {CHECKLIST_LABEL[item.status]}
             </Badge>
             <Text style={[styles.body, ink]}>{item.title}</Text>

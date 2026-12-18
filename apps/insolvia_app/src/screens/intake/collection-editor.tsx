@@ -24,6 +24,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
@@ -538,7 +539,7 @@ export function CollectionEditor({ caseId, spec, initialForm }: CollectionEditor
                         case, so its presence alone is the signal; no
                         separate "this case is filed" check needed here. */}
                     {row.amended ? (
-                      <Badge intent="neutral" size="sm">
+                      <Badge style={badgeInRow} intent="neutral" size="sm">
                         Amended
                       </Badge>
                     ) : null}

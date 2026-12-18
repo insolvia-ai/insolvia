@@ -17,6 +17,7 @@ import { Link, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useApi } from '@/api/use-api';
 import { AppShell } from '@/components/app-shell';
 import {
@@ -32,6 +33,7 @@ import { LiveStatus } from '@/components/live-status';
 import { ClientForm, formFromClient, requestFromForm } from './client-form';
 import type { ClientFormState } from './client-form';
 import { MergeDialog } from './merge-dialog';
+import { ClientPortalAccess } from './portal-access';
 
 type RecordState =
   | { readonly kind: 'loading' }
@@ -131,6 +133,8 @@ export function ClientRecord({
   const mayEdit = permits(membership.permissions.clients, 'add_edit');
   const maySeeCases = permits(membership.permissions.cases, 'view_only');
   const mayOpenCase = permits(membership.permissions.cases, 'add_edit');
+  const mayReadPortal = permits(membership.permissions.client_portal, 'view_only');
+  const mayEditPortal = permits(membership.permissions.client_portal, 'add_edit');
 
   const load = useCallback(async () => {
     try {
@@ -335,11 +339,11 @@ export function ClientRecord({
       </Link>
       <View style={styles.titleRow}>
         <Heading level={1}>{displayName(client)}</Heading>
-        <Badge intent={archived ? 'neutral' : 'success'} size="sm">
+        <Badge style={badgeInRow} intent={archived ? 'neutral' : 'success'} size="sm">
           {merged ? 'Merged' : archived ? 'Archived' : 'Active'}
         </Badge>
         {prospect ? (
-          <Badge intent="warning" size="sm">
+          <Badge style={badgeInRow} intent="warning" size="sm">
             Prospect
           </Badge>
         ) : null}
@@ -520,7 +524,7 @@ export function ClientRecord({
                   <Text style={[styles.caseMeta, muted]}>
                     {`${FILING_ROLE_LABEL[role]} · opened ${matter.createdAt.slice(0, 10)}`}
                   </Text>
-                  <Badge intent={CASE_STATUS_INTENT[matter.status]} size="sm">
+                  <Badge style={badgeInRow} intent={CASE_STATUS_INTENT[matter.status]} size="sm">
                     {CASE_STATUS_LABEL[matter.status]}
                   </Badge>
                 </View>
@@ -528,6 +532,15 @@ export function ClientRecord({
             </View>
           )}
         </>
+      ) : null}
+
+      {mayReadPortal && client.merged_into === undefined ? (
+        <ClientPortalAccess
+          // A new record (a merge's survivor) is a new section, not a stale one.
+          key={`${client.id}:${client.updated_at}`}
+          client={client}
+          mayEdit={mayEditPortal}
+        />
       ) : null}
 
       {mayEdit && !archived ? (

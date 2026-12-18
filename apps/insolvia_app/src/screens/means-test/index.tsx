@@ -31,6 +31,7 @@ import { Link } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useApi } from '@/api/use-api';
 import { CaseColumn, useCase } from '@/components/case-shell';
 import { Heading } from '@/components/heading';
@@ -887,7 +888,7 @@ function VerdictBanner({ trace }: { readonly trace: LoadState<CaseMeansTest> }) 
       <View style={styles.figure}>
         <Text style={[styles.figureLabel, muted]}>{verdict.determinationLabel}</Text>
         <View style={styles.badgeRow}>
-          <Badge intent={verdict.intent} size="sm">
+          <Badge style={badgeInRow} intent={verdict.intent} size="sm">
             {verdict.presumption}
           </Badge>
         </View>

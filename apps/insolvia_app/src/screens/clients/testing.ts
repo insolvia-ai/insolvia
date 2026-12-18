@@ -9,11 +9,12 @@ export const ALICE = '00000000-0000-4000-8000-00000000a11c';
 
 type Level = 'hidden' | 'view_only' | 'add_edit';
 
-/** A `/v1/me` body whose firm grants `clients` and `cases` as given. */
+/** A `/v1/me` body whose firm grants `clients`, `cases` and `client_portal` as given. */
 export function member({
   clients = 'add_edit',
   cases = 'add_edit',
-}: { clients?: Level; cases?: Level } = {}) {
+  portal = 'hidden',
+}: { clients?: Level; cases?: Level; portal?: Level } = {}) {
   return {
     subject: ALICE,
     username: null,
@@ -29,7 +30,7 @@ export function member({
       displayName: 'Alice Attorney',
       isAdmin: false,
       accessAllCases: false,
-      permissions: { clients, cases, intake: 'add_edit' },
+      permissions: { clients, cases, intake: 'add_edit', client_portal: portal },
       defaultCourt: null,
       defaultDivision: null,
       defaultChapter: null,

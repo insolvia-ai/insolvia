@@ -10,6 +10,7 @@ import { Badge, Button, Card, Meter } from '@insolvia-ai/design-system';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { usePortalApi } from '@/api/use-portal-api';
 import { Heading } from '@/components/heading';
 import { pickFile } from '@/screens/documents/browser';
@@ -157,7 +158,7 @@ export function DocumentsNeeded({ firmName, caseId }: { firmName: string; caseId
               <View role="listitem" key={request.id} style={styles.request}>
                 <View style={styles.titleRow}>
                   <Heading level={3}>{request.title}</Heading>
-                  <Badge intent={STATUS[request.status].intent} size="sm">
+                  <Badge style={badgeInRow} intent={STATUS[request.status].intent} size="sm">
                     {STATUS[request.status].label}
                   </Badge>
                 </View>

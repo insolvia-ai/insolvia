@@ -19,6 +19,7 @@ import type { BadgeIntent } from '@insolvia-ai/design-system';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { badgeInRow } from '@/components/badge-in-row';
 import { useApi } from '@/api/use-api';
 import { Heading } from '@/components/heading';
 import { fontSizes, spacing, useTheme } from '@/theme';
@@ -80,11 +81,15 @@ export function FilingRecordPanel({
     <View style={styles.section}>
       <Heading level={3}>Filing</Heading>
       <View style={styles.badges}>
-        <Badge intent={STATE_INTENT[filing.state]} size="sm">
+        <Badge style={badgeInRow} intent={STATE_INTENT[filing.state]} size="sm">
           {STATE_LABEL[filing.state]}
         </Badge>
         {resolution != null ? (
-          <Badge intent={resolution.outcome === 'filed' ? 'success' : 'neutral'} size="sm">
+          <Badge
+            style={badgeInRow}
+            intent={resolution.outcome === 'filed' ? 'success' : 'neutral'}
+            size="sm"
+          >
             {resolution.outcome === 'filed' ? 'Recorded as filed' : 'Recorded as not filed'}
           </Badge>
         ) : null}
