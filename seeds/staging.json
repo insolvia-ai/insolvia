@@ -77,6 +77,21 @@
           "role": "paralegal",
           "isAdmin": false,
           "accessAllCases": false
+        },
+        {
+          "//": [
+            "Staff's defaults (insolvia_core.firms.default_permissions), with",
+            "accessAllCases so the refusals it meets are the role's, not the",
+            "linkage rule's."
+          ],
+          "handle": "staff",
+          "email": "e2e-staff@insolvia.test",
+          "password": "${E2E_TEST_USER_PASSWORD}",
+          "firstName": "E2E",
+          "lastName": "Staff",
+          "role": "staff",
+          "isAdmin": false,
+          "accessAllCases": true
         }
       ]
     },
