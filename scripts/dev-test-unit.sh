@@ -62,6 +62,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+. "$REPO_ROOT/scripts/compose-project.sh"
 
 c_reset=$'\033[0m'; c_blue=$'\033[1;34m'; c_green=$'\033[1;32m'; c_red=$'\033[1;31m'; c_dim=$'\033[2m'
 log()  { printf '%s[unit]%s %s\n' "$c_blue" "$c_reset" "$*"; }
@@ -115,6 +116,7 @@ python_suite() { # $1 area  $2 directory  $3 venv directory  $4 setup script
   local venv="$REPO_ROOT/$3" pins="$REPO_ROOT/${3%/.venv}/requirements-dev.txt"
   [[ -x "$venv/bin/pytest" && -x "$venv/bin/ruff" ]] ||
     die "$1: no venv at $3 — run ./$4 first (a push touching $2 must be tested, not skipped)."
+  "$REPO_ROOT/scripts/dev-python-venv.sh" "${3%/.venv}" || die "$1: could not sync $3."
 
   local pinned installed
   pinned="$(sed -n 's/^ruff==\([^[:space:]#]*\).*/\1/p' "$pins")"
@@ -125,8 +127,14 @@ python_suite() { # $1 area  $2 directory  $3 venv directory  $4 setup script
 
   ( cd "$REPO_ROOT/$2" && "$venv/bin/ruff" check . && "$venv/bin/ruff" format --check . ) ||
     die "$1: ruff failed as CI's Lint / Format check would. Fix: (cd $2 && $REPO_ROOT/$3/bin/ruff check --fix . && $REPO_ROOT/$3/bin/ruff format .)"
-  docker compose -f "$REPO_ROOT/services/api/docker-compose.yml" up -d --wait postgres >/dev/null ||
-    die "$1: could not start the local Postgres the store tests need — is Docker running?"
+  # Any checkout's Postgres on :5432 will do: store tests create and drop a
+  # database of their own per process (insolvia_core/adapters/postgres/
+  # testing.py). Start this checkout's only when nothing is listening.
+  if ! (exec 3<>/dev/tcp/127.0.0.1/5432) 2>/dev/null; then
+    COMPOSE_PROJECT_NAME="$(compose_project "$REPO_ROOT" api)" \
+      docker compose -f "$REPO_ROOT/services/api/docker-compose.yml" up -d --wait postgres >/dev/null ||
+      die "$1: could not start the local Postgres the store tests need — is Docker running?"
+  fi
   ( cd "$REPO_ROOT/$2" && "$venv/bin/pytest" )
 }
 

@@ -86,10 +86,10 @@ setup script: run `./scripts/github-packages-auth.sh`.
   `packages/insolvia_core` makes every Python service affected, so set up
   api, admin, mcp and filing up front. `--no-verify` is the last resort, and
   the PR says so.
-- **A stale `insolvia_core` in a venv** (it is installed non-editable; mypy or
-  pytest fail on core fields the branch added):
-  `services/<x>/.venv/bin/pip install --force-reinstall --no-deps ./packages/insolvia_core`
-  from the worktree root.
+- **A stale venv** (an import fails, or core fields the branch added are
+  missing): `./scripts/dev-python-venv.sh services/<x>`. Every setup and test
+  script already runs it — core is installed editable, and a changed
+  `requirements*.txt` re-syncs.
 - **`npm` fails everywhere with "Exit prior to config file resolving"**: some
   workspace member's `package.json` is invalid JSON, usually conflict markers
   from an abandoned rebase — and worktrees sit inside the primary checkout,

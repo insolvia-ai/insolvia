@@ -64,7 +64,7 @@ export DATABASE_URL="${DATABASE_URL:-postgresql://insolvia:insolvia@127.0.0.1:54
   die "DATABASE_URL is not this machine's Postgres — this proof runs locally only."
 [[ -x "$API_DIR/.venv/bin/python" ]] || die "services/api/.venv is missing — run ./services/api/scripts/dev-setup.sh."
 (exec 3<>/dev/tcp/127.0.0.1/5432) 2>/dev/null ||
-  die "nothing on 127.0.0.1:5432 — start Postgres: ./services/api/scripts/dev-up.sh (or docker compose -f services/api/docker-compose.yml up -d --wait migrate)."
+  die "nothing on 127.0.0.1:5432 — start Postgres: ./services/api/scripts/dev-up.sh."
 export INSOLVIA_ENV=local
 
 exec "$API_DIR/.venv/bin/python" - <<'PY'

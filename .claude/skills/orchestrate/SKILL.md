@@ -123,9 +123,8 @@ verification step that would catch its failure; otherwise take the stronger.
   `main` — so rebase the remaining branches after every merge. Conflicts in
   the shared registries (`app_factory.py`, the api-client's `index.ts`,
   collection files) are additive: keep both sides.
-- A branch that changed `packages/insolvia_core` needs core reinstalled in
-  its venvs before the pre-push hook (`insolvia-scripts`, *In a git
-  worktree*).
+- A worktree's venvs re-sync themselves on the next test run
+  (`scripts/dev-python-venv.sh`; core is installed editable).
 - Rate-limit kills leave worktrees only when they had changes: resume those
   agents with SendMessage, relaunch the rest fresh.
 

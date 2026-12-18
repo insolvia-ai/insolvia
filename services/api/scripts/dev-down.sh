@@ -20,6 +20,10 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 0
 fi
 
+. "$API_DIR/../../scripts/compose-project.sh"
+COMPOSE_PROJECT_NAME="$(compose_project "$API_DIR/../.." api)"
+export COMPOSE_PROJECT_NAME
+
 cd "$API_DIR"
 docker compose down --remove-orphans "$@"
 printf '\033[1;32m[ ok ]\033[0m API stack is down.\n'

@@ -10,8 +10,7 @@ Gate: `scripts/dev-test.sh` (ruff + mypy + spec check + pytest, exactly as CI).
   plus one of its own: **`insolvia_api` is out of bounds everywhere**;
   shared domain comes only from
   [`packages/insolvia_core`](../../packages/insolvia_core/CLAUDE.md)
-  (non-editable install — re-run `pip install -r requirements.txt` after
-  editing the package).
+  (editable locally, via `scripts/dev-python-venv.sh`).
 - **The caller is a STAFF principal, never a firm user** — a Google
   Workspace ID token (a `staff: Staff` parameter, `api/auth.py`; issuer +
   audience + `hd` checks in `insolvia_core.auth`), and the cross-issuer 401 is the service's security

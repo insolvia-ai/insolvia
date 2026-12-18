@@ -28,6 +28,10 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 0
 fi
 
+. "$REPO_ROOT/scripts/compose-project.sh"
+COMPOSE_PROJECT_NAME="$(compose_project "$REPO_ROOT" admin)"
+export COMPOSE_PROJECT_NAME
+
 cd "$ADMIN_DIR"
 docker compose down --remove-orphans "$@"
 printf '\033[1;32m[ ok ]\033[0m Admin service stack is down.\n'

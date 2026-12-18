@@ -351,12 +351,12 @@ below the `<title>` and why this paragraph is here rather than in the file.
   and config. Two exports in one shell with different `EXPO_PUBLIC_INSOLVIA_ENV`
   can therefore produce byte-identical output and ship a staging bundle as
   production. `npm run build` passes `--clear` for that reason; do not remove it.
-- **A new route breaks the local typecheck until the dev server runs.**
+- **A stale typed-routes file used to break the local typecheck.**
   `.expo/types/router.d.ts` (gitignored) holds the typed-route union for
-  `Link href`; only `expo start` regenerates it (`expo export` does not), so
-  after adding a route file start `npx expo start --web --port 3000` in the
-  background, wait for the route to appear in that file, then stop it. CI has
-  no such file, which is why it passes while local fails with TS2322.
+  `Link href`, and only `expo start` writes it. CI has no such file and checks
+  hrefs as plain strings. `npm run typecheck` (`scripts/typecheck.sh`) now
+  drops the file whenever anything under `src/app/` is newer, so local checks
+  what CI checks; the next `dev-up.sh` writes a fresh one.
 - **A fixed bug that "came back" is usually a stale install.** Compare
   `node_modules/@insolvia-ai/design-system/package.json` with the version
   `package-lock.json` resolves before debugging; `dev-up.sh` warns on the

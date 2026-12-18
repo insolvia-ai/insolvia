@@ -74,7 +74,7 @@ else
   # working directory, not the requirements file. Run from the repo root it
   # fails with "Invalid requirement ... looks like a path" — which is how CI
   # (working-directory: services/<x>) never saw this and a laptop did.
-  (cd "$MCP_DIR" && "$VENV/bin/pip" install --quiet -r requirements.txt -r requirements-dev.txt)
+  "$MCP_DIR/../../scripts/dev-python-venv.sh" services/mcp
 fi
 
 ok "MCP service is ready."

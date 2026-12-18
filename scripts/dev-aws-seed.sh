@@ -101,11 +101,10 @@ FIXTURE="$REPO_ROOT/seeds/dev.json"
 VENV_PYTHON="$API_DIR/.venv/bin/python"
 [[ -x "$VENV_PYTHON" ]] ||
   die "No API venv at $VENV_PYTHON. Run ./services/api/scripts/dev-setup.sh first."
-# The venv holds a COPY of packages/insolvia_core (requirements.txt installs
-# it by path, not editable), so in a long-lived worktree it lags the source
-# and the loader dies on an import the current core has. Refresh it; seconds.
-"$VENV_PYTHON" -m pip install -q --no-deps --force-reinstall "$REPO_ROOT/packages/insolvia_core" ||
-  die "Could not refresh insolvia_core in $VENV_PYTHON."
+# In sync with this checkout, core editable (scripts/dev-python-venv.sh), so
+# the loader never dies on an import a long-lived worktree's venv lacks.
+"$REPO_ROOT/scripts/dev-python-venv.sh" services/api ||
+  die "Could not sync the API venv."
 share_env_files
 
 # The seeded names carry this machine's short id: the loader guards its

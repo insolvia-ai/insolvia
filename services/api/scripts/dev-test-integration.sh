@@ -53,17 +53,21 @@ log()  { printf '\033[1;34m[integration]\033[0m %s\n' "$*"; }
 
 [[ -x "$VENV/bin/pytest" ]] ||
   die "No API venv at $VENV — run ./services/api/scripts/dev-setup.sh first."
+"$API_DIR/../../scripts/dev-python-venv.sh" services/api
 
 # ── The pool this machine signs in against ─────────────────────────────────
-# From the .env dev-aws-setup.sh writes rather than `terraform output`, which
-# would need AWS credentials and the remote state for values already on disk.
-[[ -f "$API_ENV" ]] || die "No $API_ENV — run ./scripts/dev-aws-setup.sh first."
+# From the .env scripts/dev-aws-seed.sh writes (from SSM, once). That file
+# names the shared pool by its issuer URL, whose last path segment IS the
+# pool id; AUTH_USER_POOL_ID is the older per-machine name, still honoured.
+[[ -f "$API_ENV" ]] || die "No $API_ENV — run ./scripts/dev-aws-seed.sh first."
 read_env() { sed -n "s/^$1=//p" "$API_ENV" | tail -1; }
+ISSUER="$(read_env AUTH_ISSUER_URL)"
 POOL_ID="${INTEGRATION_AUTH_POOL_ID:-$(read_env AUTH_USER_POOL_ID)}"
+POOL_ID="${POOL_ID:-${ISSUER##*/}}"
 CLIENT_ID="${INTEGRATION_AUTH_CLIENT_ID:-$(read_env AUTH_CLIENT_ID)}"
 PORTAL_CLIENT_ID="${INTEGRATION_AUTH_PORTAL_CLIENT_ID:-$(read_env AUTH_PORTAL_CLIENT_ID)}"
 [[ -n "$POOL_ID" && -n "$CLIENT_ID" && -n "$PORTAL_CLIENT_ID" ]] ||
-  die "AUTH_USER_POOL_ID / AUTH_CLIENT_ID / AUTH_PORTAL_CLIENT_ID are not in $API_ENV — re-run ./scripts/dev-aws-setup.sh."
+  die "AUTH_ISSUER_URL / AUTH_CLIENT_ID / AUTH_PORTAL_CLIENT_ID are not in $API_ENV — re-run ./scripts/dev-aws-seed.sh."
 
 # ── Credentials: named, never echoed ────────────────────────────────────────
 if [[ -z "${E2E_TEST_USER_PASSWORD:-}" && -f "$DEV_ENV_FILE" ]]; then

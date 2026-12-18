@@ -112,8 +112,9 @@ found online.
 - **A Postgres store's test uses the real database, not a fake** (ADR 0030):
   ask for the `postgres` fixture (`insolvia_core.adapters.postgres.testing`,
   loaded by every Python conftest) — an empty, migrated database per test.
-  Locally it needs `docker compose -f services/api/docker-compose.yml up -d
-  --wait postgres`; CI runs it as a service container.
+  Locally it needs a Postgres on :5432 — `./scripts/dev-test-unit.sh` starts
+  one when none is up (any checkout's will do: each run makes its own
+  database); CI runs it as a service container.
 - **Fake at the port.** `core/ports.py` defines Protocols; `adapters/memory/`
   implements them. A new external dependency gets a Protocol and a memory
   adapter, not an inline `Mock()`.

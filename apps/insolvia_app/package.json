@@ -40,7 +40,7 @@
     "build": "expo export -p web --clear",
     "web": "expo start --web --port 3000",
     "lint": "eslint .",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "./scripts/typecheck.sh",
     "test": "jest"
   },
   "//dependencies": [
