@@ -33,5 +33,9 @@ COMPOSE_PROJECT_NAME="$(compose_project "$REPO_ROOT" api)"
 export COMPOSE_PROJECT_NAME
 compose_ports_free "$COMPOSE_PROJECT_NAME" 5432 8080 9000 9324 || exit 1
 
+# The shared pool's seeded people, for the in-memory directory (compose file).
+[[ -f "$HOME/.config/insolvia/dev-subjects.json" ]] &&
+  export INSOLVIA_SUBJECTS_FILE="$HOME/.config/insolvia/dev-subjects.json"
+
 cd "$API_DIR"
 exec docker compose up --build "$@"

@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 #
-# Run the API's INTEGRATION tier against THIS MACHINE's dev stack.
+# Run the API's INTEGRATION tier — by default in THIS CHECKOUT's isolated
+# stack (scripts/isolated-stack.sh: its own API, Postgres and S3, nothing
+# published), so several worktrees run it at once; `--dev-stack` runs it
+# against the API scripts/dev-up.sh serves on :8080 instead.
 #
 #   ./services/api/scripts/dev-test-integration.sh              # the whole tier
 #   ./services/api/scripts/dev-test-integration.sh -k documents # pytest args pass through
+#   ./services/api/scripts/dev-test-integration.sh --dev-stack  # against dev-up.sh's API
 #
 # The unit tier (`scripts/dev-test.sh`, a bare `pytest`) runs the API app
 # in-process over memory adapters. This tier does the opposite: it signs in
@@ -48,6 +52,16 @@ API_ENV="$API_DIR/.env"
 DEV_ENV_FILE="$HOME/.config/insolvia/dev.env"
 BASE_URL="${INTEGRATION_API_URL:-http://localhost:8080}"
 
+DEV_STACK=0
+ARGS=()
+for arg in "$@"; do
+  case "$arg" in
+    --dev-stack) DEV_STACK=1 ;;
+    *) ARGS+=("$arg") ;;
+  esac
+done
+set -- "${ARGS[@]+"${ARGS[@]}"}"
+
 die()  { printf '\033[1;31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
 log()  { printf '\033[1;34m[integration]\033[0m %s\n' "$*"; }
 
@@ -80,6 +94,22 @@ fi
        There is no default on purpose — this repo is public. Use the password you
        gave ./scripts/dev-aws-seed.sh for the account in seeds/dev.json (it offers
        to write that file), and make sure that script has run."
+
+# ── The isolated stack (default) ────────────────────────────────────────────
+if [[ "$DEV_STACK" -eq 0 ]]; then
+  export INTEGRATION_AUTH_POOL_ID="$POOL_ID" INTEGRATION_AUTH_CLIENT_ID="$CLIENT_ID" \
+    INTEGRATION_AUTH_PORTAL_CLIENT_ID="$PORTAL_CLIENT_ID" E2E_TEST_USER_PASSWORD
+  # A FULL run (no pytest args) is recorded on the commit as the
+  # `Local integration` status the ruleset requires.
+  post() { [[ ${#ARGS[@]} -eq 0 ]] && "$API_DIR/../../scripts/github-post-status.sh" "Local integration" "$@"; true; }
+  post pending "running in the isolated stack"
+  "$API_DIR/../../scripts/isolated-stack.sh" up || { post error "the isolated stack did not start"; exit 1; }
+  log "running tests/integration in the isolated stack"
+  rc=0
+  "$API_DIR/../../scripts/isolated-stack.sh" compose --profile runner run --rm integration "$@" || rc=$?
+  if [[ "$rc" -eq 0 ]]; then post success "tests/integration passed (isolated stack)"; else post failure "pytest exited $rc"; fi
+  exit "$rc"
+fi
 
 # ── The API has to actually be serving ──────────────────────────────────────
 curl -sf -o /dev/null --max-time 5 "$BASE_URL/health" ||

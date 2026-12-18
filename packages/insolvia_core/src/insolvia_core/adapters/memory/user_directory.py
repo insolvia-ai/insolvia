@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 
 from insolvia_core.errors import ConflictError, NotFoundError
 
@@ -16,10 +17,15 @@ class MemoryUserDirectory:
 
     It sends no invitation, which is the honest local shape: there is no mail
     here. `subjects` is public so a test can read back what a route created.
+
+    `existing` is the accounts the pool already holds (address to subject).
+    The development server passes the shared dev pool's seeded people, so a
+    re-invitation finds them as Cognito would — a conflict, then the login
+    they already have — instead of minting a subject nobody can sign in as.
     """
 
-    def __init__(self) -> None:
-        self.subjects: dict[str, str] = {}
+    def __init__(self, existing: Mapping[str, str] | None = None) -> None:
+        self.subjects: dict[str, str] = dict(existing or {})
         self.confirmed: set[str] = set()
         self.resent: list[str] = []
 

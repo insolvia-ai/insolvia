@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import json
+import os
+from pathlib import Path
+
 from insolvia_core.adapters.aws.document_blobs import S3DocumentBlobStore
 from insolvia_core.adapters.aws.filing_credentials import (
     KmsCredentialSealer,
@@ -231,11 +235,18 @@ if config.auth_issuer_url and config.auth_client_id:
 # inbox is the only way to check the flow locally. Unset, the in-memory
 # directory mints a subject and sends nothing, which is honest: there is no
 # mail here.
+#
+# The in-memory directory is told which accounts the shared dev pool already
+# holds — the address-to-subject file scripts/dev-aws-seed.sh writes, mounted
+# by the compose stacks as INSOLVIA_DIRECTORY_SUBJECTS — so revoking a seeded
+# portal client and inviting them again reuses their login, as Cognito does.
 user_directory: UserDirectory
 if config.auth_user_pool_id:
     user_directory = CognitoUserDirectory(config.auth_user_pool_id)
 else:
-    user_directory = MemoryUserDirectory()
+    subjects_file = os.environ.get("INSOLVIA_DIRECTORY_SUBJECTS", "")
+    known = Path(subjects_file).read_text().strip() if subjects_file else ""
+    user_directory = MemoryUserDirectory(json.loads(known) if known else None)
 
 app = create_app(
     ApiDependencies(
