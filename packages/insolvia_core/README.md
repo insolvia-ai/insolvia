@@ -56,8 +56,9 @@ The API's venv installs this package with everything pinned — set up via
 ../../services/api/.venv/bin/pytest
 ```
 
-The install is not editable: after changing this package, re-run
-`pip install -r requirements.txt` in a consumer before running *its* tests.
+Locally each consumer's venv installs it editable (`scripts/dev-python-venv.sh`,
+run by every setup and test script), so a change here is live in every
+consumer's tests at once. CI and the Docker images install it by path.
 
 CI gate: the `Core package` job in `.github/workflows/core-pr.yml` (ruff,
 mypy `--strict`, pytest), plus every consumer's own suite — `api-pr.yml`

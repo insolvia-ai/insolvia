@@ -29,5 +29,5 @@ fi
 # working directory, not the requirements file. Run from the repo root it
 # fails with "Invalid requirement ... looks like a path" — which is how CI
 # (working-directory: services/<x>) never saw this and a laptop did.
-(cd "$ADMIN_DIR" && "$VENV/bin/pip" install --quiet -r requirements.txt -r requirements-dev.txt)
+"$ADMIN_DIR/../../scripts/dev-python-venv.sh" services/admin
 printf '\033[1;32m[ ok ]\033[0m services/admin venv ready. Gate: ./services/admin/scripts/dev-test.sh\n'

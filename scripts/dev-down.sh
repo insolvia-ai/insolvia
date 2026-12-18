@@ -6,13 +6,16 @@
 #
 # dev-up.sh already tears the system down when Ctrl-C reaches it — its exit
 # trap calls this script. This entry point exists for every time Ctrl-C never
-# gets the chance: the terminal window is gone, the process was killed, or the
-# containers and ports were claimed by a dev-up.sh run from ANOTHER checkout
-# of this repo. All of that state is machine-global, not per-checkout — the
-# ports are fixed (the app's 3000 is a registered Cognito origin) and the
-# compose project names derive from directory basenames, which every checkout
-# shares — so one machine runs one stack, whichever checkout started it, and
-# this script reclaims it from any checkout.
+# gets the chance: the terminal window is gone or the process was killed.
+#
+# It stops THIS checkout's stacks only. Each checkout has its own compose
+# project (scripts/compose-project.sh), so a worktree's dev-down cannot take
+# down another worktree's containers — which matters because dev-up.sh's exit
+# trap runs this, including when its port check fails because another
+# checkout holds the ports. The ports are still machine-global (the app's
+# 3000 is a registered Cognito origin), so one checkout publishes at a time;
+# that port check names the holder and the `docker compose -p <name> down`
+# that frees it.
 #
 # It decides nothing per area: each area's own dev-down.sh knows how to stop
 # its thing (compose containers outlive their `up`; a stray npx grandchild

@@ -28,6 +28,11 @@ else
   stop_container_aws_credentials admin
 fi
 
+. "$REPO_ROOT/scripts/compose-project.sh"
+COMPOSE_PROJECT_NAME="$(compose_project "$REPO_ROOT" admin)"
+export COMPOSE_PROJECT_NAME
+compose_ports_free "$COMPOSE_PROJECT_NAME" 8090 || exit 1
+
 cd "$ADMIN_DIR"
 # exec keeps this PID, which is what the refresh loop watches.
 exec docker compose up --build --force-recreate

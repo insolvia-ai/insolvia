@@ -22,6 +22,7 @@ if [[ ! -x "$VENV/bin/python" ]]; then
   printf '\033[1;33m[warn]\033[0m venv missing — run ./services/admin/scripts/dev-setup.sh first.\n' >&2
   exit 1
 fi
+"$ADMIN_DIR/../../scripts/dev-python-venv.sh" services/admin
 
 cd "$ADMIN_DIR"
 "$VENV/bin/ruff" check .

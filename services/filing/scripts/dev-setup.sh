@@ -76,7 +76,7 @@ else
   # working directory, not the requirements file. Run from the repo root it
   # fails with "Invalid requirement ... looks like a path" — which is how CI
   # (working-directory: services/<x>) never saw this and a laptop did.
-  (cd "$FILING_DIR" && "$VENV/bin/pip" install --quiet -r requirements.txt -r requirements-dev.txt)
+  "$FILING_DIR/../../scripts/dev-python-venv.sh" services/filing
 fi
 
 ok "Filing worker is ready."

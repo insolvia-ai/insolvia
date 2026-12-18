@@ -9,8 +9,9 @@ then ask for `postgres` (a connection to an empty, migrated database) or
 
 Each test session creates its own database on the server, migrates it once,
 and drops it at the end; each test starts from empty tables. The server is
-`TEST_DATABASE_URL`, defaulting to the local Docker Postgres — start it with
-`docker compose -f services/api/docker-compose.yml up -d --wait postgres`.
+`TEST_DATABASE_URL`, defaulting to the local Docker Postgres on :5432, which
+any checkout's stack may serve — `./scripts/dev-test-unit.sh` starts one when
+none is up, and so does `./services/api/scripts/dev-up.sh`.
 CI runs it as a service container with the same credentials.
 """
 
@@ -42,7 +43,7 @@ def postgres_url() -> Iterator[str]:
     except psycopg.OperationalError as error:
         pytest.fail(
             f"No Postgres for store tests ({error}). Start it: "
-            "docker compose -f services/api/docker-compose.yml up -d --wait postgres"
+            "./services/api/scripts/dev-up.sh, or run ./scripts/dev-test-unit.sh"
         )
     with admin:
         admin.execute(

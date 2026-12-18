@@ -247,6 +247,9 @@ ok "AWS development resources are ready; services/api/.env, services/admin/.env,
 # so it picks up the new table name and the freshly exported credentials —
 # container environment variables cannot be changed in place.
 compose_file="$API_DIR/docker-compose.yml"
+. "$REPO_ROOT/scripts/compose-project.sh"
+COMPOSE_PROJECT_NAME="$(compose_project "$REPO_ROOT" api)"
+export COMPOSE_PROJECT_NAME
 if command -v docker >/dev/null 2>&1 &&
   docker compose version >/dev/null 2>&1 &&
   docker compose -f "$compose_file" ps --services --status running 2>/dev/null | grep -qx api; then

@@ -384,7 +384,7 @@ def test_a_pending_answer_can_be_changed_and_withdrawn(as_client: Api, case_id: 
     assert withdrawn["status"] == "withdrawn"
 
 
-def test_the_answer_routes_keep_the_two_principals_apart(admin: Api):
+def test_the_answer_routes_keep_the_two_principals_apart(admin: Api, case_id: str):
     admin.get(f"/v1/portal/cases/{case_id}/answers", expect=401)
     admin.post(
         f"/v1/portal/cases/{case_id}/answers",

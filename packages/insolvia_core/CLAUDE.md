@@ -34,9 +34,11 @@ local-path install. Human docs: [`README.md`](README.md).
   `requirements.txt` pins the exact versions its image resolves. Tool versions
   for this package's own CI come from `services/api/requirements-dev.txt` — one
   pin set, not two.
-- **Consumers install non-editable.** After editing this package, re-run the
-  consumer's `pip install -r requirements.txt` or its tests will run against
-  the stale installed copy.
+- **Consumers install editable locally, non-editable everywhere else.**
+  `scripts/dev-python-venv.sh` makes a local edit here live in every
+  consumer's tests. The Docker images and every consumer's CI job install by
+  path, so a data file missing from `package-data` passes locally and fails
+  only there — add the entry with the file.
 - **A change here rebuilds every consumer.** `api-pr.yml`'s changed-paths and
   `release.yml`'s `api` regex both name this directory; when a new service
   consumes the package, add this path to its PR filter and release regex in the
@@ -49,7 +51,7 @@ local-path install. Human docs: [`README.md`](README.md).
   conditional write, `keyset_after`/`next_key` for cursors), and `testing.py`
   — the pytest plugin every consumer's `tests/conftest.py` loads, giving a
   test `postgres` (a connection to an empty, migrated database). Store tests
-  need the Docker Postgres up: `docker compose -f services/api/docker-compose.yml up -d --wait postgres`.
+  need a Postgres on :5432: `./scripts/dev-test-unit.sh` starts one when none is up.
   The firm stores (`firm_store.py`, `portal_access_store.py`; migrations
   `0001`, `0004`) are here since #621: each row's `item` jsonb is the domain's
   `*_item` shape minus its `PK`/`SK` key attributes. A store test runs the memory twin
