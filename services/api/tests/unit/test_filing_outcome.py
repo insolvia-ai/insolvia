@@ -120,9 +120,9 @@ def test_filed_by_me_files_the_case_with_its_number_and_history(app):
     assert case.case_number == NUMBER + "-ABC"
     assert case.filed_at == "2099-01-14"
     assert case_item(case)["caseNumberKey"] == f"flmb:{NUMBER}"
-    history = app.world.deps.case_store.status_history(CASE_ID)
+    history = app.world.deps.case_store.lifecycle(CASE_ID)
     assert history[-1].to_status == "filed"
-    assert history[-1].changed_by == ATTORNEY
+    assert history[-1].recorded_by == ATTORNEY
     assert history[-1].filing_id == filing.filing_id
     record = response.json()["filing"]
     assert record["resolvable"] is False

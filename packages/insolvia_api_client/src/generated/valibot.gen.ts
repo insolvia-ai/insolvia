@@ -1489,6 +1489,73 @@ export const vLiens = v.object({
 });
 
 /**
+ * LifecycleEvent
+ *
+ * One event in the case's lifecycle (ADR 0027). Which optional fields
+ * are present follows `kind`: a `status` event carries the move and the
+ * chapter (on the first `filed` event, the petition chapter); a
+ * `conversion` carries the two chapters.
+ */
+export const vLifecycleEvent = v.object({
+    chapter: v.nullish(v.picklist([
+        7,
+        11,
+        12,
+        13
+    ])),
+    effectiveOn: v.string(),
+    filingId: v.nullish(v.string()),
+    fromChapter: v.nullish(v.picklist([
+        7,
+        11,
+        12,
+        13
+    ])),
+    fromStatus: v.nullish(v.picklist([
+        'intake',
+        'ready_to_file',
+        'filed',
+        'discharged',
+        'dismissed',
+        'closed'
+    ])),
+    kind: v.picklist([
+        'status',
+        'conversion',
+        'confirmation',
+        'confirmation_denied'
+    ]),
+    provenance: v.picklist([
+        'manual',
+        'filing-worker',
+        'court_notice'
+    ]),
+    recordedAt: v.string(),
+    recordedBy: v.string(),
+    toChapter: v.nullish(v.picklist([
+        7,
+        11,
+        12,
+        13
+    ])),
+    toStatus: v.nullish(v.picklist([
+        'intake',
+        'ready_to_file',
+        'filed',
+        'discharged',
+        'dismissed',
+        'closed'
+    ]))
+});
+
+/**
+ * Lifecycle
+ */
+export const vLifecycle = v.object({
+    events: v.array(vLifecycleEvent)
+});
+
+/**
  * LiquidationAsset
  */
 export const vLiquidationAsset = v.object({
@@ -4077,38 +4144,6 @@ export const vStandards = v.object({
 });
 
 /**
- * StatusChange
- */
-export const vStatusChange = v.object({
-    changedAt: v.string(),
-    changedBy: v.string(),
-    filingId: v.nullish(v.string()),
-    fromStatus: v.picklist([
-        'intake',
-        'ready_to_file',
-        'filed',
-        'discharged',
-        'dismissed',
-        'closed'
-    ]),
-    toStatus: v.picklist([
-        'intake',
-        'ready_to_file',
-        'filed',
-        'discharged',
-        'dismissed',
-        'closed'
-    ])
-});
-
-/**
- * StatusHistory
- */
-export const vStatusHistory = v.object({
-    history: v.array(vStatusChange)
-});
-
-/**
  * StatutoryLimit
  */
 export const vStatutoryLimit = v.object({
@@ -5731,6 +5766,15 @@ export const vLiensRouteV1CasesCaseIdLiensGetPath = v.object({
  */
 export const vLiensRouteV1CasesCaseIdLiensGetResponse = vLiens;
 
+export const vReadLifecycleV1CasesCaseIdLifecycleGetPath = v.object({
+    case_id: v.string()
+});
+
+/**
+ * Successful Response
+ */
+export const vReadLifecycleV1CasesCaseIdLifecycleGetResponse = vLifecycle;
+
 export const vReadMeansTestV1CasesCaseIdMeansTestGetPath = v.object({
     case_id: v.string()
 });
@@ -6338,15 +6382,6 @@ export const vReadStandardsV1CasesCaseIdStandardsGetPath = v.object({
  * Successful Response
  */
 export const vReadStandardsV1CasesCaseIdStandardsGetResponse = vStandards;
-
-export const vReadStatusHistoryV1CasesCaseIdStatusHistoryGetPath = v.object({
-    case_id: v.string()
-});
-
-/**
- * Successful Response
- */
-export const vReadStatusHistoryV1CasesCaseIdStatusHistoryGetResponse = vStatusHistory;
 
 export const vReadCaseSummaryV1CasesCaseIdSummaryGetPath = v.object({
     case_id: v.string()

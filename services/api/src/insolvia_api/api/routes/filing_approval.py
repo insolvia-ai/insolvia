@@ -387,6 +387,7 @@ def resolve_filing_route(
             resolution,
             filing=filing,
             case=case,
+            history=stores.case_store.lifecycle(case.id),
             principal=accessor.subject,
             now=now,
             filings=stores.filings,

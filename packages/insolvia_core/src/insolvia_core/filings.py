@@ -66,7 +66,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Final, Literal, TypeGuard, get_args
 
-from insolvia_core.cases import Case, StatusChange, partition_key
+from insolvia_core.cases import Case, LifecycleEvent, partition_key
 from insolvia_core.errors import ValidationError
 
 FilingState = Literal[
@@ -228,13 +228,13 @@ def frees_case(filing: Filing) -> bool:
 @dataclass(frozen=True)
 class FiledCase:
     """The case half of a write that files it: the case as it will be
-    stored, the status it must still have, and the history row — written in
+    stored, the status it must still have, and the `filed` event — written in
     the same transaction as the filing record (`FilingStore.transition` /
     `resolve`), so the case is `filed` exactly when its filing says so."""
 
     case: Case
     expected_status: str
-    status_change: StatusChange
+    event: LifecycleEvent
 
 
 # ── Item shapes (one owner: both stores use these) ──────────────

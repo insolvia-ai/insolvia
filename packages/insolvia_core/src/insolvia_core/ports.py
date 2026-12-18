@@ -22,7 +22,7 @@ from insolvia_core.cases import (
     CaseAssignment,
     CasePage,
     ClientCase,
-    StatusChange,
+    LifecycleEvent,
 )
 from insolvia_core.debtors import Debtor, LinkOutcome, RepointOutcome
 from insolvia_core.document_requests import DocumentChecklist, DocumentRequest
@@ -525,7 +525,7 @@ class CaseStore(Protocol):
         case: Case,
         *,
         expected_status: str | None = None,
-        status_change: StatusChange | None = None,
+        event: LifecycleEvent | None = None,
     ) -> Case | None:
         """Write `case` back, but only if it still belongs to `case.firm_id`.
 
@@ -539,9 +539,9 @@ class CaseStore(Protocol):
         move that no longer describes the case. When the stored status
         differs, nothing is written and this raises `ConflictError`.
 
-        `status_change`, when given, is the history row for this write, and
-        is written in the SAME transaction: the history and the record can
-        never disagree.
+        `event`, when given, is the lifecycle event for this write
+        (`cases.lifecycle_event`, ADR 0027), and is written in the SAME
+        transaction: the history and the record can never disagree.
 
         NO ASSIGNMENT CHECK HERE, deliberately: the route has already resolved
         the case through `get`, which applied the whole rule. Re-deriving
@@ -550,8 +550,8 @@ class CaseStore(Protocol):
         """
         ...
 
-    def status_history(self, case_id: str) -> tuple[StatusChange, ...]:
-        """Every lifecycle move of one case, oldest first. Case-scoped and
+    def lifecycle(self, case_id: str) -> tuple[LifecycleEvent, ...]:
+        """Every lifecycle event of one case, oldest first (ADR 0027). Case-scoped and
         takes no accessor — `assignees`' rule: the one caller resolved the
         case through `get` first."""
         ...

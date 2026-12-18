@@ -85,7 +85,7 @@ import {
   vReadPlanCalculationV1CasesCaseIdPlanCalculationGetResponse,
   vReadQuestionnaireV1FirmQuestionnaireGetResponse,
   vReadStandardsV1CasesCaseIdStandardsGetResponse,
-  vReadStatusHistoryV1CasesCaseIdStatusHistoryGetResponse,
+  vReadLifecycleV1CasesCaseIdLifecycleGetResponse,
   vReplaceNoteV1CasesCaseIdNotesNoteIdPutResponse,
   vResetQuestionnaireV1FirmQuestionnaireDeleteResponse,
   vResolveFilingRouteV1CasesCaseIdFilingsFilingIdResolutionPostResponse,
@@ -144,7 +144,7 @@ import type {
   CaseLiens,
   CaseMeansTest,
   CaseStandards,
-  CaseStatusChange,
+  CaseLifecycleEvent,
   CaseSummary,
   ExemptionAnalysis,
   PlanCalculation,
@@ -2890,21 +2890,21 @@ export class InsolviaApiClient {
   }
 
   /**
-   * `GET /v1/cases/{caseId}/status-history` — every lifecycle move of the
-   * case, oldest first (issue #355). A 404 is {@link getCase}'s 404.
+   * `GET /v1/cases/{caseId}/lifecycle` — every event in the case's lifecycle
+   * history, oldest first (ADR 0027). A 404 is {@link getCase}'s 404.
    */
-  async listCaseStatusHistory(caseId: string): Promise<readonly CaseStatusChange[]> {
+  async listCaseLifecycle(caseId: string): Promise<readonly CaseLifecycleEvent[]> {
     const headers = await this.#protectedHeaders();
     const response = await this.#fetch(
-      `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/status-history`,
+      `${this.#baseUrl}/v1/cases/${encodeURIComponent(caseId)}/lifecycle`,
       { method: 'GET', headers },
     );
     const decoded = await decodeExpected(
       response,
       200,
-      vReadStatusHistoryV1CasesCaseIdStatusHistoryGetResponse,
+      vReadLifecycleV1CasesCaseIdLifecycleGetResponse,
     );
-    return decoded.history;
+    return decoded.events;
   }
 
   /**

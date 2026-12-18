@@ -18,20 +18,24 @@ from insolvia_core.cases import (
     STATUSES,
     TRANSITIONS,
     Case,
+    ChapterPeriod,
+    LifecycleEvent,
     apply_changes,
     case_from_item,
     case_item,
     case_json,
+    chapter_periods,
     create_case,
     deletion_refusal,
     is_filed,
+    lifecycle_event,
+    lifecycle_event_from_item,
+    lifecycle_event_item,
     mark_deleted,
     parse_case_creation,
     parse_case_update,
+    petition_chapter,
     set_archived,
-    status_change,
-    status_change_from_item,
-    status_change_item,
 )
 from insolvia_core.creditors import CREDITOR, CreditorBody
 from insolvia_core.debtors import Debtor
@@ -205,25 +209,116 @@ def test_filed_means_on_the_docket_whatever_happened_since(status):
 # ── The history ────────────────────────────────────────────────────
 
 
-def test_a_move_writes_a_history_row_and_an_edit_does_not():
+def test_a_move_writes_an_event_and_an_edit_does_not():
     before = a_case()
     ready = moved(before, {"status": "ready_to_file"})
-    change = status_change(before, ready, changed_by=ALICE)
-    assert change is not None
-    assert (change.from_status, change.to_status) == ("intake", "ready_to_file")
-    assert change.changed_at == ready.updated_at
-    assert status_change(ready, moved(ready, {"judge": "X"}), changed_by=ALICE) is None
+    event = lifecycle_event(before, ready, history=(), recorded_by=ALICE)
+    assert event is not None
+    assert (event.kind, event.provenance) == ("status", "manual")
+    assert (event.from_status, event.to_status) == ("intake", "ready_to_file")
+    assert event.recorded_at == ready.updated_at
+    assert event.effective_on == ready.updated_at[:10]
+    assert event.chapter == before.chapter
+    edit = moved(ready, {"judge": "X"})
+    assert lifecycle_event(ready, edit, history=(), recorded_by=ALICE) is None
 
 
-def test_the_history_row_round_trips():
-    before = a_case()
-    change = status_change(
-        before, moved(before, {"status": "ready_to_file"}), changed_by=ALICE
+def _filed(before: Case, filed_at: str = "2026-03-02") -> tuple[Case, LifecycleEvent]:
+    after = moved(
+        before, {"status": "filed", "filed_at": filed_at, "case_number": "8:26-bk-1"}
     )
-    assert change is not None
-    assert status_change_from_item(status_change_item(change)) == change
+    event = lifecycle_event(before, after, history=(), recorded_by=ALICE)
+    assert event is not None
+    return after, event
+
+
+def test_the_filed_event_carries_the_petition_date_and_chapter():
+    case, event = _filed(a_case())
+    assert event.effective_on == "2026-03-02"
+    assert petition_chapter([event]) == case.chapter
+    assert chapter_periods([event]) == (ChapterPeriod(case.chapter, "2026-03-02"),)
+
+
+def test_an_event_is_recorded_after_the_latest_one():
+    case, event = _filed(a_case())
+    dismissed = replace(
+        moved(case, {"status": "dismissed"}), updated_at=event.recorded_at
+    )
+    with pytest.raises(ConflictError):
+        lifecycle_event(case, dismissed, history=[event], recorded_by=ALICE)
+
+
+def test_after_filing_an_event_takes_effect_no_earlier_than_the_petition():
+    # Filed with a petition date after the day the dismissal is recorded.
+    case, event = _filed(a_case(), filed_at="2999-01-01")
+    with pytest.raises(FieldValidationError):
+        lifecycle_event(
+            case,
+            moved(case, {"status": "dismissed"}),
+            history=[event],
+            recorded_by=ALICE,
+        )
+
+
+def test_periods_are_derived_from_the_petition_and_each_conversion():
+    def event(kind: str, on: str, **more: object) -> LifecycleEvent:
+        return LifecycleEvent(
+            case_id="c",
+            kind=kind,
+            effective_on=on,
+            recorded_at=f"{on}T00:00:00Z",
+            recorded_by=ALICE,
+            provenance="manual",
+            **more,  # type: ignore[arg-type]
+        )
+
+    history = [
+        event(
+            "status",
+            "2026-01-05",
+            from_status="intake",
+            to_status="ready_to_file",
+            chapter=7,
+        ),
+        event(
+            "status",
+            "2026-02-01",
+            from_status="ready_to_file",
+            to_status="filed",
+            chapter=13,
+        ),
+        event("conversion", "2026-06-10", from_chapter=13, to_chapter=7),
+        event(
+            "status",
+            "2026-08-01",
+            from_status="filed",
+            to_status="discharged",
+            chapter=7,
+        ),
+    ]
+    assert petition_chapter(history) == 13
+    assert chapter_periods(history) == (
+        ChapterPeriod(13, "2026-02-01", "2026-06-10"),
+        ChapterPeriod(7, "2026-06-10"),
+    )
+    assert chapter_periods(history[:1]) == ()
+    assert petition_chapter(history[:1]) is None
+
+
+def test_the_event_round_trips():
+    before = a_case()
+    event = lifecycle_event(
+        before,
+        moved(before, {"status": "ready_to_file"}),
+        history=(),
+        recorded_by=ALICE,
+    )
+    assert event is not None
+    item = lifecycle_event_item(event)
+    assert item["SK"] == f"LIFECYCLE#{event.recorded_at}"
+    assert lifecycle_event_from_item(item) == event
     with pytest.raises(ValidationError):
-        status_change_from_item({"caseId": "x"})
+        lifecycle_event_from_item({"caseId": "x"})
 
 
 # ── The stored shape ───────────────────────────────────────────────
@@ -336,9 +431,9 @@ def test_the_store_keeps_the_history_with_the_write(store):
     store.update(
         after,
         expected_status="intake",
-        status_change=status_change(case, after, changed_by=ALICE),
+        event=lifecycle_event(case, after, history=(), recorded_by=ALICE),
     )
-    assert [c.to_status for c in store.status_history(case.id)] == ["ready_to_file"]
+    assert [e.to_status for e in store.lifecycle(case.id)] == ["ready_to_file"]
 
 
 # ── Copy case ──────────────────────────────────────────────────────

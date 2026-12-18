@@ -37,7 +37,7 @@ CASE_TABLES: Final = (
     "filings",
     "tax_ids",
     "case_assignments",
-    "case_status_changes",
+    "lifecycle_events",
     "debtors",
     "case_entities",
     "candidates",

@@ -17,7 +17,7 @@ import base64
 import binascii
 import json
 import uuid
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from dataclasses import field as dataclass_field
 from datetime import UTC, datetime
@@ -282,29 +282,70 @@ class Case:
         return self.deleted_at is not None
 
 
-@dataclass(frozen=True)
-class StatusChange:
-    """One move of a case through its lifecycle — who, when, from what to
-    what (#355: "status changes recorded with who and when").
+# THE LIFECYCLE HISTORY (ADR 0027): one ordered series of events per case.
+# Only `status` events are written today; `conversion` and the two
+# confirmation kinds arrive with ADR 0027 row 3, and the period reader
+# below already reads conversions.
+STATUS_EVENT = "status"
+CONVERSION_EVENT = "conversion"
+LIFECYCLE_KINDS = (
+    STATUS_EVENT,
+    CONVERSION_EVENT,
+    "confirmation",
+    "confirmation_denied",
+)
 
-    An item in the CASE's partition, written in the same transaction as the
-    case record it describes (`CaseStore.update`), so the history cannot
-    disagree with the status: a change that landed has its row, and a row
-    exists only for a change that landed.
+# Where an event came from: a person (web or MCP), the filing worker's own
+# `filed` (ADR 0024), or an accepted court-notice candidate (#369, later).
+MANUAL = "manual"
+FILING_WORKER = "filing-worker"
+COURT_NOTICE = "court_notice"
+PROVENANCES = (MANUAL, FILING_WORKER, COURT_NOTICE)
+
+
+@dataclass(frozen=True)
+class LifecycleEvent:
+    """One event in a case's lifecycle history (ADR 0027).
+
+    Written in the same transaction as the case record it describes
+    (`CaseStore.update`, `FilingStore.transition`/`resolve`), so the history
+    cannot disagree with the case's `status` and `chapter`: an event that
+    landed has its move, and a move that landed has its event.
+
+    Two dates: `effective_on` is the court's (a plain `YYYY-MM-DD`, never an
+    instant), `recorded_at`/`recorded_by` are Insolvia's.
     """
 
     case_id: str
-    changed_at: str
-    changed_by: str
-    from_status: str
-    to_status: str
+    kind: str
+    effective_on: str
+    recorded_at: str
+    recorded_by: str
+    provenance: str
+    # status: the move, and the chapter the case was in when it moved — on
+    # the first `filed` event that is the PETITION CHAPTER.
+    from_status: str | None = None
+    to_status: str | None = None
+    chapter: int | None = None
     # The electronic filing that made this move (ADR 0024 PR 8) — the filing
-    # worker's `filed`, or the attorney's resolution of a hand-back. None on
-    # every move a person made through PATCH.
+    # worker's `filed`, or the attorney's resolution of a hand-back.
     filing_id: str | None = None
+    # conversion (ADR 0027 row 3).
+    from_chapter: int | None = None
+    to_chapter: int | None = None
 
 
-# Who `changed_by` names when the filing worker moved the case: it has no
+@dataclass(frozen=True)
+class ChapterPeriod:
+    """The case was in `chapter` from `start` until `end` (None: still is).
+    Derived from the events, never stored (ADR 0027)."""
+
+    chapter: int
+    start: str
+    end: str | None = None
+
+
+# Who `recorded_by` names when the filing worker moved the case: it has no
 # person's subject, and inventing one would put a machine where the history
 # promises a who. The filing id beside it says which filing.
 FILING_WORKER_ACTOR = "filing-worker"
@@ -790,20 +831,61 @@ def apply_changes(case: Case, changes: CaseChanges) -> Case:
     return replace(case, updated_at=_timestamp(), **updates)
 
 
-def status_change(
-    before: Case, after: Case, *, changed_by: str, filing_id: str | None = None
-) -> StatusChange | None:
-    """The history row for a write that moved `before` to `after`, or None
-    when the status did not move. Stamped with the
-    case's own `updated_at`, so the row and the record agree on when."""
+def lifecycle_event(
+    before: Case,
+    after: Case,
+    *,
+    history: Sequence[LifecycleEvent],
+    recorded_by: str,
+    provenance: str = MANUAL,
+    filing_id: str | None = None,
+) -> LifecycleEvent | None:
+    """THE ONE WRITER of the lifecycle history (ADR 0027): the event for a
+    write that moved `before` to `after`, or None when nothing the history
+    records moved. The caller stores it with `after` in one transaction.
+
+    `history` is the case's events as read (oldest first). This owns:
+    - the ordering: an event is recorded after the case's latest one;
+    - the date checks: from the petition on, an event takes effect no
+      earlier than the petition date or the case's previous event.
+
+    A status move takes effect on the petition date when it files the case,
+    otherwise on the day it is recorded. A chapter edit before filing is a
+    preparation choice and records nothing; after filing it is a conversion
+    (row 3), which is refused before this is reached.
+    """
     if before.status == after.status:
         return None
-    return StatusChange(
+    recorded_at = after.updated_at
+    entering = not is_filed(before.status) and is_filed(after.status)
+    # shortcut: a move whose court date we are not told takes the UTC date it
+    # was recorded (an evening move in the US reads as the next day); take
+    # the court's date from the request when row 3 adds dated moves.
+    effective_on = after.filed_at if entering and after.filed_at else recorded_at[:10]
+    latest = history[-1] if history else None
+    if latest is not None and latest.recorded_at >= recorded_at:
+        raise ConflictError("The case's history moved on — reload it and try again.")
+    if is_filed(before.status):
+        floors = [before.filed_at] if before.filed_at else []
+        if latest is not None and is_filed(latest.to_status or FILED):
+            floors.append(latest.effective_on)
+        if any(effective_on < floor for floor in floors):
+            raise FieldValidationError(
+                {
+                    "status": "This takes effect before the case's petition"
+                    " or its previous event."
+                }
+            )
+    return LifecycleEvent(
         case_id=after.id,
-        changed_at=after.updated_at,
-        changed_by=changed_by,
+        kind=STATUS_EVENT,
+        effective_on=effective_on,
+        recorded_at=recorded_at,
+        recorded_by=recorded_by,
+        provenance=provenance,
         from_status=before.status,
         to_status=after.status,
+        chapter=after.chapter,
         filing_id=filing_id,
     )
 
@@ -813,15 +895,16 @@ def file_case(
     *,
     case_number: str,
     filed_at: str,
-    changed_by: str,
+    history: Sequence[LifecycleEvent],
+    recorded_by: str,
+    provenance: str,
     filing_id: str,
-) -> tuple[Case, StatusChange]:
+) -> tuple[Case, LifecycleEvent]:
     """The case moved to `filed` by an electronic filing (ADR 0024 PR 8):
-    the court's case number and the petition date, and the history row that
-    says which filing did it — the lifecycle's own rules, through
-    `apply_changes`, so this is the same move a person's PATCH would make
-    and is refused where theirs would be (a case already filed, a closed
-    one...: ConflictError).
+    the court's case number and the petition date, and the `filed` event
+    that says which filing did it — the lifecycle's own rules, through
+    `apply_changes` and `lifecycle_event`, so this is the same move a
+    person's PATCH would make and is refused where theirs would be.
 
     The CALLER checks `is_filed` first and does not call this on a case
     that is already filed — the filing's outcome is then recorded on the
@@ -843,9 +926,16 @@ def file_case(
             texts={"case_number": case_number.strip()},
         ),
     )
-    change = status_change(case, after, changed_by=changed_by, filing_id=filing_id)
-    assert change is not None  # the status moved: not filed -> filed
-    return after, change
+    event = lifecycle_event(
+        case,
+        after,
+        history=history,
+        recorded_by=recorded_by,
+        provenance=provenance,
+        filing_id=filing_id,
+    )
+    assert event is not None  # the status moved: not filed -> filed
+    return after, event
 
 
 def parse_archive(payload: Mapping[str, object]) -> bool:
@@ -1193,57 +1283,111 @@ def case_json(case: Case) -> dict[str, object]:
     return body
 
 
-def status_sort_key(changed_at: str) -> str:
-    return f"STATUS#{changed_at}"
+def lifecycle_sort_key(recorded_at: str) -> str:
+    return f"LIFECYCLE#{recorded_at}"
 
 
-def status_change_item(change: StatusChange) -> dict[str, object]:
-    """The stored shape of one lifecycle move.
-
-    PK  CASE#<case_id>          the case's own partition, so a begins_with
-    SK  STATUS#<changedAt>      query returns the history oldest first
-
-    No index keys: nothing lists status changes across cases."""
-    item: dict[str, object] = {
-        "PK": partition_key(change.case_id),
-        "SK": status_sort_key(change.changed_at),
-        "caseId": change.case_id,
-        "changedAt": change.changed_at,
-        "changedBy": change.changed_by,
-        "fromStatus": change.from_status,
-        "toStatus": change.to_status,
-    }
-    if change.filing_id is not None:
-        item["filingId"] = change.filing_id
-    return item
+_EVENT_OPTIONAL = (
+    ("fromStatus", "from_status"),
+    ("toStatus", "to_status"),
+    ("chapter", "chapter"),
+    ("filingId", "filing_id"),
+    ("fromChapter", "from_chapter"),
+    ("toChapter", "to_chapter"),
+)
 
 
-def status_change_from_item(item: Mapping[str, object]) -> StatusChange:
-    try:
-        return StatusChange(
-            case_id=str(item["caseId"]),
-            changed_at=str(item["changedAt"]),
-            changed_by=str(item["changedBy"]),
-            from_status=str(item["fromStatus"]),
-            to_status=str(item["toStatus"]),
-            filing_id=(
-                str(item["filingId"]) if item.get("filingId") is not None else None
-            ),
-        )
-    except KeyError as error:
-        raise ValidationError(f"stored status change is malformed: {error}") from error
-
-
-def status_change_json(change: StatusChange) -> dict[str, object]:
+def lifecycle_event_json(event: LifecycleEvent) -> dict[str, object]:
+    """The wire shape, and the stored one without its keys."""
     body: dict[str, object] = {
-        "changedAt": change.changed_at,
-        "changedBy": change.changed_by,
-        "fromStatus": change.from_status,
-        "toStatus": change.to_status,
+        "kind": event.kind,
+        "effectiveOn": event.effective_on,
+        "recordedAt": event.recorded_at,
+        "recordedBy": event.recorded_by,
+        "provenance": event.provenance,
     }
-    if change.filing_id is not None:
-        body["filingId"] = change.filing_id
+    for name, attribute in _EVENT_OPTIONAL:
+        value = getattr(event, attribute)
+        if value is not None:
+            body[name] = value
     return body
+
+
+def lifecycle_event_item(event: LifecycleEvent) -> dict[str, object]:
+    """The stored shape of one lifecycle event (ADR 0027).
+
+    PK  CASE#<case_id>               the case's own partition, oldest first
+    SK  LIFECYCLE#<recordedAt>
+    """
+    return {
+        "PK": partition_key(event.case_id),
+        "SK": lifecycle_sort_key(event.recorded_at),
+        "caseId": event.case_id,
+        **lifecycle_event_json(event),
+    }
+
+
+def lifecycle_event_from_item(item: Mapping[str, object]) -> LifecycleEvent:
+    try:
+        optional: dict[str, object] = {
+            attribute: item.get(name) for name, attribute in _EVENT_OPTIONAL
+        }
+        for attribute in ("chapter", "from_chapter", "to_chapter"):
+            value = optional[attribute]
+            optional[attribute] = None if value is None else int(str(value))
+        for attribute in ("from_status", "to_status", "filing_id"):
+            value = optional[attribute]
+            optional[attribute] = None if value is None else str(value)
+        kind = str(item["kind"])
+        provenance = str(item["provenance"])
+        if kind not in LIFECYCLE_KINDS or provenance not in PROVENANCES:
+            raise ValidationError(
+                f"stored lifecycle event is malformed: {kind}/{provenance}"
+            )
+        return LifecycleEvent(
+            case_id=str(item["caseId"]),
+            kind=kind,
+            effective_on=str(item["effectiveOn"]),
+            recorded_at=str(item["recordedAt"]),
+            recorded_by=str(item["recordedBy"]),
+            provenance=provenance,
+            **optional,  # type: ignore[arg-type]
+        )
+    except (KeyError, ValueError) as error:
+        raise ValidationError(
+            f"stored lifecycle event is malformed: {error}"
+        ) from error
+
+
+def petition_chapter(history: Sequence[LifecycleEvent]) -> int | None:
+    """The chapter the case was filed under: the chapter on its first
+    `filed` event. None before filing. It never changes."""
+    for event in history:
+        if event.kind == STATUS_EVENT and event.to_status == FILED:
+            return event.chapter
+    return None
+
+
+def chapter_periods(history: Sequence[LifecycleEvent]) -> tuple[ChapterPeriod, ...]:
+    """Which chapter, from when to when — derived from the events, oldest
+    first. The first period opens on the petition (the first `filed`
+    event); each conversion closes the open period and opens the next.
+    Dismissal, discharge and closing end no period: only a conversion
+    changes the chapter. Before filing there are none — the chapter is a
+    preparation choice until then (ADR 0027)."""
+    periods: list[ChapterPeriod] = []
+    for event in history:
+        if not periods:
+            if (
+                event.kind == STATUS_EVENT
+                and event.to_status == FILED
+                and event.chapter
+            ):
+                periods.append(ChapterPeriod(event.chapter, event.effective_on))
+        elif event.kind == CONVERSION_EVENT and event.to_chapter is not None:
+            periods[-1] = replace(periods[-1], end=event.effective_on)
+            periods.append(ChapterPeriod(event.to_chapter, event.effective_on))
+    return tuple(periods)
 
 
 def parse_list_limit(raw: str | None) -> int:

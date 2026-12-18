@@ -83,14 +83,14 @@ class MemoryFilingStore:
             if filed_case is not None:
                 cases = self.case_store
                 current = cases.cases.get(filed_case.case.id)
-                change = filed_case.status_change
+                event = filed_case.event
                 if (
                     current is None
                     or current.deleted
                     or current.firm_id != filed_case.case.firm_id
                     or current.status != filed_case.expected_status
                     or any(
-                        row.changed_at == change.changed_at
+                        row.recorded_at == event.recorded_at
                         for row in cases.history.get(current.id, ())
                     )
                 ):
@@ -105,7 +105,7 @@ class MemoryFilingStore:
                     case_number=filed.case_number,
                     updated_at=filed.updated_at,
                 )
-                cases.history.setdefault(current.id, []).append(change)
+                cases.history.setdefault(current.id, []).append(event)
             self._items[key] = filing_item(filing)
             return True
 

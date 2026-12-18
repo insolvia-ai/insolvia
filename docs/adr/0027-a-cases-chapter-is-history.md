@@ -1,8 +1,8 @@
 # ADR 0027 — A case's chapter is history, not an attribute
 
 - **Status:** Accepted 2026-10-25 ([#488](https://github.com/insolvia-ai/insolvia/issues/488)),
-  decided with the maintainer in that ticket's grilling. Not built: the
-  build breakdown below is the work. **Lands before
+  decided with the maintainer in that ticket's grilling. Row 2 (the
+  lifecycle history) is built (#506); rows 1 and 3 are not. **Lands before
   [first real data](../../GLOSSARY.md)**: it changes a key, which after
   that moment is a migration rather than a reseed (the test in
   [#476](https://github.com/insolvia-ai/insolvia/issues/476)).

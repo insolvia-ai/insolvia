@@ -60,14 +60,14 @@ state it was read in and having none (`FilingStore.resolve`).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Final
 
 from insolvia_core.access_log import record_access
 from insolvia_core.case_numbers import case_number_key, parse_case_number
-from insolvia_core.cases import file_case, is_filed
+from insolvia_core.cases import MANUAL, LifecycleEvent, file_case, is_filed
 from insolvia_core.documents import STATUS_STORED
 from insolvia_core.errors import (
     ConflictError,
@@ -201,6 +201,7 @@ def resolve_filing(
     *,
     filing: Filing,
     case: Case,
+    history: Sequence[LifecycleEvent],
     principal: str,
     now: float,
     filings: FilingStore,
@@ -320,16 +321,16 @@ def resolve_filing(
     if request.outcome == "filed" and not is_filed(case.status):
         assert request.case_number is not None
         assert request.filed_at is not None
-        after, change = file_case(
+        after, event = file_case(
             case,
             case_number=request.case_number,
             filed_at=request.filed_at,
-            changed_by=principal,
+            history=history,
+            recorded_by=principal,
+            provenance=MANUAL,
             filing_id=filing.filing_id,
         )
-        filed_case = FiledCase(
-            case=after, expected_status=case.status, status_change=change
-        )
+        filed_case = FiledCase(case=after, expected_status=case.status, event=event)
     if not filings.resolve(
         resolved, expected_state=filing.state, filed_case=filed_case
     ):

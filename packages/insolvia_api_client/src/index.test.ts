@@ -5883,29 +5883,51 @@ describe('the case lifecycle (issue #355)', () => {
     expect(stub.lastRequest().url).toBe(`${BASE_URL}/v1/cases`);
   });
 
-  test('GETs the status history oldest first, stages only where present', async () => {
-    const history = [
+  test('GETs the lifecycle oldest first, optional fields only where present', async () => {
+    const events = [
       {
-        changedAt: '2026-08-01T10:00:00.000000Z',
-        changedBy: SUBJECT,
+        kind: 'status',
+        effectiveOn: '2026-08-01',
+        recordedAt: '2026-08-01T10:00:00.000000Z',
+        recordedBy: SUBJECT,
+        provenance: 'manual',
         fromStatus: 'intake',
         toStatus: 'ready_to_file',
+        chapter: 7,
       },
       {
-        // The filing worker's move (ADR 0024 PR 8): no person, a filing id.
-        changedAt: '2026-09-01T10:00:00.000000Z',
-        changedBy: 'filing-worker',
+        // The filing worker's `filed` (ADR 0024 PR 8): no person, a filing
+        // id, the petition date and the petition chapter (ADR 0027).
+        kind: 'status',
+        effectiveOn: '2026-08-28',
+        recordedAt: '2026-09-01T10:00:00.000000Z',
+        recordedBy: 'filing-worker',
+        provenance: 'filing-worker',
         fromStatus: 'ready_to_file',
         toStatus: 'filed',
+        chapter: 7,
         filingId: 'f0000000-0000-4000-8000-000000000001',
       },
     ];
-    const stub = stubFetch(() => jsonResponse({ history }, 200));
+    const stub = stubFetch(() => jsonResponse({ events }, 200));
 
-    const changes = await lifecycleClient(stub).listCaseStatusHistory(CASE_ID);
+    const decoded = await lifecycleClient(stub).listCaseLifecycle(CASE_ID);
 
-    expect(stub.lastRequest().url).toBe(`${BASE_URL}/v1/cases/${CASE_ID}/status-history`);
-    expect(changes).toEqual(history);
+    expect(stub.lastRequest().url).toBe(`${BASE_URL}/v1/cases/${CASE_ID}/lifecycle`);
+    expect(decoded).toEqual(events);
+  });
+
+  test('refuses a lifecycle event of a kind the API never sends', async () => {
+    const event = {
+      kind: 'reopened',
+      effectiveOn: '2026-08-01',
+      recordedAt: '2026-08-01T10:00:00.000000Z',
+      recordedBy: SUBJECT,
+      provenance: 'manual',
+    };
+    const stub = stubFetch(() => jsonResponse({ events: [event] }, 200));
+
+    await expect(lifecycleClient(stub).listCaseLifecycle(CASE_ID)).rejects.toThrow();
   });
 
   test('PUTs {archived} to archive or restore, and maps the Case', async () => {

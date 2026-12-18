@@ -305,6 +305,18 @@ export const CANDIDATE_STATUSES = [
   'withdrawn',
 ] as const;
 
+/** The kinds of event in a case's lifecycle history (ADR 0027,
+ * `insolvia_core.cases.LIFECYCLE_KINDS`). Only `status` is written today. */
+export const LIFECYCLE_EVENT_KINDS = [
+  'status',
+  'conversion',
+  'confirmation',
+  'confirmation_denied',
+] as const;
+
+/** Where a lifecycle event came from (`insolvia_core.cases.PROVENANCES`). */
+export const LIFECYCLE_PROVENANCES = ['manual', 'filing-worker', 'court_notice'] as const;
+
 /** `Schema.field` in the spec → the values that field may take. An array
  * field takes the set for its items; a nullable one keeps its `null`. */
 export const SPEC_ENUMS: Readonly<Record<string, readonly (string | number)[]>> = {
@@ -353,12 +365,17 @@ export const SPEC_ENUMS: Readonly<Record<string, readonly (string | number)[]>> 
   'PortalDocumentRequest.status': DOCUMENT_REQUEST_STATUSES,
   'PortalSection.id': QUESTIONNAIRE_SECTION_IDS,
   'PresumptionExemptions.applied': PRESUMPTION_EXEMPTIONS,
+  'LifecycleEvent.chapter': CASE_CHAPTERS,
+  'LifecycleEvent.fromChapter': CASE_CHAPTERS,
+  'LifecycleEvent.fromStatus': CASE_STATUSES,
+  'LifecycleEvent.kind': LIFECYCLE_EVENT_KINDS,
+  'LifecycleEvent.provenance': LIFECYCLE_PROVENANCES,
+  'LifecycleEvent.toChapter': CASE_CHAPTERS,
+  'LifecycleEvent.toStatus': CASE_STATUSES,
   'ProvenanceEntry.source': PROVENANCE_SOURCES,
   'QuestionnaireSection.id': QUESTIONNAIRE_SECTION_IDS,
   'ReviewQuestion.filingRole': CLIENT_ROLES,
   'ReviewQuestion.sectionId': QUESTIONNAIRE_SECTION_IDS,
-  'StatusChange.fromStatus': CASE_STATUSES,
-  'StatusChange.toStatus': CASE_STATUSES,
   'TaxIdView.kind': TAX_ID_KINDS,
   'Venue.basis': VENUE_BASES,
 };

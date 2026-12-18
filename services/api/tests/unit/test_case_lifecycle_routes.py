@@ -174,13 +174,20 @@ def test_a_case_moves_from_intake_to_filed_with_its_docket_facts(client):
     assert (filed["filedAt"], filed["meeting341At"]) == ("2026-09-01", "2026-10-05")
 
     history = client.get(
-        f"/v1/cases/{case['id']}/status-history", headers=auth(ALICE)
-    ).json()["history"]
+        f"/v1/cases/{case['id']}/lifecycle", headers=auth(ALICE)
+    ).json()["events"]
     assert [(h["fromStatus"], h["toStatus"]) for h in history] == [
         ("intake", "ready_to_file"),
         ("ready_to_file", "filed"),
     ]
-    assert all(h["changedBy"] == ALICE for h in history)
+    assert all(h["recordedBy"] == ALICE for h in history)
+    assert all((h["kind"], h["provenance"]) == ("status", "manual") for h in history)
+    # The `filed` event takes effect on the petition date and carries the
+    # petition chapter (ADR 0027).
+    assert (history[1]["effectiveOn"], history[1]["chapter"]) == (
+        "2026-09-01",
+        case["chapter"],
+    )
 
 
 def test_filing_without_the_case_number_is_refused_naming_it(client):
@@ -197,12 +204,10 @@ def test_a_filed_case_cannot_be_moved_back_into_preparation(client):
     assert response.status_code == 409
 
 
-def test_a_status_history_is_as_private_as_its_case(client):
+def test_a_lifecycle_is_as_private_as_its_case(client):
     case, _ = open_case(client)
     assert (
-        client.get(
-            f"/v1/cases/{case['id']}/status-history", headers=auth(CAROL)
-        ).status_code
+        client.get(f"/v1/cases/{case['id']}/lifecycle", headers=auth(CAROL)).status_code
         == 404
     )
 
@@ -371,7 +376,7 @@ def test_an_admin_deletes_an_unfiled_case_and_it_is_gone_from_every_read(
     for path in (
         f"/v1/cases/{case['id']}",
         f"/v1/cases/{case['id']}/debtors",
-        f"/v1/cases/{case['id']}/status-history",
+        f"/v1/cases/{case['id']}/lifecycle",
     ):
         assert client.get(path, headers=auth(ALICE)).status_code == 404
     assert case["id"] not in listed(client)

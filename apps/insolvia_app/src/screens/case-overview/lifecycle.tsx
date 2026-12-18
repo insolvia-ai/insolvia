@@ -9,7 +9,7 @@ import {
 import type {
   Case,
   CaseStatus,
-  CaseStatusChange,
+  CaseLifecycleEvent,
   Document,
   FirmColleague,
   UpdateCaseChanges,
@@ -107,7 +107,7 @@ export function useLifecycle(colleagues: readonly FirmColleague[]) {
 
   const [docket, setDocket] = useState<Docket>(() => docketOf(matter));
   const [filedOn, setFiledOn] = useState(matter.filedAt ?? '');
-  const [history, setHistory] = useState<readonly CaseStatusChange[] | null>(null);
+  const [history, setHistory] = useState<readonly CaseLifecycleEvent[] | null>(null);
   const [receipts, setReceipts] = useState<readonly Document[]>([]);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const [status, setStatus] = useState('');
@@ -124,7 +124,7 @@ export function useLifecycle(colleagues: readonly FirmColleague[]) {
 
   const loadHistory = useCallback(async () => {
     try {
-      const result = await call((client) => client.listCaseStatusHistory(caseId));
+      const result = await call((client) => client.listCaseLifecycle(caseId));
       if (result.ok) setHistory(result.value);
     } catch {
       setHistory([]);
@@ -504,7 +504,7 @@ export function DocketFields({ life }: { life: Lifecycle }) {
   );
 }
 
-/** Each status move, as one line of the activity feed. */
+/** Each lifecycle event, as one line of the activity feed. */
 export function HistoryActivity({ life }: { life: Lifecycle }) {
   const theme = useTheme();
   if (life.history === null) {
@@ -521,11 +521,11 @@ export function HistoryActivity({ life }: { life: Lifecycle }) {
           {`opened the case · ${life.matter.createdAt.slice(0, 10)}`}
         </Comment.Activity>
       </View>
-      {life.history.map((change) => (
-        <View key={`${change.changedAt}-${change.toStatus}`} role="listitem">
-          <Comment.Activity actor={life.nameOf(change.changedBy)}>
-            {`moved it ${describeChange(change)} · ${change.changedAt.slice(0, 10)}${
-              change.filingId !== undefined ? ' · electronic filing' : ''
+      {life.history.map((event) => (
+        <View key={event.recordedAt} role="listitem">
+          <Comment.Activity actor={life.nameOf(event.recordedBy)}>
+            {`${describeEvent(event)} · ${event.effectiveOn}${
+              event.filingId != null ? ' · electronic filing' : ''
             }`}
           </Comment.Activity>
         </View>
@@ -537,8 +537,18 @@ export function HistoryActivity({ life }: { life: Lifecycle }) {
 /** The worker's receipt (services/filing core/receipt.RECEIPT_FILE_NAME). */
 const RECEIPT_FILE_NAME = 'court-filing-receipt.pdf';
 
-function describeChange(change: CaseStatusChange): string {
-  return `from ${CASE_STATUS_LABEL[change.fromStatus]} to ${CASE_STATUS_LABEL[change.toStatus]}`;
+/** One lifecycle event as a line: a status move, or a conversion (ADR 0027). */
+function describeEvent(event: CaseLifecycleEvent): string {
+  if (event.kind === 'conversion') {
+    return `converted it from Chapter ${event.fromChapter} to Chapter ${event.toChapter}`;
+  }
+  if (event.fromStatus != null && event.toStatus != null) {
+    const move = `moved it from ${CASE_STATUS_LABEL[event.fromStatus]} to ${CASE_STATUS_LABEL[event.toStatus]}`;
+    return event.toStatus === 'filed' && event.chapter != null
+      ? `${move} under Chapter ${event.chapter}`
+      : move;
+  }
+  return 'recorded a court ruling';
 }
 
 const styles = StyleSheet.create({

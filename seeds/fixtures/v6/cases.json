@@ -1,0 +1,128 @@
+{
+  "//": [
+    "v6 (#506, ADR 0027 row 2): the lifecycle history. ADDITIVE: it holds",
+    "only the case that is new, and seeds/<env>.json names it beside v5's.",
+    "A full copy of v5 would re-derive every firm client under a new id and",
+    "invite the dev portal login a second time in the same firm, which",
+    "`portal_access` refuses (one live login per firm).",
+    "",
+    "  chapter-7-filed   a filed Chapter 7 case. Its `lifecycle` is a list of",
+    "                    PATCH /v1/cases/<id> bodies the loader applies in",
+    "                    order through the one lifecycle writer, so the case",
+    "                    holds a `filed` event carrying its petition chapter",
+    "                    and petition date.",
+    "",
+    "Everything else follows v5's header: request-body shapes, no ids,",
+    "`$ref` references, and every value synthetic (`.test` addresses, an",
+    "invented person, a made-up case number)."
+  ],
+  "version": "v6",
+  "clients": [
+    {
+      "handle": "chapter-7-filed-debtor-1",
+      "name": {
+        "given": "Morgan",
+        "surname": "Fixturely"
+      },
+      "residence_address": {
+        "line1": "88 Docket Lane",
+        "city": "Tampa",
+        "state": "FL",
+        "postal_code": "33603",
+        "county": "Hillsborough"
+      },
+      "lead_source": "Referral",
+      "first_retained_at": "2026-09-14",
+      "email": "morgan.fixturely@example.test"
+    }
+  ],
+  "cases": [
+    {
+      "handle": "chapter-7-filed",
+      "chapter": 7,
+      "court": "flmb",
+      "division": "tampa",
+      "debtors": {
+        "debtor_1": {
+          "client_id": {
+            "$ref": "clients/chapter-7-filed-debtor-1"
+          },
+          "name": {
+            "given": "Morgan",
+            "surname": "Fixturely"
+          },
+          "residence_address": {
+            "line1": "88 Docket Lane",
+            "city": "Tampa",
+            "state": "FL",
+            "postal_code": "33603",
+            "county": "Hillsborough"
+          },
+          "email": "morgan.fixturely@example.test",
+          "provenance": {
+            "email": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-filed-debtor-1"
+              }
+            },
+            "name.given": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-filed-debtor-1"
+              }
+            },
+            "name.surname": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-filed-debtor-1"
+              }
+            },
+            "residence_address.city": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-filed-debtor-1"
+              }
+            },
+            "residence_address.county": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-filed-debtor-1"
+              }
+            },
+            "residence_address.line1": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-filed-debtor-1"
+              }
+            },
+            "residence_address.postal_code": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-filed-debtor-1"
+              }
+            },
+            "residence_address.state": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-filed-debtor-1"
+              }
+            }
+          }
+        }
+      },
+      "collections": {},
+      "documents": [],
+      "lifecycle": [
+        {
+          "status": "ready_to_file"
+        },
+        {
+          "status": "filed",
+          "filed_at": "2026-11-02",
+          "case_number": "8:26-bk-04567"
+        }
+      ]
+    }
+  ]
+}

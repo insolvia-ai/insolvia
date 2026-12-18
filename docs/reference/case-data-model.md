@@ -148,13 +148,12 @@ it still reads and prints, and is asked for a court on its next edit.
 The case's status is its lifecycle as data (issue 14.3 / #355), owned by
 `insolvia_core.cases` (`STATUSES`, `TRANSITIONS`, `apply_changes`):
 
-> **Decided, not yet built — [ADR 0027](../adr/0027-a-cases-chapter-is-history.md).**
+> **Partly built — [ADR 0027](../adr/0027-a-cases-chapter-is-history.md).**
 > A case's chapter becomes history: a conversion is a dated event on the same
-> case (never a new case), the status-change rows below (`case_status_changes`) become one lifecycle
-> history of events (status moves, conversions, Chapter 13 confirmation and
-> its denial), the petition packet belongs to the petition chapter, and
-> Chapters 11 and 12 are refused at creation until built. This section is
-> rewritten as its build rows land; until then it describes what runs.
+> case (never a new case), the petition packet belongs to the petition
+> chapter, and Chapters 11 and 12 are refused at creation until built. Row 2,
+> the lifecycle history of events below, is built (#506); conversions and
+> confirmations (row 3) and the built-chapters refusal (row 1) are not yet.
 
 ```
             client (prospect, prospect_stage) ──► case opened = RETAINED
@@ -195,18 +194,30 @@ intake ◄──► ready_to_file ──► filed ──► discharged ──►
 - **An electronic filing moves the case itself** (ADR 0024 PR 8): the filing
   worker's `filed` writes the case's `status=filed`, the court's number and
   the petition date (the date the court printed, never converted to UTC) in
-  ONE transaction with the filing record and a history row whose
-  `changedBy` is `filing-worker` and `filingId` the filing; the attorney's
+  ONE transaction with the filing record and a `filed` lifecycle event
+  whose `recordedBy` and `provenance` are `filing-worker` and `filingId`
+  the filing; the attorney's
   resolution of a hand-back as filed does the same with their own subject.
   Only the lifecycle attributes are written, so a concurrent edit is never
   put back. A filing resolved as *not filed* frees the case for a new
   approval; nothing else does (`insolvia_core.filings`, services/api
   `core/filing_outcome.py`).
-- **Every move is recorded**: a `case_status_changes` row (who, when, from
-  and to status and stage), written in the same
-  transaction as the case — and the case write is conditioned on the status
-  it was read at, so a stale whole-record save cannot put an old status back
-  (`GET /v1/cases/<id>/status-history`).
+- **Every move is recorded** as an event in the case's lifecycle history
+  (`lifecycle_events`, ADR 0027): its kind (`status` today; `conversion`
+  and the confirmations come with row 3), the court's date (`effectiveOn`:
+  the petition date for the move into `filed`, else the day it was
+  recorded), who recorded it and when, its provenance (`manual`,
+  `filing-worker`, later `court_notice`), the move, and the chapter — on the
+  first `filed` event, the **petition chapter**, which never changes. One
+  writer, `cases.lifecycle_event`, owns the ordering (after the latest
+  event) and the date checks (from the petition on, never earlier than the
+  petition date or the previous event); the store writes the event in the
+  same transaction as the case, and the case write is conditioned on the
+  status it was read at, so a stale whole-record save cannot put an old
+  status back. **Chapter periods are derived, never stored**
+  (`cases.chapter_periods`, `petition_chapter`): the first opens on the
+  petition, each conversion closes one and opens the next
+  (`GET /v1/cases/<id>/lifecycle`).
 - **Archive** is an attribute, not a status: an archived case keeps its
   lifecycle, leaves the working list (`GET /v1/cases`) and lists under
   `?archived=true`. Any status may be archived; archived cases stay editable.
