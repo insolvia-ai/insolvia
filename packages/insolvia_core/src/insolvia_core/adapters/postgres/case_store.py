@@ -1,5 +1,5 @@
 """CaseStore over Postgres (ADR 0030): the `cases`, `case_assignments` and
-`case_status_changes` tables, and the debtors a case is opened with."""
+`lifecycle_events` tables, and the debtors a case is opened with."""
 
 from __future__ import annotations
 
@@ -25,11 +25,13 @@ from insolvia_core.cases import (
     CaseAssignment,
     CasePage,
     ClientCase,
-    StatusChange,
+    LifecycleEvent,
     case_from_item,
     case_item,
     decode_cursor,
     encode_cursor,
+    lifecycle_event_from_item,
+    lifecycle_event_item,
     listing_cursor_tag,
 )
 from insolvia_core.debtors import Debtor
@@ -274,7 +276,7 @@ class PostgresCaseStore:
         case: Case,
         *,
         expected_status: str | None = None,
-        status_change: StatusChange | None = None,
+        event: LifecycleEvent | None = None,
     ) -> Case | None:
         # The firm check closes the window between the route's read and this
         # write; the status check (#355) stops a whole-record write read
@@ -292,41 +294,21 @@ class PostgresCaseStore:
                 if stored is None or stored["firm_id"] != case.firm_id:
                     return None
                 raise ConflictError(STATUS_MOVED)
-            if status_change is not None:
+            if event is not None:
                 # Same transaction: the history cannot describe a move that
                 # did not land.
-                conn.execute(
-                    "INSERT INTO case_status_changes (case_id, changed_at, firm_id,"
-                    " changed_by, from_status, to_status, filing_id)"
-                    " VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                    (
-                        status_change.case_id,
-                        status_change.changed_at,
-                        case.firm_id,
-                        status_change.changed_by,
-                        status_change.from_status,
-                        status_change.to_status,
-                        status_change.filing_id,
-                    ),
-                )
+                insert_event(conn, case.firm_id, event)
         return case
 
-    def status_history(self, case_id: str) -> tuple[StatusChange, ...]:
+    def lifecycle(self, case_id: str) -> tuple[LifecycleEvent, ...]:
         with connect(self.database_url) as conn:
             rows = conn.execute(
-                "SELECT * FROM case_status_changes WHERE case_id = %s"
-                " ORDER BY changed_at",
+                "SELECT case_id, item FROM lifecycle_events WHERE case_id = %s"
+                " ORDER BY recorded_at",
                 (case_id,),
             ).fetchall()
         return tuple(
-            StatusChange(
-                case_id=row["case_id"],
-                changed_at=stamp(row["changed_at"]),
-                changed_by=row["changed_by"],
-                from_status=row["from_status"],
-                to_status=row["to_status"],
-                filing_id=row["filing_id"],
-            )
+            lifecycle_event_from_item({**row["item"], "caseId": row["case_id"]})
             for row in rows
         )
 
@@ -382,3 +364,21 @@ def _insert_assignment(
     ).rowcount
     if inserted == 0:
         raise RuntimeError(f"no case {assignment.case_id} to assign to")
+
+
+def insert_event(
+    conn: psycopg.Connection[DictRow], firm_id: str, event: LifecycleEvent
+) -> None:
+    """One lifecycle event, inside the caller's transaction. Keyed by
+    instant: a second event of one case at the same microsecond is refused
+    (UniqueViolation), as the writer's ordering check promises."""
+    item = {
+        k: v
+        for k, v in lifecycle_event_item(event).items()
+        if k not in ("PK", "SK", "caseId")
+    }
+    conn.execute(
+        "INSERT INTO lifecycle_events (case_id, recorded_at, firm_id, kind, item)"
+        " VALUES (%s, %s, %s, %s, %s)",
+        (event.case_id, event.recorded_at, firm_id, event.kind, Jsonb(item)),
+    )

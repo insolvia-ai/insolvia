@@ -286,7 +286,7 @@ def case_facts(case_id: str):
             "SELECT case_number_key FROM cases WHERE id = %s", (case_id,)
         ).fetchone()
     assert row is not None
-    return case, row["case_number_key"], case_store.status_history(case_id)
+    return case, row["case_number_key"], case_store.lifecycle(case_id)
 
 
 def show_case(case_id: str) -> None:
@@ -297,8 +297,9 @@ def show_case(case_id: str) -> None:
     )
     for row in history:
         print(
-            f"history   : {row.from_status} -> {row.to_status} by {row.changed_by}"
-            f" (filing {row.filing_id}) at {row.changed_at}"
+            f"history   : {row.from_status} -> {row.to_status} by {row.recorded_by}"
+            f" (filing {row.filing_id}) at {row.recorded_at},"
+            f" chapter {row.chapter} effective {row.effective_on}"
         )
 
 
@@ -346,7 +347,7 @@ if (
     or case.case_number != filed.confirmation.case_number
     or case.filed_at != filed.confirmation.filed_at[:10]
     or key != f"flmb:{filed.confirmation.case_number}"
-    or [(h.to_status, h.changed_by, h.filing_id) for h in history]
+    or [(h.to_status, h.recorded_by, h.filing_id) for h in history]
     != [("filed", FILING_WORKER_ACTOR, approval.filing_id)]
 ):
     fail("the worker's filed did not file the case, once, in the same write")
@@ -479,6 +480,7 @@ def resolve(case_id: str, approval, body: dict[str, object]):
         parse_resolution({"docket_checked": True, **body}),
         filing=filing_of(case_id, approval),
         case=case,
+        history=case_store.lifecycle(case_id),
         principal=ATTORNEY,
         now=time.time(),
         filings=api_filings,
@@ -510,7 +512,7 @@ if (
     case.status != "filed"
     or case.case_number != by_hand
     or key != f"flmb:{by_hand.rsplit('-', 1)[0]}"
-    or [(h.to_status, h.changed_by, h.filing_id) for h in history]
+    or [(h.to_status, h.recorded_by, h.filing_id) for h in history]
     != [("filed", ATTORNEY, approval.filing_id)]
 ):
     fail("a hand-back resolved as filed did not file the case")

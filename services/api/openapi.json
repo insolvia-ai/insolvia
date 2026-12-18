@@ -11745,6 +11745,122 @@
         "title": "Liens",
         "type": "object"
       },
+      "Lifecycle": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/LifecycleEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "title": "Lifecycle",
+        "type": "object"
+      },
+      "LifecycleEvent": {
+        "description": "One event in the case's lifecycle (ADR 0027). Which optional fields\nare present follows `kind`: a `status` event carries the move and the\nchapter (on the first `filed` event, the petition chapter); a\n`conversion` carries the two chapters.",
+        "properties": {
+          "chapter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter"
+          },
+          "effectiveOn": {
+            "title": "Effectiveon",
+            "type": "string"
+          },
+          "filingId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filingid"
+          },
+          "fromChapter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fromchapter"
+          },
+          "fromStatus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fromstatus"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "provenance": {
+            "title": "Provenance",
+            "type": "string"
+          },
+          "recordedAt": {
+            "title": "Recordedat",
+            "type": "string"
+          },
+          "recordedBy": {
+            "title": "Recordedby",
+            "type": "string"
+          },
+          "toChapter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tochapter"
+          },
+          "toStatus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tostatus"
+          }
+        },
+        "required": [
+          "kind",
+          "effectiveOn",
+          "recordedAt",
+          "recordedBy",
+          "provenance"
+        ],
+        "title": "LifecycleEvent",
+        "type": "object"
+      },
       "Liquidation": {
         "description": "The \u00a7 1325(a)(4) hypothetical Chapter 7.",
         "properties": {
@@ -18992,61 +19108,6 @@
           "problems"
         ],
         "title": "Standards",
-        "type": "object"
-      },
-      "StatusChange": {
-        "properties": {
-          "changedAt": {
-            "title": "Changedat",
-            "type": "string"
-          },
-          "changedBy": {
-            "title": "Changedby",
-            "type": "string"
-          },
-          "filingId": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Filingid"
-          },
-          "fromStatus": {
-            "title": "Fromstatus",
-            "type": "string"
-          },
-          "toStatus": {
-            "title": "Tostatus",
-            "type": "string"
-          }
-        },
-        "required": [
-          "changedAt",
-          "changedBy",
-          "fromStatus",
-          "toStatus"
-        ],
-        "title": "StatusChange",
-        "type": "object"
-      },
-      "StatusHistory": {
-        "properties": {
-          "history": {
-            "items": {
-              "$ref": "#/components/schemas/StatusChange"
-            },
-            "title": "History",
-            "type": "array"
-          }
-        },
-        "required": [
-          "history"
-        ],
-        "title": "StatusHistory",
         "type": "object"
       },
       "StatutoryLimit": {
@@ -29663,6 +29724,84 @@
         ]
       }
     },
+    "/v1/cases/{case_id}/lifecycle": {
+      "get": {
+        "description": "Every lifecycle event of this case, oldest first (ADR 0027) \u2014 each\nstatus move with who recorded it, when, and the court's date; the first\n`filed` event carries the petition chapter. Not access-logged, like the\nassignee list: it is a fact about the matter's handling, read beside the\ncase that was.",
+        "operationId": "read_lifecycle_v1_cases__case_id__lifecycle_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lifecycle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no valid access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "signed in, and not permitted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "not found, or not the caller's to see"
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ],
+        "summary": "Read Lifecycle",
+        "tags": [
+          "cases"
+        ]
+      }
+    },
     "/v1/cases/{case_id}/means-test": {
       "get": {
         "description": "The means test as of the case's expected filing date.\n\nAlways 200 with whichever figures resolved and a `problems` list\nexplaining the rest \u2014 a case with no household entered yet is early,\nnot broken, and an expected filing date the datasets do not yet cover\nis a fact about the entered date (core/means_test_trace.py says why\nthat one differs from `/standards`).\n\nReachability is resolved under the caller's accessor and logged either\nway, and an unreachable case answers the undistinguishing 404 the\nid-oracle rule requires.",
@@ -34813,84 +34952,6 @@
         "summary": "Read Standards",
         "tags": [
           "standards"
-        ]
-      }
-    },
-    "/v1/cases/{case_id}/status-history": {
-      "get": {
-        "description": "Every lifecycle move of this case, oldest first \u2014 who moved it, when,\nfrom what to what. Not access-logged, like the assignee list: it is a\nfact about the matter's handling, read beside the case that was.",
-        "operationId": "read_status_history_v1_cases__case_id__status_history_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "case_id",
-            "required": true,
-            "schema": {
-              "title": "Case Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusHistory"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "invalid request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "no valid access token"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "signed in, and not permitted"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "not found, or not the caller's to see"
-          }
-        },
-        "security": [
-          {
-            "cognito": []
-          }
-        ],
-        "summary": "Read Status History",
-        "tags": [
-          "cases"
         ]
       }
     },

@@ -80,7 +80,7 @@ from insolvia_api.core.filing_set import FilingDocument
 from insolvia_api.core.packets import Packet
 from insolvia_core.access_log import record_access
 from insolvia_core.case_numbers import parse_case_number, petition_date
-from insolvia_core.cases import FILING_WORKER_ACTOR, file_case, is_filed
+from insolvia_core.cases import FILING_WORKER, FILING_WORKER_ACTOR, file_case, is_filed
 from insolvia_core.errors import ApiError, ValidationError
 from insolvia_core.filing_credentials import CredentialUnavailableError, open_credential
 from insolvia_core.filings import (
@@ -849,13 +849,15 @@ def _filed_case(run: _Run) -> FiledCase | None:
         )
         raise _CaseNotRecordedError
     try:
-        after, change = file_case(
+        after, event = file_case(
             case,
             case_number=confirmation.case_number,
             filed_at=filed_on,
-            changed_by=FILING_WORKER_ACTOR,
+            history=deps.case_store.lifecycle(case.id),
+            recorded_by=FILING_WORKER_ACTOR,
+            provenance=FILING_WORKER,
             filing_id=filing.filing_id,
         )
     except ApiError as refused:
         raise _CaseNotRecordedError from refused
-    return FiledCase(case=after, expected_status=case.status, status_change=change)
+    return FiledCase(case=after, expected_status=case.status, event=event)

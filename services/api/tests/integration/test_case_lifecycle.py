@@ -126,7 +126,7 @@ def test_a_copy_retains_a_staged_prospect_moves_names_its_source_and_deletes(
         # Filing without its docket facts is refused before anything lands.
         refused = admin.patch(f"/v1/cases/{copy_id}", {"status": "filed"}, expect=400)
         assert set(refused["fields"]) == {"filed_at", "case_number"}
-        history = admin.get(f"/v1/cases/{copy_id}/status-history")["history"]
+        history = admin.get(f"/v1/cases/{copy_id}/lifecycle")["events"]
         assert [(h["fromStatus"], h["toStatus"]) for h in history] == [
             ("intake", "ready_to_file")
         ]

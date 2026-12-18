@@ -102,8 +102,8 @@ describe('the case lifecycle on the overview', () => {
       ...routes,
       {
         method: 'GET',
-        fragment: `/v1/cases/${CASE_ID}/status-history`,
-        respond: () => jsonResponse(200, { history }),
+        fragment: `/v1/cases/${CASE_ID}/lifecycle`,
+        respond: () => jsonResponse(200, { events: history }),
       },
       {
         method: 'GET',
@@ -206,10 +206,14 @@ describe('the case lifecycle on the overview', () => {
     signedIn(caseBody(CASE_ID), [], {
       history: [
         {
-          changedAt: '2026-08-05T10:00:00.000000Z',
-          changedBy: ALICE,
+          kind: 'status',
+          effectiveOn: '2026-08-05',
+          recordedAt: '2026-08-05T10:00:00.000000Z',
+          recordedBy: ALICE,
+          provenance: 'manual',
           fromStatus: 'intake',
           toStatus: 'ready_to_file',
+          chapter: 7,
         },
       ],
     });
@@ -253,10 +257,14 @@ describe('the case lifecycle on the overview', () => {
       {
         history: [
           {
-            changedAt: '2099-01-15T12:03:00.000000Z',
-            changedBy: 'filing-worker',
+            kind: 'status',
+            effectiveOn: '2099-01-15',
+            recordedAt: '2099-01-15T12:03:00.000000Z',
+            recordedBy: 'filing-worker',
+            provenance: 'filing-worker',
             fromStatus: 'ready_to_file',
             toStatus: 'filed',
+            chapter: 13,
             filingId: 'f1',
           },
         ],
@@ -268,7 +276,10 @@ describe('the case lifecycle on the overview', () => {
     expect(screen.getAllByText('2099-01-15').length).toBeGreaterThan(0);
     expect(await screen.findByRole('button', { name: 'View the receipt' })).toBeTruthy();
     expect(screen.getByText('Insolvia’s filing service')).toBeTruthy();
-    expect(screen.getByText(/· 2099-01-15 · electronic filing/)).toBeTruthy();
+    // The petition chapter rides on the `filed` event (ADR 0027).
+    expect(
+      screen.getByText(/to Filed under Chapter 13 · 2099-01-15 · electronic filing/),
+    ).toBeTruthy();
   });
 
   it('archives the case with a PUT', async () => {

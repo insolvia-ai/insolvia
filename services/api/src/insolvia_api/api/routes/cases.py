@@ -13,10 +13,10 @@ from insolvia_core.cases import (
     assign_case,
     case_json,
     create_case,
+    lifecycle_event,
     parse_case_creation,
     parse_case_update,
     parse_list_limit,
-    status_change,
 )
 from insolvia_core.errors import (
     ClientUnavailableError,
@@ -411,13 +411,18 @@ def update_case(
         # Refuses a move off the lifecycle's map (409) or a filing without
         # its docket facts (400) before anything is written.
         changed = apply_changes(existing, changes)
-        # Conditional on the status read above, with the history row in the
-        # same transaction — CaseStore.update says why both.
-        updated = store.update(
+        # Conditional on the status read above, with the lifecycle event in
+        # the same transaction — CaseStore.update says why both. The history
+        # is read only when the status moved: the writer checks its order.
+        event = lifecycle_event(
+            existing,
             changed,
-            expected_status=existing.status,
-            status_change=status_change(existing, changed, changed_by=accessor.subject),
+            history=(
+                store.lifecycle(case_id) if changed.status != existing.status else ()
+            ),
+            recorded_by=accessor.subject,
         )
+        updated = store.update(changed, expected_status=existing.status, event=event)
 
     access_log.record(
         record_access(

@@ -293,7 +293,7 @@ export type {
   CaseChapter,
   ClientRole,
   CaseStatus,
-  CaseStatusChange,
+  CaseLifecycleEvent,
   ProspectStage,
   CounselingExemption,
   CounselingStatus,

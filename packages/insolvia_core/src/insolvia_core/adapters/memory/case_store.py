@@ -12,7 +12,7 @@ from insolvia_core.cases import (
     CaseAssignment,
     CasePage,
     ClientCase,
-    StatusChange,
+    LifecycleEvent,
     case_item,
     decode_cursor,
     encode_cursor,
@@ -47,7 +47,7 @@ class MemoryCaseStore:
         # cross-case linkage accidentally work.
         self.assignments: dict[tuple[str, str], CaseAssignment] = {}
         # The lifecycle history (#355), per case, in write order.
-        self.history: dict[str, list[StatusChange]] = {}
+        self.history: dict[str, list[LifecycleEvent]] = {}
         # ONE DATABASE: a case, its assignments and its debtors are written in
         # one transaction by `create`, and `list_for_client` reads the
         # debtors' client links. Here that is one shared MemoryDebtorStore — pass
@@ -192,7 +192,7 @@ class MemoryCaseStore:
         case: Case,
         *,
         expected_status: str | None = None,
-        status_change: StatusChange | None = None,
+        event: LifecycleEvent | None = None,
     ) -> Case | None:
         existing = self.cases.get(case.id)
         if existing is None or existing.firm_id != case.firm_id:
@@ -201,13 +201,13 @@ class MemoryCaseStore:
             raise ConflictError(STATUS_MOVED)
         # Both, together — the Postgres adapter's transaction, as dicts.
         self.cases[case.id] = case
-        if status_change is not None:
-            self.history.setdefault(case.id, []).append(status_change)
+        if event is not None:
+            self.history.setdefault(case.id, []).append(event)
         return case
 
-    def status_history(self, case_id: str) -> tuple[StatusChange, ...]:
+    def lifecycle(self, case_id: str) -> tuple[LifecycleEvent, ...]:
         return tuple(
-            sorted(self.history.get(case_id, ()), key=lambda change: change.changed_at)
+            sorted(self.history.get(case_id, ()), key=lambda event: event.recorded_at)
         )
 
     def assign(self, assignment: CaseAssignment) -> None:

@@ -18,13 +18,15 @@ from insolvia_core.adapters.postgres.case_store import (
 from insolvia_core.adapters.postgres.connection import connect
 from insolvia_core.adapters.postgres.filing_store import PostgresFilingStore
 from insolvia_core.cases import (
+    FILING_WORKER,
     FILING_WORKER_ACTOR,
+    MANUAL,
     Case,
-    StatusChange,
+    LifecycleEvent,
     file_case,
-    status_change_from_item,
-    status_change_item,
-    status_change_json,
+    lifecycle_event_from_item,
+    lifecycle_event_item,
+    lifecycle_event_json,
 )
 from insolvia_core.errors import ConflictError, FieldValidationError
 from insolvia_core.filings import (
@@ -99,10 +101,12 @@ def filed(case: Case | None = None) -> FiledCase:
         before,
         case_number="6:26-bk-10000",
         filed_at="2099-01-15",
-        changed_by=FILING_WORKER_ACTOR,
+        history=(),
+        recorded_by=FILING_WORKER_ACTOR,
+        provenance=FILING_WORKER,
         filing_id=FILING_ID,
     )
-    return FiledCase(case=after, expected_status=before.status, status_change=change)
+    return FiledCase(case=after, expected_status=before.status, event=change)
 
 
 RESOLVED = Resolution(
@@ -236,17 +240,21 @@ def test_a_filing_moves_the_case_through_the_lifecycle_with_its_history_row():
     assert write.case.case_number == "6:26-bk-10000"
     assert write.case.filed_at == "2099-01-15"
     assert write.expected_status == "ready_to_file"
-    change = write.status_change
+    change = write.event
     assert (change.from_status, change.to_status) == ("ready_to_file", "filed")
-    assert change.changed_by == FILING_WORKER_ACTOR
+    assert change.recorded_by == FILING_WORKER_ACTOR
     assert change.filing_id == FILING_ID
-    assert change.changed_at == write.case.updated_at
+    assert change.recorded_at == write.case.updated_at
 
 
 def test_the_history_row_says_which_filing_and_round_trips():
-    change = filed().status_change
-    assert status_change_from_item(status_change_item(change)) == change
-    assert status_change_json(change)["filingId"] == FILING_ID
+    change = filed().event
+    assert lifecycle_event_from_item(lifecycle_event_item(change)) == change
+    assert lifecycle_event_json(change)["filingId"] == FILING_ID
+    # The petition chapter rides on the `filed` event (ADR 0027).
+    assert change.chapter == filed().case.chapter
+    assert change.effective_on == "2099-01-15"
+    assert change.provenance == FILING_WORKER
 
 
 def test_a_filed_case_is_not_filed_again():
@@ -255,7 +263,9 @@ def test_a_filed_case_is_not_filed_again():
             make_case(status="filed", filed_at="2099-01-01", case_number="x"),
             case_number="6:26-bk-10000",
             filed_at="2099-01-15",
-            changed_by=ATTORNEY,
+            history=(),
+            recorded_by=ATTORNEY,
+            provenance=MANUAL,
             filing_id=FILING_ID,
         )
 
@@ -270,7 +280,9 @@ def test_a_filing_needs_its_number_and_a_petition_date(number, date, field):
             make_case(),
             case_number=number,
             filed_at=date,
-            changed_by=ATTORNEY,
+            history=(),
+            recorded_by=ATTORNEY,
+            provenance=MANUAL,
             filing_id=FILING_ID,
         )
     assert field in refused.value.fields
@@ -317,10 +329,10 @@ class World:
             row = conn.execute("SELECT * FROM cases WHERE id = %s", (CASE_ID,))
             return case_from_row(row.fetchone())  # type: ignore[arg-type]
 
-    def history(self) -> tuple[StatusChange, ...]:
+    def history(self) -> tuple[LifecycleEvent, ...]:
         if self.backend == "memory":
-            return self.cases.status_history(CASE_ID)
-        return PostgresCaseStore(self.url).status_history(CASE_ID)
+            return self.cases.lifecycle(CASE_ID)
+        return PostgresCaseStore(self.url).lifecycle(CASE_ID)
 
 
 @pytest.fixture(params=BACKENDS)

@@ -1407,6 +1407,16 @@ def test_the_committed_environment_fixture_loads_and_converges(
         any(d.client_id for d in env.debtors.debtors.values() if d.case_id == case_id)
         for case_id in env.cases.cases
     )
+    # #506: v6's filed case holds its lifecycle, the `filed` event carrying
+    # the petition chapter and date — written once, the re-load added none.
+    [filed] = [c for c in env.cases.cases.values() if c.status == "filed"]
+    events = env.cases.lifecycle(filed.id)
+    assert [(e.from_status, e.to_status) for e in events] == [
+        ("intake", "ready_to_file"),
+        ("ready_to_file", "filed"),
+    ]
+    assert (events[-1].chapter, events[-1].effective_on) == (7, "2026-11-02")
+    assert filed.case_number == "8:26-bk-04567"
 
 
 def _accessor(env: Env, firm_id: str) -> Accessor:

@@ -1,4 +1,4 @@
-"""The case lifecycle's own routes (issue 14.3 / #355): the status history,
+"""The case lifecycle's own routes (issue 14.3 / #355): the lifecycle history,
 archive, soft delete and copy case.
 
 Status moves themselves are `PATCH /v1/cases/<id>` — a status is a field of
@@ -28,10 +28,10 @@ from insolvia_core.case_entities import CaseEntity
 from insolvia_core.cases import (
     case_json,
     deletion_refusal,
+    lifecycle_event_json,
     mark_deleted,
     parse_archive,
     set_archived,
-    status_change_json,
 )
 from insolvia_core.debtors import Debtor
 from insolvia_core.errors import (
@@ -65,20 +65,20 @@ logger = logging.getLogger(__name__)
 router = APIRouter(route_class=WireRoute, tags=["cases"])
 
 
-@router.get("/v1/cases/{case_id}/status-history", responses=responses(404))
-def read_status_history(
-    case_id: str, accessor: CaseReader, deps: Deps
-) -> wire.StatusHistory:
-    """Every lifecycle move of this case, oldest first — who moved it, when,
-    from what to what. Not access-logged, like the assignee list: it is a
-    fact about the matter's handling, read beside the case that was."""
+@router.get("/v1/cases/{case_id}/lifecycle", responses=responses(404))
+def read_lifecycle(case_id: str, accessor: CaseReader, deps: Deps) -> wire.Lifecycle:
+    """Every lifecycle event of this case, oldest first (ADR 0027) — each
+    status move with who recorded it, when, and the court's date; the first
+    `filed` event carries the petition chapter. Not access-logged, like the
+    assignee list: it is a fact about the matter's handling, read beside the
+    case that was."""
     store, _ = case_stores(deps)
     if store.get(case_id, accessor=accessor) is None:
         raise NotFoundError("case not found")
-    return wire.StatusHistory(
-        history=[
-            wire.StatusChange.model_validate(status_change_json(change))
-            for change in store.status_history(case_id)
+    return wire.Lifecycle(
+        events=[
+            wire.LifecycleEvent.model_validate(lifecycle_event_json(event))
+            for event in store.lifecycle(case_id)
         ]
     )
 

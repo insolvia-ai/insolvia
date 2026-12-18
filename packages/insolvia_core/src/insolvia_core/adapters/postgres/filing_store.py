@@ -13,7 +13,7 @@ Every write is conditional, and the conditions are the idempotency:
 With a `FiledCase` (ADR 0024 PR 8) either of the last two also files the
 case IN THE SAME TRANSACTION: an UPDATE of exactly the lifecycle columns the
 move changes, conditional on the case still existing in its firm, undeleted,
-with the status the caller read; and the status-history row. Any refused
+with the status the caller read; and the `filed` lifecycle event. Any refused
 condition rolls the whole transaction back.
 """
 
@@ -23,7 +23,7 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import DictRow
 
-from insolvia_core.adapters.postgres.case_store import case_values
+from insolvia_core.adapters.postgres.case_store import case_values, insert_event
 from insolvia_core.adapters.postgres.connection import connect
 from insolvia_core.adapters.postgres.queries import document
 from insolvia_core.filings import FiledCase, Filing, filing_from_item, filing_item
@@ -146,22 +146,8 @@ def _file_case(conn: psycopg.Connection[DictRow], filed_case: FiledCase) -> None
     ).rowcount
     if updated == 0:
         raise _RefusedError
-    change = filed_case.status_change
     try:
         with conn.transaction():  # a savepoint, so the refusal is catchable
-            conn.execute(
-                "INSERT INTO case_status_changes (case_id, changed_at, firm_id,"
-                " changed_by, from_status, to_status, filing_id)"
-                " VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                (
-                    change.case_id,
-                    change.changed_at,
-                    case.firm_id,
-                    change.changed_by,
-                    change.from_status,
-                    change.to_status,
-                    change.filing_id,
-                ),
-            )
+            insert_event(conn, case.firm_id, filed_case.event)
     except psycopg.errors.UniqueViolation as error:
         raise _RefusedError from error

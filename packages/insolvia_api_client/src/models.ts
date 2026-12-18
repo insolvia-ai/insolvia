@@ -751,12 +751,13 @@ export type ListCasesResult = Out<typeof V.vCases>;
 export type UpdateCaseChanges = In<typeof V.vCaseUpdate>;
 
 /**
- * One move in a case's lifecycle, from `GET /v1/cases/{caseId}/status-history`
- * (issue #355): who moved it, when, from what to what.
+ * One event in a case's lifecycle history, from `GET /v1/cases/{caseId}/lifecycle`
+ * (ADR 0027): a status move (who recorded it, when, the court's date, and the
+ * chapter — on the first `filed` event, the petition chapter), or a conversion.
  */
-export type CaseStatusChange = Out<typeof V.vStatusChange>;
+export type CaseLifecycleEvent = Out<typeof V.vLifecycleEvent>;
 
-/** `changedBy` when the filing worker moved the case (services/api `cases.FILING_WORKER_ACTOR`). */
+/** `recordedBy` when the filing worker moved the case (services/api `cases.FILING_WORKER_ACTOR`). */
 export const FILING_WORKER_ACTOR = 'filing-worker';
 
 // ---------------------------------------------------------------------------

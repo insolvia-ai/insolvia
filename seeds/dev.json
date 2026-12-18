@@ -68,6 +68,12 @@
       "openedBy": "admin"
     },
     {
+      "fixture": "v6",
+      "case": "chapter-7-filed",
+      "firm": "Dev Firm",
+      "openedBy": "admin"
+    },
+    {
       "fixture": "v5",
       "case": "chapter-13-sample",
       "firm": "Dev Firm",

@@ -40,11 +40,11 @@ def test_the_move_is_a_lifecycle_transition_with_its_history_row(filing):
 
     filing.run(body)
 
-    history = filing.api.deps.case_store.status_history(filing.case_id)
+    history = filing.api.deps.case_store.lifecycle(filing.case_id)
     assert [(h.from_status, h.to_status) for h in history] == [(before, "filed")]
-    assert history[0].changed_by == FILING_WORKER_ACTOR
+    assert history[0].recorded_by == FILING_WORKER_ACTOR
     assert history[0].filing_id == approval.filing_id
-    assert history[0].changed_at == filing.api.case().updated_at
+    assert history[0].recorded_at == filing.api.case().updated_at
     assert ("filing.submit", "allowed", "case_filed") in filing.actions()
 
 
@@ -63,7 +63,7 @@ def test_a_redelivery_after_filing_changes_nothing(filing):
 
     assert filing.run(body).outcome == "noop"
     assert filing.api.case() == case
-    assert len(filing.api.deps.case_store.status_history(filing.case_id)) == 1
+    assert len(filing.api.deps.case_store.lifecycle(filing.case_id)) == 1
 
 
 class Crash(BaseException):
@@ -110,7 +110,7 @@ def test_a_crash_between_the_receipt_and_the_case_is_finished_once_on_redelivery
     assert redelivered.outcome == "filed"
     assert filing.api.case().status == "filed"
     assert len(filing.documents.list_for_case(filing.case_id)) == 1
-    assert len(filing.api.deps.case_store.status_history(filing.case_id)) == 1
+    assert len(filing.api.deps.case_store.lifecycle(filing.case_id)) == 1
     assert filing.court.submissions == 1
 
 
@@ -137,7 +137,7 @@ def test_a_case_already_recorded_by_hand_is_left_as_it_was_written(filing):
     assert filing.run(body).outcome == "filed"
     assert filing.filing(approval).state == "filed"
     assert store.cases[filing.case_id] == by_hand
-    assert store.status_history(filing.case_id) == ()
+    assert store.lifecycle(filing.case_id) == ()
 
 
 def test_a_case_that_moves_under_the_write_is_read_again(filing):
@@ -159,7 +159,7 @@ def test_a_case_that_moves_under_the_write_is_read_again(filing):
     filing.filings.transition = transition
 
     assert filing.run(body).outcome == "filed"
-    history = store.status_history(filing.case_id)
+    history = store.lifecycle(filing.case_id)
     assert [(h.from_status, h.to_status) for h in history] == [(moved[0], "filed")]
 
 

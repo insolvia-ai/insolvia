@@ -197,7 +197,15 @@ from insolvia_core.adapters.postgres.portal_access_store import (
 from insolvia_core.adapters.postgres.tax_id_store import PostgresTaxIdStore
 from insolvia_core.case_collections import COLLECTIONS
 from insolvia_core.case_entities import create_entity, entity_json, parse_entity
-from insolvia_core.cases import assign_case, create_case, parse_case_creation
+from insolvia_core.cases import (
+    Case,
+    apply_changes,
+    assign_case,
+    create_case,
+    lifecycle_event,
+    parse_case_creation,
+    parse_case_update,
+)
 from insolvia_core.database import database_url
 from insolvia_core.debtors import Debtor, create_debtor, debtor_json, parse_debtor
 from insolvia_core.documents import (
@@ -1210,6 +1218,57 @@ def _seed_one_case(
             stores.documents.update(stored)
         print(f"    document {document.get('fileName')}: stored")
 
+    # The case's lifecycle, last: each move a PATCH body, through the
+    # route's own parser, rules and the one lifecycle writer (ADR 0027).
+    if stored_case is not None:
+        missing += _seed_lifecycle(
+            spec.get("lifecycle") or [],
+            stored_case,
+            handle=handle,
+            recorded_by=created_by,
+            stores=stores,
+            check=check,
+        )
+    elif spec.get("lifecycle"):
+        missing += 1
+        print("    lifecycle: missing")
+
+    return missing
+
+
+def _seed_lifecycle(
+    steps: object,
+    case: Case,
+    *,
+    handle: str,
+    recorded_by: str,
+    stores: CaseStores,
+    check: bool,
+) -> int:
+    """Converge a fixture case's `lifecycle`: a list of `PATCH /v1/cases/<id>`
+    bodies, each a status move, applied in order. A re-run resumes after the
+    stored status, so a case already moved is left alone. Returns how many
+    moves are missing."""
+    if not isinstance(steps, list) or not all(isinstance(s, dict) for s in steps):
+        raise RefusedError(f"case '{handle}': lifecycle must be a list of objects")
+    statuses = [str(step.get("status") or "") for step in steps]
+    start = statuses.index(case.status) + 1 if case.status in statuses else 0
+    missing = 0
+    for step in steps[start:]:
+        missing += 1
+        if check:
+            print(f"    lifecycle {step.get('status')}: missing")
+            continue
+        after = apply_changes(case, parse_case_update(step))
+        event = lifecycle_event(
+            case,
+            after,
+            history=stores.cases.lifecycle(case.id),
+            recorded_by=recorded_by,
+        )
+        stores.cases.update(after, expected_status=case.status, event=event)
+        case = after
+        print(f"    lifecycle {after.status}: recorded")
     return missing
 
 
