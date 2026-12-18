@@ -112,6 +112,23 @@ orchestrator's own job.
 When unsure between two tiers, take the cheaper one *only if* you added a
 verification step that would catch its failure; otherwise take the stronger.
 
+## In this repo
+
+- **One issue per agent, each in its own worktree.** The agent commits only;
+  the parent pushes, opens the PR and merges it on green (see root
+  `CLAUDE.md`, *No PR ceremony*).
+- **Fan-out stays at the parent, at most five at once.** A sub-agent that
+  fans out again hits the rate limit for the whole session.
+- **Merges are sequential** — the ruleset needs each branch up to date with
+  `main` — so rebase the remaining branches after every merge. Conflicts in
+  the shared registries (`app_factory.py`, the api-client's `index.ts`,
+  collection files) are additive: keep both sides.
+- A branch that changed `packages/insolvia_core` needs core reinstalled in
+  its venvs before the pre-push hook (`insolvia-scripts`, *In a git
+  worktree*).
+- Rate-limit kills leave worktrees only when they had changes: resume those
+  agents with SendMessage, relaunch the rest fresh.
+
 ## What never goes to a sub-agent
 
 - **Approval-gated or destructive actions.** Sub-agents can't surface

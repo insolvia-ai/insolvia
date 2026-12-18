@@ -3,7 +3,7 @@
 Repo-wide reference and runbooks. Area rules live in each area's own
 `CLAUDE.md`; this file governs `docs/` itself.
 
-## Four kinds, one per directory
+## Six kinds, one per directory
 
 File a new document by **how it will be read**, not what it is about. Getting
 this wrong is what produced the flat pile this structure replaced.
@@ -39,6 +39,11 @@ move that passage into `reference/` and link to it.
 
 - `lowercase-kebab-case.md`. ADRs are `NNNN-kebab-title.md`, numbered in
   sequence.
+- **Present tense only.** A living document (a doc, a `CLAUDE.md`, a skill,
+  a code comment) says what is true now. No "X replaced Y", struck-through
+  decisions or "this used to be"; history belongs in ADRs and git. When
+  something ships or is dropped, delete its planning text rather than
+  annotating it.
 - **Link, never restate.** When two documents need the same fact, one owns it
   and the other links — including across the doc/skill line above.
 - Keep a document current when you change the thing it describes. A runbook

@@ -44,8 +44,11 @@ HTTP, signed in — [ADR 0021](../../docs/adr/0021-test-tiers-and-seed-fixtures.
 - **CORS is an exact-origin allowlist** (`core/config.py`), no wildcard.
 - **The firm and case stores are Postgres** (ADR 0030): locally the Docker Postgres in
   `docker-compose.yml`, `DATABASE_URL` required. So are the filings,
-  approvals, tax ids, the credential vault and the access log (#623). The
-  KMS keys still come from this machine's AWS dev stack.
+  approvals, tax ids, the credential vault and the access log (#623).
+  Locally there is no AWS: tax ids and filing credentials seal under a
+  development-only key the API refuses to compose outside
+  `INSOLVIA_ENV=local`; KMS is staging/prod only
+  ([`aws-paused.md`](../../docs/runbooks/aws-paused.md)).
 - **Minutes-long work is a pipeline job, never an endpoint**
   ([ADR 0018](../../docs/adr/0018-sqs-queue-and-worker-lambda-over-step-functions.md)):
   the API accepts a job (`api/routes/jobs.py`) and a separate worker Lambda

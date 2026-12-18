@@ -1,10 +1,12 @@
-> **AWS is paused (2026-11-05).** There is no staging or production. Deploy workflows are disabled; do not re-enable them or apply Terraform. The whole system runs locally with no AWS session (`scripts/dev-up.sh`: Docker Postgres, a local S3 server); only the shared dev Cognito pool remains, and `scripts/dev-aws-seed.sh` needs an AWS login once to reach it. See [docs/runbooks/aws-paused.md](docs/runbooks/aws-paused.md).
+> **AWS is paused (2026-11-05).** There is no staging or production. Deploy workflows are disabled; do not re-enable them or apply Terraform. The whole system runs locally with no AWS session (`scripts/dev-up.sh`: Docker Postgres, a local S3 server); only the shared dev Cognito pool remains, and `scripts/dev-aws-seed.sh` needs an AWS login once to reach it. The pool stays on purpose: a local sign-in stand-in was built and rejected (#603), so don't propose retiring the pool or rebuilding one. See [docs/runbooks/aws-paused.md](docs/runbooks/aws-paused.md).
 
 # Insolvia — agent guide
 
 Bankruptcy case-prep & e-filing: one **TypeScript** monorepo on AWS. The app is
 **React Native on Expo** (`apps/insolvia_app`), the marketing site is React
-Router v7 + Vite (`apps/insolvia_marketing`), the services are Python on Lambda.
+Router v7 + Vite (`apps/insolvia_marketing`), the services are Python —
+FastAPI and Pydantic on Lambda ([ADR 0031](docs/adr/0031-typed-api-fastapi-pydantic-generated-clients.md)),
+PostgreSQL through psycopg ([ADR 0030](docs/adr/0030-postgres-replaces-dynamodb.md)).
 
 **Web is the only target that ships.** No desktop builds; nothing committed under
 `ios/`/`android/` — `expo prebuild` generates those on demand. **Expo free tier
@@ -23,7 +25,11 @@ user pools and their app clients, dev pools included) live in
 [`insolvia-ai/insolvia-services`](https://github.com/insolvia-ai/insolvia-services)
 (a sibling checkout, `../insolvia-services`), which has its own `CLAUDE.md` ·
 [ADR 0025](docs/adr/0025-shared-infra-and-mailer-move-to-insolvia-services.md) ·
-[ADR 0026](docs/adr/0026-auth-is-a-shared-service.md).
+[ADR 0026](docs/adr/0026-auth-is-a-shared-service.md). **Neither repo runs,
+sources or reads the other's files** — no script that drives a sibling
+checkout, no test that reads its tree. A value that crosses travels as an SSM
+parameter the owning repo publishes (`/insolvia/<env>/auth/*`), read with
+`data "aws_ssm_parameter"`.
 
 **This file is a catalog.** It says where things live and what to open before
 touching them — read the linked file when your task needs it. Detail lives there,
@@ -31,17 +37,35 @@ not here.
 
 **Always (before you look anything up):**
 - This repo is **public** — never commit secrets, credentials, real mailbox
-  addresses, or customer/case data.
-- Never commit to `main` — work on a branch (`claude/<name>-<id>`) and open a PR.
-  *(The `main` ruleset on GitHub enforces this.)*
+  addresses, or customer/case data. `.env` files are gitignored by exact
+  anchored path, not a blanket pattern: a new `.env` target gets its
+  `.gitignore` line in the same change, and check the staged list after any
+  `git add -A`.
+- Never commit to `main` — work on a branch (`claude/<name>-<id>`).
+  *(The `main` ruleset on GitHub enforces this; there is deliberately no
+  local branch hook — don't add one.)*
+- **No PR ceremony.** The maintainer is a team of one and nobody reviews. The
+  ruleset forces a PR, so open one with a `<area>: <phrase>` title and a
+  short body (`Closes #N` / `Refs #N`, what you verified locally) — no `pr`
+  skill template, no staging/prod sections, no offer to turn on Auto-fix — and
+  merge it yourself with `gh pr merge --squash` as soon as the checks pass.
+  The branch must be up to date with `main` to merge (rebase, push, wait);
+  never `--admin`. Auto-merge is off for this repo. Dependent PRs are a
+  `gh stack` (stacked PRs are enabled; `gh pr merge` refuses a stack, land it
+  with `gh stack merge --yes`; run `gh stack init` only on a clean tree).
 - **Three environments, every time: local, staging, prod.** A change is not
   finished when staging and prod are wired — say what it does on a developer's
   machine, and do that too. **While AWS is paused** (the note at the top),
   local is the only one that runs: build and verify there, and keep staging
   and prod correct in Terraform. The per-machine `infra/envs/dev` stack is
   optional and stays unapplied.
-- **Everything must be testable locally**, unless there is a reason good enough
-  to write down. If a thing genuinely cannot be — it needs the OIDC deploy
+- **Everything must be testable locally** — verify every change there,
+  including a browser run against the local Postgres stack, and never say
+  something can't be checked locally before trying a local stand-in. A
+  signed-in browser check goes through the e2e flows tier
+  (`e2e/scripts/dev-test.sh`) or the maintainer: don't type the dev password
+  into Cognito's hosted sign-in page. The rare exception needs a reason good
+  enough to write down. If a thing genuinely cannot be — it needs the OIDC deploy
   role, a real CloudFront distribution, an SES production identity — say so
   explicitly in the PR and give the nearest local approximation. "You'll see it
   on staging" is not a plan; it moves the feedback loop from seconds to a
@@ -55,11 +79,11 @@ packages/   insolvia_api_client · insolvia_core (Python — shared by the servi
 services/   api · admin · mcp · filing    (Python on Lambda; the mailer is in insolvia-services)
 forms/      official-form field specs (B101, B106*, B107) — data + checker, no build
 seeds/      who exists per environment (dev.json, staging.json) · fixtures/<version>/ — what a seeded case contains
-e2e/        Playwright against deployed environments: flows (signed in; dev, staging) · smoke (no credentials; also prod)
+e2e/        Playwright: flows (signed in; the local stack, staging) · smoke (no credentials; also prod)
 infra/      Terraform: staging · prod · dev (shared, ci-trust, account-access are in insolvia-services)
 brand/      colors.json · fonts.json · radii.json — Insolvia's palette, typefaces and corners, the ONE place each is written down
 tool/       brand-palette.ts · render-brand-theme.ts · render-brand-marks.ts
-docs/       reference/ · runbooks/ · adr/ · business/
+docs/       reference/ · runbooks/ · adr/ · business/ · research/ · agents/
 ```
 
 **The design system is not in this repo.** `@insolvia-ai/design-system` and
@@ -107,7 +131,6 @@ before you touch anything:
 | adding/removing a **human** IAM user or changing their groups | [insolvia-services' `infra/envs/account-access/`](https://github.com/insolvia-ai/insolvia-services/blob/main/infra/envs/account-access/main.tf) — human-applied; CI holds no IAM user/group permissions at all |
 | rotating an IAM user's **MFA device** | [insolvia-services' `docs/runbooks/iam-mfa-rotation.md`](https://github.com/insolvia-ai/insolvia-services/blob/main/docs/runbooks/iam-mfa-rotation.md) — a console procedure, deliberately **not** Terraform (the TOTP seed would land in state) |
 | adding a new package/app/service | `insolvia-new-package` skill |
-| **opening a PR / writing or editing its description** | `pr` skill (mattpocock, installed per-user — see the skills table) — Summary / Evidence / Merge Danger. Repo-specific facts still apply: title `<area>: <phrase>`, `Closes #N` vs `Refs #N`, and say what the change does on local, staging and prod |
 | **writing or changing any test**, or asked to "improve coverage" | `insolvia-testing` skill — the shape differs by area on purpose · [ADR 0008](docs/adr/0008-testing-shape-follows-the-code-it-tests.md); **which tier** (unit / integration / e2e flows / e2e smoke) and which environment runs it · [ADR 0021](docs/adr/0021-test-tiers-and-seed-fixtures.md) |
 | **seeding an environment**, adding a test user or a fixture case, or wondering why a signed-in test user 403s | [`seeds/README.md`](seeds/README.md) — `seeds/<env>.json` is who exists, `seeds/fixtures/<version>/` is what a case contains; `scripts/dev-aws-seed.sh` (dev), `.github/actions/seed-staging` (staging), `scripts/dev-fixture.sh` (publish / capture a version). Prod is refused by the loader |
 | **building or changing any UI** in the app, admin portal, or marketing — picking a component, calling it, wondering whether the package already has one | `design-system-catalogue` skill **first**, before writing the screen. The package ships ~60 components; the habit to break is hand-rolling one it already owns |
@@ -133,7 +156,7 @@ before you touch anything:
 | touching Terraform state / naming / deploy order | [`docs/reference/terraform.md`](docs/reference/terraform.md) |
 | doing one-time AWS/GitHub bootstrap | [insolvia-services' `docs/runbooks/aws-bootstrap.md`](https://github.com/insolvia-ai/insolvia-services/blob/main/docs/runbooks/aws-bootstrap.md) |
 | working on mail / SES — the mailer is in insolvia-services; this repo only calls it (`services/api`'s mailer client) | [`docs/reference/email.md`](https://github.com/insolvia-ai/insolvia-services/blob/main/docs/reference/email.md) · [`docs/runbooks/ses-production-access.md`](https://github.com/insolvia-ai/insolvia-services/blob/main/docs/runbooks/ses-production-access.md) — both in insolvia-services |
-| **adding, moving, or rewriting anything in `docs/`** | [`docs/CLAUDE.md`](docs/CLAUDE.md) — four kinds, one per directory; and what belongs in a skill instead |
+| **adding, moving, or rewriting anything in `docs/`** | [`docs/CLAUDE.md`](docs/CLAUDE.md) — six kinds, one per directory; and what belongs in a skill instead |
 | looking for any other runbook | [`docs/README.md`](docs/README.md) |
 
 ## `.agents/skills/` — installed skills, and which ones apply here
@@ -216,9 +239,9 @@ invites the next agent to overrule it.
 | `eas-update-insights` | **Do not use** | Reports on EAS Update, which we do not publish. Also `allowed-tools: Bash(eas *)`. |
 | `gluestack-ui-v5` | **Uninstalled** — do not reinstall | It described a component library this codebase deliberately does not have, and its first principle was *"gluestack components over React Native primitives"* — the exact inversion of our decision. It is gone from `skills-lock.json`, so dev-setup no longer installs it. [ADR 0004](docs/adr/0004-react-native-replaces-flutter.md) keeps the measurements that rejected the library, including two accessibility defects it caused. |
 | `expo-tailwind-setup` | **Uninstalled** — do not reinstall | Expo removed it upstream ([expo/skills#151](https://github.com/expo/skills/pull/151)), so it is gone from `skills-lock.json` too. The row stays because the reasons still hold: **there is no Tailwind in the app at all** (it stays on the web side: the design system's `.web` leaves and marketing). It also pinned `react-native-css@0.0.0-nightly.5ce6396`, whose own npm metadata reads *"Outdated SDK 54 era nightly… cannot resolve on Expo SDK 55 or newer"* — we are on SDK 57. |
-| `mattpocock/skills` (38) | **Use**, case by case, with the four below — **installed per-user, not by this repo** | Not in `skills-lock.json` since 2026-11-08: the maintainer installs them into `~/.claude/skills/` with `npx skills add mattpocock/skills -g --agent claude-code`, so `dev-setup.sh` neither installs nor prunes them, and a cloud session or another machine has them only if installed there. Matt Pocock's engineering skills (`tdd`, `diagnosing-bugs`, `grill-me`, `to-spec`, `domain-modeling`, `writing-for-agents`, …) and his General group. Most are user-invoked only (`disable-model-invocation`). The tracker-based ones (`triage`, `to-tickets`, `code-review`, `implement`, …) read their config from `docs/agents/` (written by `/setup-matt-pocock-skills`; see **Agent skills** below). |
+| `mattpocock/skills` (38) | **Use**, case by case, with the four below — **installed per-user, not by this repo** | Not in `skills-lock.json` since 2026-11-08: the maintainer installs them into `~/.claude/skills/` with `npx skills add mattpocock/skills -g --agent claude-code` (the `ponytail` plugin is user-level too), so `dev-setup.sh` neither installs nor prunes them, and a cloud session or another machine has them only if installed there. Matt Pocock's engineering skills (`tdd`, `diagnosing-bugs`, `grill-me`, `to-spec`, `domain-modeling`, `writing-for-agents`, …) and his General group. Most are user-invoked only (`disable-model-invocation`). The tracker-based ones (`triage`, `to-tickets`, `code-review`, `implement`, …) read their config from `docs/agents/` (written by `/setup-matt-pocock-skills`; see **Agent skills** below). |
 | `code-review` (mattpocock) | **Use** — it is the review step `/implement` and `/implement-spec` call | A two-axis Standards + Spec review that reads the tracker setup above. It shares its name with Claude Code's built-in `/code-review`, which cannot be fixed from here: an installed skill cannot be renamed, and editing it under `~/.claude/skills/` is overwritten on the next install. Kept despite the clash because `/implement` calls it by name, and without it that step would reach a review that knows nothing of the ticket. If a typed `/code-review` lands on the wrong one, say which you want in words. |
-| `pr` (mattpocock) | **Use** — it owns PR bodies here | Replaced `insolvia-pr-description` on 2026-10-13 by the maintainer's choice. Its Summary / Evidence / Merge Danger shape is the template; the catalog row above lists the repo facts it doesn't know. |
+| `pr` (mattpocock) | **Do not use** | PRs here carry a short body only — see **No PR ceremony** under *Always*. |
 | `setup-pre-commit` (mattpocock) | **Do not use** | Adds Husky + lint-staged + Prettier at the root. Hooks here are per-area and installed by each `scripts/dev-setup.sh`; this would add a second hook system. |
 | `git-guardrails-claude-code` (mattpocock) | **Do not use** | Blocks every `git push` — which is how every change here ships (branch → PR). The `main` ruleset on GitHub already guards what matters: `main`. |
 | everything else | **Case by case** | Not evaluated. Check the frontmatter first: **"EAS service (paid)" or an `allowed-tools: Bash(eas *)` line means it is out of scope**, whatever the task looks like. |

@@ -29,11 +29,12 @@ Gate: `scripts/dev-test.sh` (ruff + mypy + spec check + pytest, exactly as CI).
 - **The seeder lives here** (`entrypoints/seed.py`) — provisioning tooling
   has one home. Its dev/staging-only fence is load-bearing; prod provisioning
   is this service's HTTP surface, with the audit trail, and nothing else.
-- Local dev: the suite and bare dev server run fully in-memory; the compose
-  stack (`scripts/dev-up.sh`, port **8090** — the API owns 8080) talks to
-  this machine's real dev resources once `services/admin/.env` exists
-  (written by `scripts/dev-aws-setup.sh` when the admin dev infra lands,
-  #213). `GOOGLE_CLIENT_ID` unset fails CLOSED — staff routes 401.
+- Local dev: the suite, the bare dev server and the compose stack
+  (`scripts/dev-up.sh`, port **8090** — the API owns 8080) run in-memory.
+  Only the optional per-machine stack's `scripts/dev-aws-setup.sh` writes a
+  `services/admin/.env`, and it stays unapplied while AWS is paused
+  ([`aws-paused.md`](../../docs/runbooks/aws-paused.md)).
+  `GOOGLE_CLIENT_ID` unset fails CLOSED — staff routes 401.
 - Logs are one JSON line per request, metadata only — never bodies, never
   claims, and never a firm name next to an error.
 
