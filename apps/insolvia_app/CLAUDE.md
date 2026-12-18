@@ -351,6 +351,19 @@ below the `<title>` and why this paragraph is here rather than in the file.
   and config. Two exports in one shell with different `EXPO_PUBLIC_INSOLVIA_ENV`
   can therefore produce byte-identical output and ship a staging bundle as
   production. `npm run build` passes `--clear` for that reason; do not remove it.
+- **A new route breaks the local typecheck until the dev server runs.**
+  `.expo/types/router.d.ts` (gitignored) holds the typed-route union for
+  `Link href`; only `expo start` regenerates it (`expo export` does not), so
+  after adding a route file start `npx expo start --web --port 3000` in the
+  background, wait for the route to appear in that file, then stop it. CI has
+  no such file, which is why it passes while local fails with TS2322.
+- **A fixed bug that "came back" is usually a stale install.** Compare
+  `node_modules/@insolvia-ai/design-system/package.json` with the version
+  `package-lock.json` resolves before debugging; `dev-up.sh` warns on the
+  mismatch but the warning scrolls away. Fix: `npm install`, then
+  `dev-down.sh` and `dev-up.sh --clear`.
+- **react-native-web reads `prefers-color-scheme` once, at page load.**
+  Reload the page after switching the OS scheme when checking dark mode.
 - **`ios/` and `android/` are not committed.** `expo prebuild` generates them from
   `app.config.ts` if and when mobile starts; a returning native client uses the
   `insolvia://` scheme.

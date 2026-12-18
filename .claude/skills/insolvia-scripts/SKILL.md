@@ -77,6 +77,26 @@ live in `insolvia-ai/design-system` and install from GitHub Packages. If an
 install here 401s on `@insolvia-ai/*`, that is registry auth, not a missing
 setup script: run `./scripts/github-packages-auth.sh`.
 
+## In a git worktree
+
+- **The pre-push hook refuses** (`scripts/dev-test-unit.sh`, by design) for
+  any affected area whose venv or `node_modules` is missing, and a worktree
+  has none. Run each named area's `scripts/dev-setup.sh` in the worktree (no
+  AWS; under a minute each) and push normally. A change to
+  `packages/insolvia_core` makes every Python service affected, so set up
+  api, admin, mcp and filing up front. `--no-verify` is the last resort, and
+  the PR says so.
+- **A stale `insolvia_core` in a venv** (it is installed non-editable; mypy or
+  pytest fail on core fields the branch added):
+  `services/<x>/.venv/bin/pip install --force-reinstall --no-deps ./packages/insolvia_core`
+  from the worktree root.
+- **`npm` fails everywhere with "Exit prior to config file resolving"**: some
+  workspace member's `package.json` is invalid JSON, usually conflict markers
+  from an abandoned rebase — and worktrees sit inside the primary checkout,
+  so one stuck rebase there breaks npm in all of them. Look before working
+  around it: `git -C <primary checkout> status --short | grep '^UU'` and
+  `grep -rl '^<<<<<<< ' --include=package.json . --exclude-dir=node_modules`.
+
 ## Sign-in and seed data (local stack)
 
 | Want to… | Run |

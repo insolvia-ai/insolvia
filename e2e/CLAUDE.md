@@ -29,9 +29,10 @@ constraints these obey come from issue #40; #80 is the first test.
   and refuses to start if the stack is down or the credentials are unset.
   `infra/envs/dev` registers `http://localhost:3000` as an exact-match Cognito
   origin, which is what makes a real sign-in round trip possible locally.
-  **The staging run is still the authoritative one** — only it exercises
-  CloudFront, the deployed bundle and the real API Lambda; a local pass is a
-  faster loop, not a substitute.
+  **While AWS is paused the local run is the authoritative one** — there is
+  no staging to run against ([`aws-paused.md`](../docs/runbooks/aws-paused.md)).
+  Once staging is back it adds what a laptop cannot: CloudFront, the deployed
+  bundle and the real API Lambda.
 - **Not an npm workspace member, and it must stay that way.** The root
   `package.json`'s `workspaces` array is explicit and this directory is
   deliberately absent from it, for the same reason `apps/insolvia_marketing` is:
