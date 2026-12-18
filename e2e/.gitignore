@@ -6,3 +6,5 @@ test-results/
 playwright-report/
 blob-report/
 .playwright/
+# Signed-in browser state the `setup` project saves: live refresh tokens.
+playwright/.auth/

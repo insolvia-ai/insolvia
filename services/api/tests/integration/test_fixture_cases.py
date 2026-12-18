@@ -42,9 +42,17 @@ from tests.integration.conftest import Api
 
 
 def _fixture_cases(fixture: dict[str, Any]) -> list[dict[str, Any]]:
-    """The case specs `seeds/<target>.json` names, from their versions."""
+    """The case specs `seeds/<target>.json` names for the admin's firm, from
+    their versions — another firm's cases are not the admin's to find."""
+    own = next(
+        f.get("name")
+        for f in fixture.get("firms") or []
+        if any(u.get("handle") == "admin" for u in f.get("users") or [])
+    )
     specs: list[dict[str, Any]] = []
     for entry in fixture.get("cases") or []:
+        if entry.get("firm") != own:
+            continue
         version = str(entry.get("fixture"))
         folder = paths.REPO_ROOT / "seeds" / "fixtures" / version
         cases = json.loads((folder / "cases.json").read_text())

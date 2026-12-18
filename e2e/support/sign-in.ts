@@ -19,8 +19,8 @@ import { isCognitoHost, testUser } from './env';
  * The two `fill()` calls are the only lines in the suite that touch the
  * password. No trace is recorded in CI — see playwright.config.ts.
  */
-export async function signIn(page: Page): Promise<string> {
-  const { email, password } = testUser();
+export async function signIn(page: Page, handle = 'admin'): Promise<string> {
+  const { email, password } = testUser(handle);
 
   await page.goto('/');
   const appOrigin = new URL(page.url()).origin;
