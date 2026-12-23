@@ -46,10 +46,11 @@ constraints these obey come from issue #40; #80 is the first test.
   `package-lock.json` and its own `npm ci` are the thing that catches that. The
   reasoning is owned by the `//` comments in the root `package.json` — read them
   before "tidying" this in.
-- **Never a required PR check.** These run post-deploy in `app-staging.yml` —
-  the last staging leg of `release.yml` — and `app-prod.yml`, not in any
-  `*-pr.yml`. Slow, environment-dependent E2E stays out of the required set
-  (`docs/reference/architecture.md` § Required status checks); adding it there
+- **The local run gates every PR; the staging run never does**
+  ([ADR 0032](../docs/adr/0032-local-gates-are-required-by-commit-status.md)).
+  `Local e2e` is a required status posted by `scripts/dev-test.sh`. The
+  post-deploy runs in `app-staging.yml` (the last staging leg of
+  `release.yml`) and `app-prod.yml` are in no `*-pr.yml`: requiring them
   would put staging's availability on the merge path for every PR. Changing
   the required set at all goes through `scripts/update-ruleset.sh` and the
   `insolvia-branch-protection` skill — it is never a side effect of a change

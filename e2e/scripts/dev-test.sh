@@ -46,8 +46,8 @@
 # not, which is why this is a step here and not there.
 #
 # This stays an explicit, separate invocation — it needs the stack running and
-# a provisioned dev account, so it does not belong in any aggregate check. Same
-# reasoning that keeps E2E out of the required PR checks (e2e/CLAUDE.md).
+# a provisioned dev account, so it does not belong in any aggregate check. Its
+# `Local e2e` status is required on `main` (ADR 0032).
 #
 # Usage:
 #   ./e2e/scripts/dev-test.sh                 # both projects, isolated stack

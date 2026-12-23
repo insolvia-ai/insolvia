@@ -1,6 +1,7 @@
 # ADR 0021 — Four test tiers, each aimed at the environments that can answer it; seed fixtures from one shared bucket
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [ADR 0032](0032-local-gates-are-required-by-commit-status.md)
+  (integration and e2e also gate every PR, from local runs)
 - **Date:** 2026-09-05
 - **Relates to:** [ADR 0008](0008-testing-shape-follows-the-code-it-tests.md)
   owns the *shape* of a suite per area and is unchanged by this; this ADR owns

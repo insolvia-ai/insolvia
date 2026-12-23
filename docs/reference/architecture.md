@@ -324,8 +324,8 @@ first.
 
 **Enforced today:** a PR is required (no direct pushes); linear history; no
 force-push; no branch deletion; squash or rebase merges only; review threads must
-be resolved, and pushes dismiss stale reviews. **Plus the thirteen required status
-checks below** — red CI cannot merge.
+be resolved, and pushes dismiss stale reviews. **Plus the sixteen required status
+checks below** — a red or missing one cannot merge.
 
 **Not enforced today** (despite `.github/CODEOWNERS` existing):
 `required_approving_review_count` is `0` and `require_code_owner_review` is
@@ -337,7 +337,8 @@ last paragraph of this section.
 
 Red CI blocks a merge to `main`. The `protect-main` ruleset requires these
 **thirteen** job `name:` values (matrix legs get a `(leg)` suffix) — every
-`*-pr.yml` job, so a new PR gate is not finished until it is on this list:
+`*-pr.yml` job, so a new PR gate is not finished until it is on this list —
+and the **three** commit statuses in the second table:
 
 | Check name | Workflow |
 |---|---|
@@ -354,6 +355,16 @@ Red CI blocks a merge to `main`. The `protect-main` ruleset requires these
 | `MCP service` | `mcp-pr.yml` |
 | `Terraform validate (staging)` | `shared-infra-plan.yml` |
 | `Terraform validate (prod)` | `shared-infra-plan.yml` |
+
+Three more run on the developer's machine and are posted on the PR's head
+commit by their runner ([ADR 0032](../adr/0032-local-gates-are-required-by-commit-status.md)).
+No workflow reports them, so a new commit has none until they are run again:
+
+| Status | Posted by |
+|---|---|
+| `Local e2e` | `e2e/scripts/dev-test.sh` |
+| `Local integration` | `services/api/scripts/dev-test-integration.sh` |
+| `Agent review` | `scripts/dev-review.sh` |
 
 `Admin portal`, `Admin service` and `Cognito branding` were missing from the
 ruleset until 2026-10-13 although their workflows already said they were
@@ -385,5 +396,5 @@ rebases the next.
 
 **One setting is deliberately off.** `required_approving_review_count` is unset, and should stay that way — Insolvia
 is maintained by one person, and GitHub does not let you approve your own PR, so
-requiring an approval would block every merge permanently. The gate here is CI,
-not review.
+requiring an approval would block every merge permanently. The gates here are
+CI and the three local statuses, the agent review among them.
