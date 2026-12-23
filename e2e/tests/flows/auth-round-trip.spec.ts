@@ -143,6 +143,9 @@ test.describe('staging auth round trip', () => {
     // is not merely a selector change — pressing the trigger and finding the
     // address behind it proves the menu opens at all, which nothing else here
     // would catch.
+    // Home first: "Loading your firm" has an account menu of its own, and a menu
+    // opened there is unmounted when Home replaces that screen.
+    await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible();
     await expect(accountMenu(page)).toBeVisible();
     await accountMenu(page).click();
     await expect(
