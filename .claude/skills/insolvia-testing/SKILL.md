@@ -170,7 +170,8 @@ found online.
 - **Two projects, by what they may hold.** `flows` signs in and is offered
   against dev and staging; `smoke` holds no credentials and is the only thing
   that runs against production. A smoke spec that needs a token is a `flows`
-  spec; a `flows` spec that needs nothing signed-in is a `smoke` spec.
+  spec; a `flows` spec that needs nothing signed-in is a `smoke` spec, unless
+  it writes — nothing that writes runs against production.
 - **Adding a `flows` test needs a reason the other layers cannot satisfy.**
   Slow, environment-dependent, and a flake blocks production promotion through
   `verified-commit`. A `smoke` test needs a reason a `curl` cannot satisfy.

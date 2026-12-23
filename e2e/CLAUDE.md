@@ -15,7 +15,10 @@ constraints these obey come from issue #40; #80 is the first test.
   (`app-prod.yml`), having first run against staging in the same release. The
   config offers no `flows` project when `E2E_TARGET=production`, and a
   production run passes no password because there is none. Do not add a
-  credential to a smoke spec; move it to `flows`.
+  credential to a smoke spec; move it to `flows`. A spec that WRITES is a
+  `flows` spec too, signed in or not, because `smoke` runs on production; one
+  whose write cannot be undone or reused also skips staging
+  (`waitlist.spec.ts`).
 - **Three targets, one variable.** `E2E_TARGET` (`dev` | `staging` |
   `production`) picks the fixture (`seeds/<target>.json` — production has
   none, by design) and the footer label the smoke project expects. The URLs
