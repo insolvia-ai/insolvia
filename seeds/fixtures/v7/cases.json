@@ -1,0 +1,116 @@
+{
+  "//": [
+    "v7: a case for the paralegal persona to open. ADDITIVE, like v6: it holds",
+    "only the case that is new, and seeds/dev.json names it beside v5's and",
+    "v6's, opened by `paralegal`. Its own version because a seeded row is never",
+    "edited: re-pointing an existing case's `openedBy` would leave every",
+    "environment that already holds that case with nobody linked to it.",
+    "",
+    "  chapter-7-assigned   an intake-stage Chapter 7 case. The loader links",
+    "                       its opener to it, so a paralegal without",
+    "                       access_all_cases sees exactly this case (ADR 0009).",
+    "",
+    "Everything else follows v5's header: request-body shapes, no ids,",
+    "`$ref` references, and every value synthetic (`.test` addresses, an",
+    "invented person)."
+  ],
+  "version": "v7",
+  "clients": [
+    {
+      "handle": "chapter-7-assigned-debtor-1",
+      "name": {
+        "given": "Riley",
+        "surname": "Assignwell"
+      },
+      "residence_address": {
+        "line1": "17 Linkage Row",
+        "city": "Tampa",
+        "state": "FL",
+        "postal_code": "33604",
+        "county": "Hillsborough"
+      },
+      "lead_source": "Referral",
+      "first_retained_at": "2026-10-05",
+      "email": "riley.assignwell@example.test"
+    }
+  ],
+  "cases": [
+    {
+      "handle": "chapter-7-assigned",
+      "chapter": 7,
+      "court": "flmb",
+      "division": "tampa",
+      "debtors": {
+        "debtor_1": {
+          "client_id": {
+            "$ref": "clients/chapter-7-assigned-debtor-1"
+          },
+          "name": {
+            "given": "Riley",
+            "surname": "Assignwell"
+          },
+          "residence_address": {
+            "line1": "17 Linkage Row",
+            "city": "Tampa",
+            "state": "FL",
+            "postal_code": "33604",
+            "county": "Hillsborough"
+          },
+          "email": "riley.assignwell@example.test",
+          "provenance": {
+            "email": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-assigned-debtor-1"
+              }
+            },
+            "name.given": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-assigned-debtor-1"
+              }
+            },
+            "name.surname": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-assigned-debtor-1"
+              }
+            },
+            "residence_address.city": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-assigned-debtor-1"
+              }
+            },
+            "residence_address.county": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-assigned-debtor-1"
+              }
+            },
+            "residence_address.line1": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-assigned-debtor-1"
+              }
+            },
+            "residence_address.postal_code": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-assigned-debtor-1"
+              }
+            },
+            "residence_address.state": {
+              "source": "client",
+              "client_id": {
+                "$ref": "clients/chapter-7-assigned-debtor-1"
+              }
+            }
+          }
+        }
+      },
+      "collections": {},
+      "documents": []
+    }
+  ]
+}

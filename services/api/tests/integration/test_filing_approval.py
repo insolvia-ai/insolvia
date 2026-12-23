@@ -128,7 +128,7 @@ def test_a_paralegal_is_refused(
     people: dict[str, dict[str, Any]], as_user, scratch_case: dict[str, Any]
 ):
     if "paralegal" not in people:
-        pytest.skip("no paralegal in this target's seed (seeds/dev.json has one admin)")
+        pytest.skip("no paralegal in this target's seed")
     paralegal = as_user("paralegal")
 
     paralegal.get(_path(scratch_case), expect=403)
@@ -139,6 +139,6 @@ def test_another_firms_attorney_cannot_see_it(
     people: dict[str, dict[str, Any]], as_user, scratch_case: dict[str, Any]
 ):
     if "outsider" not in people:
-        pytest.skip("this target's seed has no second firm (seeds/dev.json has one)")
+        pytest.skip("this target's seed has no second firm")
 
     as_user("outsider").get(_path(scratch_case), expect=(403, 404))
