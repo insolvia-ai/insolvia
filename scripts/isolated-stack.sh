@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
 # This checkout's ISOLATED test stack: the API, Postgres, S3, SQS, the app's
-# web build and a Playwright browser in one network namespace, nothing
-# published to the host (scripts/isolated-stack/compose.yml says why).
+# web build, the marketing site and a Playwright browser in one network
+# namespace, nothing published to the host (scripts/isolated-stack/compose.yml says why).
 # Every worktree gets its own, so tests run in several at once while the
 # fixed-port dev stack (scripts/dev-up.sh) stays free for you.
 #
-#   ./scripts/isolated-stack.sh up       # build the app, start, seed (idempotent)
+#   ./scripts/isolated-stack.sh up       # build both sites, start, seed (idempotent)
 #   ./scripts/isolated-stack.sh status
 #   ./scripts/isolated-stack.sh down     # stop it and drop its data
 #   ./scripts/isolated-stack.sh compose <args>   # docker compose, this stack
@@ -26,6 +26,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 COMPOSE_FILE="$SCRIPT_DIR/isolated-stack/compose.yml"
 API_ENV="$REPO_ROOT/services/api/.env"
 APP_ENV="$REPO_ROOT/apps/insolvia_app/.env"
+MARKETING_DIR="$REPO_ROOT/apps/insolvia_marketing"
 
 die() { printf '\033[1;31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
 log() { printf '\033[1;34m[stack]\033[0m %s\n' "$*" >&2; }
@@ -69,6 +70,9 @@ $(sed 's/^/         /' <<<"$missing")
        — its Cognito half creates them in the shared dev pool and records them in
        $INSOLVIA_SUBJECTS_FILE."
   [[ -f "$APP_ENV" ]] || die "No $APP_ENV — run ./scripts/dev-aws-seed.sh once."
+  # Its own lockfile, outside the npm workspace: a root install does not cover it.
+  [[ -d "$MARKETING_DIR/node_modules" ]] ||
+    die "The marketing site is not installed in this checkout — run ./apps/insolvia_marketing/scripts/dev-setup.sh once."
   [[ -n "$PLAYWRIGHT_VERSION" ]] || die "Could not read @playwright/test's version from e2e/package-lock.json."
 }
 
@@ -77,12 +81,19 @@ up)
   preflight
   # The app the browser loads is THIS checkout's, built now. expo export
   # reads apps/insolvia_app/.env, so the build names the dev pool and
-  # http://localhost:8080 — both right inside the stack.
-  log "building the app's web export ($COMPOSE_PROJECT_NAME)"
-  (cd "$REPO_ROOT" && npm run build --workspace apps/insolvia_app >/dev/null) ||
-    die "npm run build --workspace apps/insolvia_app failed — run it yourself to see why."
+  # http://localhost:8080 — both right inside the stack. The marketing site
+  # builds beside it: separate directories, so neither waits for the other.
+  log "building the app's web export and the marketing site ($COMPOSE_PROJECT_NAME)"
+  (cd "$REPO_ROOT" && npm run build --workspace apps/insolvia_app >/dev/null) &
+  app_build=$!
+  (cd "$MARKETING_DIR" && npm run build >/dev/null) &
+  marketing_build=$!
+  failed=""
+  wait "$app_build" || failed+=" (npm run build --workspace apps/insolvia_app)"
+  wait "$marketing_build" || failed+=" (cd apps/insolvia_marketing && npm run build)"
+  [[ -z "$failed" ]] || die "a build failed — run it yourself to see why:$failed"
   log "starting $COMPOSE_PROJECT_NAME"
-  compose up -d --build --wait api app >&2
+  compose up -d --build --wait api app marketing >&2
   # Converges: rows that exist are left alone (ADR 0021).
   log "seeding seeds/dev.json"
   compose run --rm seed >&2
@@ -99,7 +110,7 @@ compose)
   compose "$@"
   ;;
 -h | --help | "")
-  sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
   ;;
 *)
   die "unknown command '$1' (up, down, status, compose)"

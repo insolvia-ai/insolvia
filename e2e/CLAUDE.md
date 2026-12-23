@@ -26,8 +26,9 @@ constraints these obey come from issue #40; #80 is the first test.
 - **Staging in CI, dev on a laptop, production only from `app-prod.yml` —
   never staging or production from a laptop.** `scripts/dev-test.sh` runs
   both projects in THIS CHECKOUT's isolated stack by default
-  (`scripts/isolated-stack.sh`: the API, Postgres, S3, the app's web build
-  and the browser in one Docker network namespace, nothing published), so
+  (`scripts/isolated-stack.sh`: the API, Postgres, S3, the app's web build,
+  the marketing site and the browser in one Docker network namespace, nothing
+  published), so
   every worktree runs its own at once; `--dev-stack` (and `--headed`) aim at
   the stack `scripts/dev-up.sh` serves on `:3000` / `:8080` instead. Inside
   the isolated stack every service is on its own `localhost`, which is what
