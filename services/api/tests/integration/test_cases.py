@@ -57,7 +57,7 @@ def test_a_colleague_reaches_the_case_only_while_linked_to_it(
         and handle != "admin"
     ]
     if not linked:
-        # The dev fixture has one seat; only staging can exercise this.
+        # A one-seat fixture cannot express this.
         return
     handle = linked[0]
     colleague = as_user(handle)

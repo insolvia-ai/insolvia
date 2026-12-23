@@ -67,7 +67,7 @@ def test_a_paralegal_is_refused(
     people: dict[str, dict[str, Any]], as_user, scratch_case: dict[str, Any]
 ):
     if "paralegal" not in people:
-        pytest.skip("no paralegal in this target's seed (seeds/dev.json has one admin)")
+        pytest.skip("no paralegal in this target's seed")
     as_user("paralegal").post(
         _path(scratch_case, str(uuid.uuid4())),
         {"outcome": "not_filed", "docket_checked": True},

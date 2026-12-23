@@ -7,10 +7,13 @@
     "2606), so it can never be a real mailbox and Cognito can never mail a",
     "stranger. seeds/staging.json cannot do the same and says why.",
     "",
-    "isAdmin and accessAllCases are both true because this is the only seat in",
-    "the firm: an admin who could not see its cases would have to add a second",
-    "person before doing anything, and a non-admin would reproduce the lockout",
-    "the seeder exists to break.",
+    "`admin` holds isAdmin and accessAllCases: an admin who could not see the",
+    "firm's cases would have to add a second person before doing anything.",
+    "The other people are the PERSONAS the local test tiers sign in as, one",
+    "per user type (seeds/README.md, \"Personas\"): a `paralegal` who sees",
+    "only the case they opened, a `staff` member on staff's narrower",
+    "defaults, and an `outsider` who administers a second firm, so another",
+    "firm's case answering 404 is testable on a laptop too.",
     "",
     "NO PASSWORD HERE, unlike seeds/staging.json, and that is the difference",
     "between the two environments rather than an omission. A fixture person",
@@ -56,6 +59,51 @@
           "role": "attorney",
           "isAdmin": true,
           "accessAllCases": true
+        },
+        {
+          "//": [
+            "Not an admin and not access-all-cases: reaches only the case it",
+            "opened (chapter-7-assigned, below) — ADR 0009's per-case linking."
+          ],
+          "handle": "paralegal",
+          "email": "dev-paralegal@insolvia.test",
+          "firstName": "Dev",
+          "lastName": "Paralegal",
+          "role": "paralegal",
+          "isAdmin": false,
+          "accessAllCases": false
+        },
+        {
+          "//": [
+            "Staff's defaults (insolvia_core.firms.default_permissions): cases",
+            "view-only, documents add-edit, notes hidden. accessAllCases so the",
+            "refusals it meets are the role's, not the linkage rule's."
+          ],
+          "handle": "staff",
+          "email": "dev-staff@insolvia.test",
+          "firstName": "Dev",
+          "lastName": "Staff",
+          "role": "staff",
+          "isAdmin": false,
+          "accessAllCases": true
+        }
+      ]
+    },
+    {
+      "//": [
+        "A SECOND FIRM, for cross-tenant isolation: another firm's case answers",
+        "404 rather than 403 (ADR 0009), which nothing inside one firm can show."
+      ],
+      "name": "Other Firm LLP",
+      "users": [
+        {
+          "handle": "outsider",
+          "email": "dev-outsider@insolvia.test",
+          "firstName": "Dev",
+          "lastName": "Outsider",
+          "role": "attorney",
+          "isAdmin": true,
+          "accessAllCases": true
         }
       ]
     }
@@ -72,6 +120,12 @@
       "case": "chapter-7-filed",
       "firm": "Dev Firm",
       "openedBy": "admin"
+    },
+    {
+      "fixture": "v7",
+      "case": "chapter-7-assigned",
+      "firm": "Dev Firm",
+      "openedBy": "paralegal"
     },
     {
       "fixture": "v5",
@@ -113,6 +167,12 @@
           "hidden": true
         }
       ]
+    },
+    {
+      "fixture": "v5",
+      "case": "chapter-7-sample",
+      "firm": "Other Firm LLP",
+      "openedBy": "outsider"
     }
   ]
 }

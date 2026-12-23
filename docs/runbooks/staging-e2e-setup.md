@@ -45,7 +45,7 @@ next deploy creates the account and seeds the membership.
 That matters because the tenancy model is *about* several people with different
 reach. `may_see_case`, `access_all_cases`, another firm's case answering 404
 rather than 403, and the 409 that stops a firm removing its last administrator
-are all untestable with a single account. The fixture ships with three people
+are all untestable with a single account. The fixture ships with four people
 across two firms for exactly that reason.
 
 The addresses are committed on purpose: every one ends in `.test`, a reserved

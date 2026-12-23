@@ -54,6 +54,20 @@ preflight() {
     die "$API_ENV has no AUTH_ISSUER_URL / AUTH_CLIENT_ID — run ./scripts/dev-aws-seed.sh once."
   [[ -f "$INSOLVIA_SUBJECTS_FILE" ]] ||
     die "No $INSOLVIA_SUBJECTS_FILE — run ./scripts/dev-aws-seed.sh once (its Cognito half writes it)."
+  # Every person seeds/dev.json names needs a Cognito account, which only
+  # dev-aws-seed.sh's Cognito half (an AWS login) creates. Same selection as
+  # that script: firm users and portal clients without a password.
+  command -v jq >/dev/null 2>&1 || die "jq not found."
+  local missing
+  missing="$(jq -r --slurpfile subjects "$INSOLVIA_SUBJECTS_FILE" \
+    '[(.firms[].users[], (.cases // [])[].clients[]?) | select(has("password") | not) | .email]
+     | unique | map(select($subjects[0][.] | type != "string")) | .[]' "$REPO_ROOT/seeds/dev.json")"
+  [[ -z "$missing" ]] ||
+    die "seeds/dev.json names people with no Cognito account on this machine yet:
+$(sed 's/^/         /' <<<"$missing")
+       Log in to AWS (the insolvia-aws-auth skill), then run ./scripts/dev-aws-seed.sh
+       — its Cognito half creates them in the shared dev pool and records them in
+       $INSOLVIA_SUBJECTS_FILE."
   [[ -f "$APP_ENV" ]] || die "No $APP_ENV — run ./scripts/dev-aws-seed.sh once."
   [[ -n "$PLAYWRIGHT_VERSION" ]] || die "Could not read @playwright/test's version from e2e/package-lock.json."
 }

@@ -117,6 +117,11 @@ export default defineConfig({
     { name: 'smoke', testDir: './tests/smoke', use: chromium },
     ...(which === 'production'
       ? []
-      : [{ name: 'flows', testDir: './tests/flows', use: chromium }]),
+      : [
+          // Signs each seeded firm person in once (tests/setup/auth.setup.ts);
+          // `flows` specs about a persona reuse the saved state.
+          { name: 'setup', testDir: './tests/setup', testMatch: /.*\.setup\.ts/, use: chromium },
+          { name: 'flows', testDir: './tests/flows', use: chromium, dependencies: ['setup'] },
+        ]),
   ],
 });

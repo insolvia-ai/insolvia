@@ -308,3 +308,17 @@ export function testUser(handle = 'admin'): { email: string; password: string } 
   }
   return { email, password: required('E2E_TEST_USER_PASSWORD') };
 }
+
+/** The firm people the `setup` project signs in once each (tests/setup/auth.setup.ts). */
+export function firmHandles(): string[] {
+  return [...seededUsers().keys()];
+}
+
+/**
+ * Where the `setup` project saves `handle`'s signed-in browser state. A spec
+ * opens it through `support/personas.ts`, never directly: the token in it is
+ * good for one use. Gitignored (e2e/.gitignore): it is a live refresh token.
+ */
+export function authFile(handle: string): string {
+  return new URL(`../playwright/.auth/${handle}.json`, import.meta.url).pathname;
+}
