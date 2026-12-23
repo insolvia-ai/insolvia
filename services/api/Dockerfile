@@ -53,3 +53,10 @@ COPY services/api/src/ src/
 EXPOSE 8080
 # uvicorn, one process: the sync routes run on its thread pool (ADR 0031).
 CMD ["uvicorn", "--host", "0.0.0.0", "--port", "8080", "insolvia_api.entrypoints.development_server:app"]
+
+# The integration tier's runner (scripts/isolated-stack.sh run integration):
+# the development image plus the test pins, run against the API in the same
+# isolated stack. Never deployed.
+FROM development AS test
+COPY services/api/requirements-dev.txt /build/services/api/requirements-dev.txt
+RUN cd /build/services/api && pip install --no-cache-dir -r requirements-dev.txt

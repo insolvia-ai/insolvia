@@ -287,6 +287,15 @@ _RECORD_ANSWERS = (
 )
 
 
+def _a_role(as_client: Api, case_id: str) -> str:
+    """A debtor role the client holds on the case. A client who is both
+    debtors must name one (ADR 0023 § Binding), so the test always does."""
+    [case] = [
+        c for c in as_client.get("/v1/portal/cases")["cases"] if c["id"] == case_id
+    ]
+    return str(case["roles"][0])
+
+
 def _answerable(as_client: Api, case_id: str) -> tuple[str, str, dict[str, Any]]:
     asked = {
         question["id"]
@@ -313,7 +322,11 @@ def test_an_answer_reaches_the_case_only_through_the_review_queue(
 
     answer = as_client.post(
         f"/v1/portal/cases/{case_id}/answers",
-        {"questionId": question_id, "value": value},
+        {
+            "questionId": question_id,
+            "value": value,
+            "filingRole": _a_role(as_client, case_id),
+        },
     )
     record_id: str | None = None
     try:
@@ -368,7 +381,11 @@ def test_a_pending_answer_can_be_changed_and_withdrawn(as_client: Api, case_id: 
     key = next(iter(value))
     answer = as_client.post(
         f"/v1/portal/cases/{case_id}/answers",
-        {"questionId": question_id, "value": value},
+        {
+            "questionId": question_id,
+            "value": value,
+            "filingRole": _a_role(as_client, case_id),
+        },
     )
 
     changed = as_client.put(

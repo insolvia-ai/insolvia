@@ -154,7 +154,12 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       # No AUTH_USER_POOL_ID: inviting a colleague or a portal client uses
       # the in-memory directory, which mints a subject and creates no pool
-      # user — creating one would need AWS credentials.
+      # user — creating one would need AWS credentials. It is told which
+      # accounts the shared pool already holds (scripts/dev-aws-seed.sh's
+      # subjects file), so re-inviting a seeded person reuses their login.
+      INSOLVIA_DIRECTORY_SUBJECTS: /run/insolvia/subjects.json
+    volumes:
+      - ${INSOLVIA_SUBJECTS_FILE:-/dev/null}:/run/insolvia/subjects.json:ro
     ports:
       - "127.0.0.1:8080:8080"
 

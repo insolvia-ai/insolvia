@@ -133,14 +133,28 @@ def _chapter_13(fixture_cases: dict[str, tuple[str, dict]]) -> str:
     pytest.skip("this target's fixture seeds no Chapter 13 case")
 
 
+def _is_filed(spec: dict[str, Any]) -> bool:
+    """Whether the seed's lifecycle (v6 onward) leaves the case filed."""
+    lifecycle = spec.get("lifecycle") or []
+    return bool(lifecycle) and lifecycle[-1].get("status") == "filed"
+
+
 def test_every_fixture_creditor_prints_on_the_matrix(
     admin: Api, fixture_cases: dict[str, tuple[str, dict]]
 ) -> None:
     for handle, (case_id, spec) in fixture_cases.items():
         creditors = (spec.get("collections") or {}).get("creditors") or []
         matrix = admin.get(f"/v1/cases/{case_id}/creditor-matrix")
-        assert matrix["problems"] == [], handle
         assert matrix["creditorCount"] == len(creditors), handle
+        if creditors:
+            assert matrix["problems"] == [], handle
+        else:
+            # A fixture built for something else (v6's filed case) lists no
+            # creditors, and an empty matrix is refused, not printed.
+            assert [p["field"] for p in matrix["problems"]] == ["creditors"], (
+                handle,
+                matrix["problems"],
+            )
 
 
 def test_the_chapter_13_case_is_above_median_over_five_years(
@@ -183,13 +197,19 @@ def test_every_fixture_case_is_served_its_courts_filing_set_and_checklist(
     for handle, (case_id, spec) in fixture_cases.items():
         filing_set = admin.get(f"/v1/cases/{case_id}/filing-set")
         assert filing_set["court"]["code"] == spec.get("court"), handle
+        checklist = {item["id"]: item for item in filing_set["checklist"]}
+        if _is_filed(spec):
+            # A filed case's checklist is the one "filed" line: nothing more
+            # is filed from here (filing_set._checklist).
+            assert list(checklist) == ["filed"], handle
+            assert checklist["filed"]["status"] == "ready", handle
+            continue
         assert filing_set["filingMethod"] == "hand_off", handle
         keys = [document["key"] for document in filing_set["documents"]]
         assert keys[0] == "form/b101", handle
         assert "creditor_matrix" in keys, handle
         b121 = next(d for d in filing_set["documents"] if d["key"] == "form/b121")
         assert b121["handling"] in ("restricted", "not_filed"), handle
-        checklist = {item["id"]: item for item in filing_set["checklist"]}
         for required in ("court", "packet", "ssn_statement", "filing_method"):
             assert required in checklist, (handle, required)
         assert checklist["court"]["status"] == "ready", handle

@@ -24,11 +24,16 @@ constraints these obey come from issue #40; #80 is the first test.
   bare `npm test` aim at deployed staging and needed staging's test password in
   a developer's shell, the one flow that put that secret on a laptop.
 - **Staging in CI, dev on a laptop, production only from `app-prod.yml` —
-  never staging or production from a laptop.** `scripts/dev-test.sh` aims both
-  projects at `http://localhost:3000` / `:8080` and this machine's dev pool,
-  and refuses to start if the stack is down or the credentials are unset.
-  `infra/envs/dev` registers `http://localhost:3000` as an exact-match Cognito
-  origin, which is what makes a real sign-in round trip possible locally.
+  never staging or production from a laptop.** `scripts/dev-test.sh` runs
+  both projects in THIS CHECKOUT's isolated stack by default
+  (`scripts/isolated-stack.sh`: the API, Postgres, S3, the app's web build
+  and the browser in one Docker network namespace, nothing published), so
+  every worktree runs its own at once; `--dev-stack` (and `--headed`) aim at
+  the stack `scripts/dev-up.sh` serves on `:3000` / `:8080` instead. Inside
+  the isolated stack every service is on its own `localhost`, which is what
+  keeps Cognito's exact-match origin `http://localhost:3000` valid there. A
+  full run on a clean, pushed commit posts the `Local e2e` commit status
+  (`scripts/github-post-status.sh`).
   **While AWS is paused the local run is the authoritative one** — there is
   no staging to run against ([`aws-paused.md`](../docs/runbooks/aws-paused.md)).
   Once staging is back it adds what a laptop cannot: CloudFront, the deployed

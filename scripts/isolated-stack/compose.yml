@@ -1,0 +1,184 @@
+# The isolated test stack — `scripts/isolated-stack.sh`, never by hand.
+#
+# One per checkout, and nothing published to the host, so every worktree can
+# run its e2e and integration tiers at once while you keep working.
+#
+# ONE NETWORK NAMESPACE, LIKE A POD. `net` owns it; every other service joins
+# it (`network_mode: service:net`). So the browser, the app, the API, S3 and
+# Postgres all meet on localhost, exactly as on a laptop: Cognito's
+# registered origin http://localhost:3000, the presigned localhost:9000 URLs
+# and the app's localhost:8080 API all hold unchanged. `net`'s extra_hosts
+# map the API compose file's own hostnames (postgres, s3, sqs) to 127.0.0.1
+# for every container in the namespace, which is what lets the services below
+# `extends` that file instead of copying it.
+#
+# THROWAWAY DATA. Postgres and S3 keep theirs in tmpfs: `down` (or a
+# restart) empties them, and the seed service loads seeds/dev.json again.
+services:
+  net:
+    image: alpine:3.21
+    command: ["sleep", "infinity"]
+    init: true
+    extra_hosts:
+      - "postgres:127.0.0.1"
+      - "s3:127.0.0.1"
+      - "sqs:127.0.0.1"
+
+  postgres:
+    extends: { file: ../../services/api/docker-compose.yml, service: postgres }
+    network_mode: service:net
+    ports: !reset []
+    volumes: !reset []
+    tmpfs: [/var/lib/postgresql/data]
+    depends_on: [net]
+
+  migrate:
+    extends: { file: ../../services/api/docker-compose.yml, service: migrate }
+    network_mode: service:net
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  s3:
+    extends: { file: ../../services/api/docker-compose.yml, service: s3 }
+    network_mode: service:net
+    ports: !reset []
+    volumes: !reset []
+    # RustFS runs as a non-root user; a tmpfs is root-owned unless told.
+    tmpfs: ["/data:mode=1777"]
+    depends_on: [net]
+
+  sqs:
+    extends: { file: ../../services/api/docker-compose.yml, service: sqs }
+    network_mode: service:net
+    ports: !reset []
+    depends_on: [net]
+
+  s3-bucket:
+    extends: { file: ../../services/api/docker-compose.yml, service: s3-bucket }
+    network_mode: service:net
+    depends_on: [s3]
+
+  api:
+    extends: { file: ../../services/api/docker-compose.yml, service: api }
+    network_mode: service:net
+    ports: !reset []
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      s3-bucket: { condition: service_completed_successfully }
+      sqs: { condition: service_started }
+
+  # seeds/dev.json into this stack: the same loader and the same --local path
+  # as scripts/dev-aws-seed.sh's data half, run from the API's image with the
+  # repo mounted. The Cognito subjects come from the file that script's
+  # Cognito half wrote; nothing here reaches AWS.
+  seed:
+    build:
+      context: ../..
+      dockerfile: services/api/Dockerfile
+      target: development
+    network_mode: service:net
+    volumes:
+      - ../..:/repo:ro
+      - ${INSOLVIA_SUBJECTS_FILE:?set by isolated-stack.sh}:/subjects.json:ro
+    environment:
+      DATABASE_URL: postgresql://insolvia:insolvia@127.0.0.1:5432/insolvia
+      CASE_DOCUMENT_ENDPOINT_URL: http://127.0.0.1:9000
+      AWS_ACCESS_KEY_ID: insolvia
+      AWS_SECRET_ACCESS_KEY: insolvia-local
+      AWS_DEFAULT_REGION: us-east-1
+      PYTHONPATH: /repo/services/admin/src:/app/src
+    # The table names only label the load (the seeder's dev pattern wants a
+    # 12-hex machine id); all zeros is no real machine's.
+    command:
+      - python
+      - -m
+      - insolvia_admin.entrypoints.seed
+      - load
+      - --local
+      - /subjects.json
+      - --fixture
+      - /repo/seeds/dev.json
+      - --firm-table
+      - insolvia-dev-000000000000-firms
+      - --case-table
+      - insolvia-dev-000000000000-cases
+      - --document-bucket
+      - insolvia-local-case-documents
+    depends_on:
+      api: { condition: service_healthy }
+
+  # The app as built by `npm run build` (expo export) on the host, served as
+  # the SPA it ships as: every path falls back to index.html.
+  app:
+    image: nginx:1.27-alpine
+    network_mode: service:net
+    volumes:
+      # The app directory, not dist/: each build deletes and recreates dist/,
+      # and a mount of the old directory would go on serving nothing.
+      - ../../apps/insolvia_app:/srv/app:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [net]
+
+  # One-shot runners, profile `runner`: the tiers' own scripts start them
+  # with `isolated-stack.sh compose --profile runner run --rm <name> [args]`.
+  playwright:
+    image: mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION:?set by isolated-stack.sh}-noble
+    profiles: [runner]
+    network_mode: service:net
+    init: true
+    working_dir: /e2e
+    volumes:
+      - ../../e2e:/e2e
+      - ../../seeds:/seeds:ro
+      # Linux packages, not the host's, kept between runs; reinstalled when
+      # the lockfile changes.
+      - e2e-node-modules:/e2e/node_modules
+    entrypoint:
+      - sh
+      - -c
+      - |
+        lock="$$(sha256sum package-lock.json)"
+        [ "$$(cat node_modules/.lockhash 2>/dev/null)" = "$$lock" ] ||
+          { npm ci --no-audit --no-fund && echo "$$lock" > node_modules/.lockhash; } || exit 1
+        exec npx playwright test "$$@"
+      - playwright
+    environment:
+      CI: ""
+      E2E_TARGET: dev
+      E2E_BASE_URL: http://localhost:3000
+      E2E_API_URL: http://localhost:8080
+      E2E_COGNITO_DOMAIN: ${E2E_COGNITO_DOMAIN:-}
+      E2E_COGNITO_CLIENT_ID: ${E2E_COGNITO_CLIENT_ID:-}
+      E2E_COGNITO_PORTAL_CLIENT_ID: ${E2E_COGNITO_PORTAL_CLIENT_ID:-}
+      E2E_TEST_USER_PASSWORD: ${E2E_TEST_USER_PASSWORD:-}
+
+  integration:
+    build:
+      context: ../..
+      dockerfile: services/api/Dockerfile
+      target: test
+    profiles: [runner]
+    network_mode: service:net
+    working_dir: /repo/services/api
+    volumes:
+      - ../..:/repo:ro
+    environment:
+      INSOLVIA_INTEGRATION: "1"
+      INTEGRATION_TARGET: dev
+      INTEGRATION_API_URL: http://localhost:8080
+      INTEGRATION_AUTH_POOL_ID: ${INTEGRATION_AUTH_POOL_ID:-}
+      INTEGRATION_AUTH_CLIENT_ID: ${INTEGRATION_AUTH_CLIENT_ID:-}
+      INTEGRATION_AUTH_PORTAL_CLIENT_ID: ${INTEGRATION_AUTH_PORTAL_CLIENT_ID:-}
+      E2E_TEST_USER_PASSWORD: ${E2E_TEST_USER_PASSWORD:-}
+      # Read-only repo: no caches written into it.
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONPATH: /repo/services/api/src
+    entrypoint: ["python", "-m", "pytest", "-p", "no:cacheprovider", "tests/integration"]
+
+volumes:
+  e2e-node-modules:
