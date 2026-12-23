@@ -6,10 +6,10 @@ import { baseUrl, target, testUser } from './support/env';
  * Playwright configuration for the deployed-environment suite.
  *
  * This suite runs against a REAL environment (see README.md). It is not a
- * unit test runner and it is deliberately not a required PR check —
- * `app-staging.yml` runs it after the staging deploy, which is what makes it
- * gate `verified-commit` without making it gate merges, and `app-prod.yml`
- * runs its `smoke` half after the production deploy as a detector.
+ * unit test runner. The LOCAL run gates merges (the `Local e2e` status, ADR
+ * 0032); `app-staging.yml` runs it after the staging deploy, where it gates
+ * `verified-commit` and not merges, and `app-prod.yml` runs its `smoke` half
+ * after the production deploy as a detector.
  *
  * TWO PROJECTS, BY WHAT THEY MAY HOLD:
  *

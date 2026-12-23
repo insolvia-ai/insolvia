@@ -22,7 +22,10 @@ Four runners, six units, ~400 tests. **The shape differs by area on purpose** �
 that decision and the reasoning. **Every test belongs to one of four tiers,
 and the tier is a directory** —
 [ADR 0021](../../../docs/adr/0021-test-tiers-and-seed-fixtures.md) owns which tier
-runs against which environment. This file owns *how* to write one.
+runs against which environment, and
+[ADR 0032](../../../docs/adr/0032-local-gates-are-required-by-commit-status.md) why
+the local e2e and integration runs are required on every PR. This file owns
+*how* to write one.
 
 | Tier | Where | Runner | Command | Runs against |
 |---|---|---|---|---|
@@ -30,8 +33,8 @@ runs against which environment. This file owns *how* to write one.
 | **unit** | `apps/insolvia_app` (colocated) | Jest (`jest-expo`) | `npm test --workspace apps/insolvia_app` | nothing — mocks |
 | **unit** | `packages/insolvia_api_client`, `apps/insolvia_admin` (colocated) | Vitest | `npm run test --workspace <pkg>` / `npm test` | nothing — stubbed `fetch` |
 | **unit**, all of the above at once | — | `scripts/dev-test-unit.sh` | every suite, or the ones a set of files touches; what the **pre-push hook** runs. Python areas run CI's ruff lint + format check first (not mypy) | nothing |
-| **integration** | `services/api/tests/integration/` | pytest, gated on `INSOLVIA_INTEGRATION=1` | `services/api/scripts/dev-test-integration.sh` (dev); `api-staging.yml` (staging) | the RUNNING API over HTTP, signed in by SRP as a seeded person |
-| **e2e `flows`** | `e2e/tests/flows/` | Playwright | `e2e/scripts/dev-test.sh` (dev); `app-staging.yml` (staging) | a real browser, signed in |
+| **integration** | `services/api/tests/integration/` | pytest, gated on `INSOLVIA_INTEGRATION=1` | `services/api/scripts/dev-test-integration.sh` (dev, this checkout's isolated stack; posts `Local integration`); `api-staging.yml` (staging) | the RUNNING API over HTTP, signed in by SRP as a seeded person |
+| **e2e `flows`** | `e2e/tests/flows/` | Playwright | `e2e/scripts/dev-test.sh` (dev, this checkout's isolated stack; posts `Local e2e`); `app-staging.yml` (staging) | a real browser, signed in |
 | **e2e `smoke`** | `e2e/tests/smoke/` | Playwright | same wrappers; `app-prod.yml` (production) | HTTP + a browser, **no credentials** — the only thing that runs on prod |
 | `tool/` | none — gated by `npm run tokens:check` | — | `npm run tokens:check` | — |
 
@@ -155,9 +158,12 @@ found online.
   and `staging` run the same files; branch on the fixture's contents (a
   one-firm fixture cannot express cross-tenant isolation — return early and
   say so), never on the target name.
-- **Never a required PR check, never a unit-tier dependency.** It runs after
-  the staging alias shift and on a developer's dev stack, and its failure
-  fails the staging stage.
+- **Never a unit-tier dependency.** The full local run is required on every PR
+  (`Local integration`); it also runs after the staging alias shift, where its
+  failure fails the staging stage.
+- **Never assume a fresh stack, and leave none dirty.** The isolated stack
+  keeps its data between runs until `./scripts/isolated-stack.sh down`, so a
+  test that revokes or changes a seeded person restores them.
 
 ## End-to-end (`e2e/`)
 
@@ -168,8 +174,8 @@ found online.
 - **Adding a `flows` test needs a reason the other layers cannot satisfy.**
   Slow, environment-dependent, and a flake blocks production promotion through
   `verified-commit`. A `smoke` test needs a reason a `curl` cannot satisfy.
-- **Never make either a required PR check** — that puts staging's availability
-  on every PR's critical path. Post-deploy only.
+- **The local run is required on every PR (`Local e2e`); never require the
+  staging run** — that puts staging's availability on every PR's critical path.
 - **Write only to the scratch case** (`support/scratch-case.ts`), never to a
   seeded fixture case — the loader will not repair it and the next integration
   run cannot find it. Reading a fixture case is fine.
