@@ -12,9 +12,8 @@ import { marketingUrl, target } from '../../support/env';
  * indexable and staging must not, and the two must not have been swapped by
  * a deploy that shipped the wrong environment's build.
  *
- * Skipped, by name, when the caller has no marketing URL to hand — a local
- * run against a dev stack has no marketing site of its own (the app's local
- * environment points its footer links at deployed staging, deliberately).
+ * The local isolated stack serves this checkout's own build of it. Skipped, by
+ * name, when the caller has no marketing URL to hand (`--dev-stack`).
  */
 
 test.describe('smoke: the marketing site', () => {

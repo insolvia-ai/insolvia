@@ -61,13 +61,16 @@ cd e2e && npm ci && npm run browser   # once; browser = playwright chromium
 ./e2e/scripts/dev-test.sh --project smoke  # only the unauthenticated half
 ```
 
-The wrapper needs `scripts/dev-up.sh` running (the app on :3000, the API on
-:8080) and `scripts/dev-aws-seed.sh` done. The password comes from
+The wrapper starts this checkout's isolated stack itself
+(`scripts/isolated-stack.sh`); `--headed` and `--dev-stack` use the running
+`scripts/dev-up.sh` instead (the app on :3000, the API on :8080). Either needs
+`scripts/dev-aws-seed.sh` done, and the isolated stack needs the marketing
+site installed (`apps/insolvia_marketing/scripts/dev-setup.sh`). The password comes from
 `~/.config/insolvia/dev.env` (which the seed script offers to write) or an
 exported `E2E_TEST_USER_PASSWORD`; the address comes from `seeds/dev.json`.
 Credentials have **no default** and the run fails at config load, naming the
-variable, if none is available. The marketing checks skip locally — a dev
-stack has no marketing site of its own.
+variable, if none is available. The marketing check runs in the isolated stack
+and skips with `--dev-stack` unless `E2E_MARKETING_URL` is exported.
 
 ## Two things to know before changing a test
 

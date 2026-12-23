@@ -124,6 +124,27 @@ services:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on: [net]
 
+  # The marketing site as built on the host by `npm run build`, on its dev
+  # port. Its server bundle and the packages it loads are plain JavaScript, so
+  # the host's node_modules run here as they are.
+  marketing:
+    image: node:24-alpine
+    network_mode: service:net
+    init: true
+    working_dir: /srv/marketing
+    volumes:
+      - ../../apps/insolvia_marketing:/srv/marketing:ro
+    environment:
+      PORT: "5173"
+      INSOLVIA_API_BASE_URL: http://localhost:8080
+    command: ["node_modules/.bin/react-router-serve", "./build/server/index.js"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:5173/robots.txt"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    depends_on: [net]
+
   # One-shot runners, profile `runner`: the tiers' own scripts start them
   # with `isolated-stack.sh compose --profile runner run --rm <name> [args]`.
   playwright:
@@ -152,6 +173,7 @@ services:
       E2E_TARGET: dev
       E2E_BASE_URL: http://localhost:3000
       E2E_API_URL: http://localhost:8080
+      E2E_MARKETING_URL: http://localhost:5173
       E2E_COGNITO_DOMAIN: ${E2E_COGNITO_DOMAIN:-}
       E2E_COGNITO_CLIENT_ID: ${E2E_COGNITO_CLIENT_ID:-}
       E2E_COGNITO_PORTAL_CLIENT_ID: ${E2E_COGNITO_PORTAL_CLIENT_ID:-}
