@@ -1,7 +1,8 @@
 # Review standards
 
-Read by `/code-review` (and so by `/ship`). `CLAUDE.md` and each area's
-`CLAUDE.md` are already in context; this file says what to flag and how hard.
+Read by `/code-review` (and so by `/ship`) and by `scripts/dev-review.sh`, the
+required `Agent review` gate. `CLAUDE.md` and each area's `CLAUDE.md` are
+already in context; this file says what to flag and how hard.
 
 ## Always Important
 
@@ -23,6 +24,20 @@ Read by `/code-review` (and so by `/ship`). `CLAUDE.md` and each area's
   Tailwind in the app, or a third-party component library (ADR 0004).
 - **The design system wired in from source**: a workspace member, `file:` or
   `link:` to it (ADR 0010).
+- **A behaviour change without a test in the right tier.** New or changed
+  behaviour needs a test at the tier that owns it — unit, integration, e2e
+  flows or e2e smoke (ADR 0021; the `insolvia-testing` skill says which, and
+  where the file goes). A test in the wrong tier does not count: a mocked unit
+  test for a route's authorization, say.
+- **A test weakened, skipped or deleted without a stated reason.** A removed
+  assertion, a loosened expectation, `skip`/`only`/`xfail`, or a deleted test
+  file, with no reason in the diff or the commit message.
+- **A new route or permission without its role coverage.** Every role must be
+  exercised against it — allowed and refused — in the integration role matrix
+  or the per-persona e2e flows, not only the role the feature is for.
+- **A change that cannot be tested locally and does not say so.** If it truly
+  cannot (the OIDC deploy role, a real CloudFront distribution, SES production),
+  the change must say so and give the nearest local approximation.
 - **A required-check job `name:` renamed** in a `*-pr.yml` without
   `scripts/update-ruleset.sh` — it orphans the gate on `main`.
 
